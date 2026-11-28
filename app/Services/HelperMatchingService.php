@@ -39,11 +39,12 @@ class HelperMatchingService
 
     public function waitingMessage(Session $session): string
     {
-        if (! config('app.relax_duty_hours', false) && ! app(OperatingHoursService::class)->acceptsAssignments()) {
-            return 'Peer-helper matching accepts new sessions Monday to Saturday, 6:00 PM to before 10:30 PM (Philippine Time). Your request remains in the queue.';
-        }
+        // Something the Seeker can fix comes first; then duty hours.
         if (! app(ConsentService::class)->valid($session->seeker, 'privacy_policy') || ! app(ConsentService::class)->valid($session->seeker, 'informed_consent')) {
             return 'Please review and accept the current Privacy Notice and Terms and Condition in Privacy and consent so automatic matching can proceed. Your request is saved.';
+        }
+        if (! config('app.relax_duty_hours', false) && ! app(OperatingHoursService::class)->acceptsAssignments()) {
+            return app(OperatingHoursService::class)->message().' Your request remains in the queue.';
         }
         if (! $session->permitsPeerMatching()) {
             return 'Your request needs Adviser review before a peer Helper can be assigned. Your request is saved.';

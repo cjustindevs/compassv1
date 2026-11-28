@@ -92,7 +92,7 @@ Schedule::call(function () {
 Schedule::call(function () {
     Helper::where('current_shift_sessions', '>', 0)->update(['current_shift_sessions' => 0]);
     Log::info('Helper shift sessions reset');
-})->dailyAt('23:00');
+})->dailyAt('00:00'); // duty hours are customizable up to midnight, so the per-shift count resets at the day boundary
 
 Schedule::call(function () {
     Helper::where('current_shift_sessions', '>', 0)->update(['current_shift_sessions' => 0]);

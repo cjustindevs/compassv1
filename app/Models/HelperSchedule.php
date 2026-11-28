@@ -35,13 +35,16 @@ class HelperSchedule extends Model
     ];
 
     /**
-     * Approved default operating window (Monday to Saturday, 6:00 PM to
-     * 11:00 PM). Duty itself is a whole day; this is only used as a fallback
-     * for planned-hours reporting.
+     * Default duty hours (6:00 PM to 11:00 PM). Moderators and Advisers can set other
+     * same-day hours per duty; these defaults fill the form and cover legacy rows
+     * saved without times.
      */
     public const OPERATING_START = '18:00';
 
     public const OPERATING_END = '23:00';
+
+    /** No new session is assigned in the last minutes of a timed shift, so it can end on time. */
+    public const LAST_CALL_MINUTES = 30;
 
     public function scopeForDate($query, $date)
     {
@@ -104,8 +107,30 @@ class HelperSchedule extends Model
     }
 
     /**
-     * Duty is per day, so a helper is on duty for the whole of a date they are
-     * rostered on.
+     * Whether a new session may start at this moment: the shift covers it and, for a
+     * timed shift with duty hours enforced, it is not in the last 30 minutes.
+     */
+    public function acceptsNewSessionsAt(Carbon $moment): bool
+    {
+        if (! $this->covers($moment)) {
+            return false;
+        }
+        if (! config('app.enforce_duty_hours', false) || (! $this->shift_start && ! $this->shift_end)) {
+            return true;
+        }
+        [, $end] = $this->window();
+
+        return $moment->lessThan($end->copy()->subMinutes(self::LAST_CALL_MINUTES));
+    }
+
+    public function acceptsNewSessions(): bool
+    {
+        return $this->acceptsNewSessionsAt(now(config('app.schedule_timezone', 'Asia/Manila')));
+    }
+
+    /**
+     * Whether the duty covers the current moment (its shift hours, or the whole
+     * day when duty hours are not enforced).
      */
     public function isWithinShift(): bool
     {

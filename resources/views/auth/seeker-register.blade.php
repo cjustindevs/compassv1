@@ -276,7 +276,7 @@
                                     <li> Your participation is <strong>voluntary</strong> — you may end the session at any time.</li>
                                     <li> All conversations are <strong>confidential</strong>.</li>
                                     <li> In emergencies, authorized personnel may access information to <strong>protect life or safety</strong>.</li>
-                                    <li> Live sessions are available <strong>6:00 PM – 11:00 PM (PHT)</strong>, Monday to Saturday.</li>
+                                    <li> Live sessions are available during scheduled Helper duty hours, usually <strong>6:00 PM – 11:00 PM (PHT)</strong>.</li>
                                     <li> Sessions are limited to <strong>90 minutes</strong> to ensure equitable access.</li>
                                     <li> Abusive, threatening, or harassing behavior may result in <strong>termination of access</strong>.</li>
                                 </ul>

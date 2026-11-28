@@ -32,8 +32,11 @@ class HelperEligibilityService
             // Shift-based duty: a helper counts as on duty only while the clock
             // is inside one of their shifts, so an overnight shift also covers
             // the small hours of the following day.
-            if (! \App\Models\HelperSchedule::coveringShiftFor($helper->id)) {
+            $shift = \App\Models\HelperSchedule::coveringShiftFor($helper->id);
+            if (! $shift) {
                 $reasons[] = 'You are not on an official duty shift.';
+            } elseif (! $relaxed && ! $activating && ! $shift->acceptsNewSessions()) {
+                $reasons[] = 'Your duty shift ends within '.\App\Models\HelperSchedule::LAST_CALL_MINUTES.' minutes, so no new sessions are assigned.';
             }
         }
         if (! ($readiness = $helper->getCurrentReadiness()) || $readiness->assessment_result !== 'ready') {

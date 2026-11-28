@@ -508,6 +508,8 @@ class HelperWorkflowSecurityTest extends TestCase
         $this->assertTrue(app(HelperEligibilityService::class)->allows($helper, $session));
         DB::table('helper_conflicts')->insert(['helper_id' => $helper->id, 'seeker_id' => $session->seeker_id, 'reported_by' => $helper->user_account_id, 'created_at' => now()]);
         $this->assertFalse(app(HelperEligibilityService::class)->allows($helper, $session));
+        // Duty hours are customizable: the cut-off is 30 minutes before the shift's own end.
+        $helper->schedules()->update(['shift_start' => '18:00:00', 'shift_end' => '23:00:00']);
         $this->travelTo(Carbon::parse('2026-09-16 22:30', 'Asia/Manila')->utc());
         $this->assertContains('Service is closed for new assignments.', app(HelperEligibilityService::class)->reasons($helper));
     }

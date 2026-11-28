@@ -31,8 +31,15 @@ class DutySchedulingService
         if ($start->diffInDays($end) > 90) {
             throw ValidationException::withMessages(['end_date' => 'Schedule up to 90 days at a time.']);
         }
-        if (config('app.enforce_duty_hours') && ($data['shift_start'] < '18:00' || $data['shift_end'] > '23:00')) {
-            throw ValidationException::withMessages(['shift_start' => 'Choose a shift within 6 PM–11 PM.']);
+        // Client decision: duty hours are customizable (same-day shifts; the form starts at 6 PM to 11 PM).
+        if (! empty($data['shift_start']) && ! empty($data['shift_end'])) {
+            $length = Carbon::parse($data['shift_start'])->diffInMinutes(Carbon::parse($data['shift_end']), false);
+            if ($length <= 0) {
+                throw ValidationException::withMessages(['shift_end' => 'The shift must end after it starts, on the same day.']);
+            }
+            if ($length < 60) {
+                throw ValidationException::withMessages(['shift_end' => 'A duty shift must be at least 1 hour long.']);
+            }
         }
         DB::transaction(function () use ($helper, $data, $start, $end) {
             $helper = Helper::whereKey($helper->id)->lockForUpdate()->firstOrFail();

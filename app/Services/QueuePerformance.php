@@ -125,8 +125,8 @@ class QueuePerformance
 
     private function outsideHours($at): bool
     {
-        $time = $at->copy()->timezone('Asia/Manila');
-        return $time->dayOfWeekIso === 7 || $time->format('H:i') < '18:00' || $time->format('H:i') >= '22:30';
+        // Outside scheduled duty hours (customizable per shift), measured when the request entered the queue.
+        return config('app.enforce_duty_hours', false) && ! app(\App\Services\OperatingHoursService::class)->acceptsAssignments($at->copy());
     }
 
     private function merge(array $intervals): array
