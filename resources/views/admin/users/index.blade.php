@@ -24,13 +24,10 @@
                 <span aria-hidden="true">·</span>
                 {{ number_format($userSummary['unverified']) }} {{ Str::plural('account', $userSummary['unverified']) }} awaiting email verification
             </p>
+            <p class="users-page-note">Advisers, Psychology Professionals and Administrators can also request their own account at <a href="{{ route('staff.register') }}">{{ route('staff.register') }}</a>. Their requests appear here for approval.</p>
         </div>
 
         <div class="users-page-actions">
-            <button class="admin-button admin-button-secondary" type="button" data-dialog-open="import-users-dialog">
-                <x-admin.icon name="upload" :size="18" />
-                Import CSV
-            </button>
             <button class="admin-button admin-button-primary" type="button" data-dialog-open="create-user-dialog">
                 <x-admin.icon name="user-plus" :size="18" />
                 Create user
@@ -41,6 +38,7 @@
     @foreach(['q','role','status'] as $filter) @error($filter)<div class="admin-flash" role="alert">{{ $message }}</div>@enderror @endforeach
     @error('confirm_deactivation')<div class="admin-flash" role="alert">{{ $message }}</div>@enderror
     @error('account')<div class="admin-flash" role="alert">{{ $message }}</div>@enderror
+    @if (session('error'))<div class="admin-flash" role="alert">{{ session('error') }}</div>@endif
     @if (session('success'))
         <div class="admin-flash admin-flash-success" role="status">
 
@@ -49,6 +47,40 @@
     @endif
 
     <div class="admin-flash admin-flash-info" data-users-feedback role="status" hidden></div>
+
+    @if ($pendingRequests->isNotEmpty())
+    <section class="directory-card account-requests" aria-labelledby="requests-title">
+        <header class="directory-header">
+            <div>
+                <h2 id="requests-title">Account requests</h2>
+                <p class="selection-summary">{{ $pendingRequests->count() }} waiting. They cannot sign in until you approve them. Check each one against the staff you asked to sign up.</p>
+            </div>
+        </header>
+        <ul class="account-request-list">
+            @foreach ($pendingRequests as $pending)
+                <li class="account-request" data-account-request>
+                    <div class="account-request-who">
+                        <strong>{{ $pending->name }} @if ($pending->role === 'admin')<span class="account-request-flag">Administrator access</span>@endif</strong>
+                        <small>{{ $pending->email }} (confirmed with a code)</small>
+                        <small>{{ \App\Models\User::ROLE_LABELS[$pending->role] ?? $pending->role }} · requested {{ $pending->created_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }}</small>
+                    </div>
+                    <div class="account-request-actions">
+                        <form method="POST" action="{{ route('admin.users.approve', $pending) }}" data-single-submit>@csrf<button class="admin-button admin-button-primary" type="submit" aria-label="Approve {{ $pending->name }}">Approve</button></form>
+                        <details class="account-request-reject">
+                            <summary class="admin-button admin-button-danger-outline" aria-label="Reject {{ $pending->name }}">Reject</summary>
+                            <form method="POST" action="{{ route('admin.users.reject', $pending) }}" data-single-submit>
+                                @csrf
+                                <label for="reject-reason-{{ $pending->id }}">Reason (optional, emailed to them)</label>
+                                <textarea id="reject-reason-{{ $pending->id }}" name="reason" rows="2" maxlength="500"></textarea>
+                                <button class="admin-button admin-button-danger-outline" type="submit">Reject request</button>
+                            </form>
+                        </details>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+    @endif
 
     <section class="directory-card" aria-labelledby="directory-title" data-user-directory data-server-directory>
         <header class="directory-header">
@@ -74,7 +106,7 @@
                     </select>
                     <x-admin.icon name="chevron-down" :size="15" />
                 </label>
-                <label class="role-filter"><span class="sr-only">Account status</span><select id="directory-status-filter" name="status"><option value="">All account statuses</option><option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option><option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Inactive</option></select></label>
+                <label class="role-filter"><span class="sr-only">Account status</span><select id="directory-status-filter" name="status"><option value="">All account statuses</option><option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option><option value="inactive" @selected(($filters['status'] ?? '') === 'inactive')>Inactive</option><option value="pending" @selected(($filters['status'] ?? '') === 'pending')>Pending approval</option></select></label>
                 <button class="admin-button admin-button-primary" type="submit">Search</button>
                 <a class="admin-text-link" href="{{ route('admin.users') }}">Reset</a>
             </form>
@@ -138,6 +170,8 @@
                                 <a class="admin-button admin-button-secondary" href="{{ route('admin.users.edit', $user['id']) }}">Edit Profile</a>
                                 @if ($user['status'] === 'active' && (string) $admin->id !== $user['id'])
                                     <button class="admin-button admin-button-danger-outline" type="button" data-deactivate-user data-deactivate-url="{{ route('admin.users.deactivate', $user['id']) }}" data-user-name="{{ $user['name'] }}" aria-label="Deactivate {{ $user['name'] }}">Deactivate</button>
+                                @elseif (in_array($user['status'], ['pending', 'rejected'], true))
+                                    <span class="admin-account-note">{{ $user['status'] === 'pending' ? 'Waiting for approval' : 'Request not approved' }}</span>
                                 @elseif ((string) $admin->id === $user['id'])
                                     <span class="admin-account-note">Your account</span>
                                 @else
@@ -245,27 +279,6 @@
         </form>
     </x-admin.dialog>
 
-    <x-admin.dialog
-        id="import-users-dialog"
-        title="Import users from CSV"
-        description="Choose a CSV file for validation. Import submission will be connected when a reviewed backend workflow is available."
-    >
-        <form data-import-form novalidate>
-            <div class="admin-dialog-body">
-                <label class="csv-upload" for="users-csv-file">
-                    <span class="csv-upload-icon"><x-admin.icon name="upload" :size="23" /></span>
-                    <strong>Choose a CSV file</strong>
-                    <small>CSV only, up to 5 MB</small>
-                    <input id="users-csv-file" type="file" accept=".csv,text/csv" data-csv-input>
-                </label>
-                <p class="csv-file-status" data-csv-status aria-live="polite">No file selected.</p>
-            </div>
-            <footer class="admin-dialog-footer">
-                <button class="admin-button admin-button-secondary" type="button" data-dialog-close>Cancel</button>
-                <button class="admin-button admin-button-primary" type="submit" data-import-submit disabled>Import</button>
-            </footer>
-        </form>
-    </x-admin.dialog>
 
     <x-admin.dialog
         id="deactivate-user-dialog"

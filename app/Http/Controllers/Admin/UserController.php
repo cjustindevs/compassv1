@@ -34,7 +34,7 @@ class UserController extends Controller
         $filters = $request->validate([
             'q' => 'nullable|string|max:120',
             'role' => 'nullable|in:'.implode(',', array_keys(User::ROLE_LABELS)),
-            'status' => 'nullable|in:active,inactive',
+            'status' => 'nullable|in:active,inactive,pending',
         ]);
         $users = User::query()
             ->with(['staffMails' => fn ($q) => $q->where('event_key', 'like', 'account-created-%')->orderByDesc('id')])
@@ -42,7 +42,7 @@ class UserController extends Controller
                 ->whereRaw('LOWER(name) LIKE ?', ['%'.Str::lower(trim($search)).'%'])
                 ->orWhereRaw('LOWER(email) LIKE ?', ['%'.Str::lower(trim($search)).'%'])))
             ->when($filters['role'] ?? null, fn ($q, $role) => $q->where('role', $role))
-            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('is_active', $status === 'active'))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $status === 'pending' ? $q->where('approval_status', 'pending') : $q->where('is_active', $status === 'active'))
             ->latest()
             ->orderByDesc('id')
             ->paginate(25)->withQueryString()
@@ -53,6 +53,7 @@ class UserController extends Controller
             'users' => $users,
             'roleOptions' => User::ROLE_LABELS,
             'filters' => $filters,
+            'pendingRequests' => User::where('approval_status', 'pending')->oldest()->oldest('id')->get(),
             'userSummary' => [
                 'registered' => User::count(),
                 'unverified' => User::whereNull('email_verified_at')->count(),
@@ -148,6 +149,67 @@ class UserController extends Controller
     }
 
     /**
+     * Staff sign-up requests (Adviser, Psychology Professional, Administrator). Any active
+     * Administrator may approve or reject; every decision is audited, and when a new
+     * Administrator is approved every other active Administrator is told, so a mistaken
+     * approval is noticed and can be undone by deactivating the account.
+     */
+    public function approve(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
+    {
+        abort_unless($request->user()?->role === 'admin' && $request->user()->is_active, 403);
+        $approved = DB::transaction(function () use ($request, $user, $auditLogger) {
+            $actor = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            abort_unless($actor->is_active && $actor->role === 'admin', 403);
+            $user = User::lockForUpdate()->findOrFail($user->id);
+            if ($user->approval_status !== 'pending') {
+                return false;
+            }
+            $user->update(['approval_status' => 'approved', 'approved_by' => $actor->id, 'approved_at' => now(), 'is_active' => true]);
+            $role = User::ROLE_LABELS[$user->role] ?? Str::headline($user->role);
+            Notification::create(['user_account_id' => $user->id, 'notification_type' => 'system', 'title' => 'Welcome to COMPASS',
+                'message' => 'Your '.$role.' account request was approved.', 'link' => '/dashboard']);
+            app(StaffMailService::class)->enqueue($user, 'staff-approved-'.$user->id, 'COMPASS - Account approved',
+                'Your '.$role.' account request was approved. You can now sign in to COMPASS with the email and password you chose.');
+            if ($user->role === 'admin') {
+                foreach (User::where('role', 'admin')->where('is_active', true)->whereKeyNot([$actor->id, $user->id])->pluck('id') as $adminId) {
+                    Notification::create(['user_account_id' => $adminId, 'notification_type' => 'system', 'title' => 'New Administrator approved',
+                        'message' => $actor->name.' approved Administrator access for '.$user->name.'. If this was not expected, deactivate the account in Users.',
+                        'link' => '/admin/users?role=admin']);
+                }
+            }
+            $auditLogger->record($actor, 'account_request_approved', 'users', 'Account request approved: '.$role, $request, $user);
+
+            return true;
+        });
+
+        return back()->with($approved ? 'success' : 'error', $approved ? 'Request approved. '.$user->name.' can sign in now.' : 'This request was already handled.');
+    }
+
+    public function reject(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
+    {
+        abort_unless($request->user()?->role === 'admin' && $request->user()->is_active, 403);
+        $data = $request->validate(['reason' => 'nullable|string|max:500']);
+        $rejected = DB::transaction(function () use ($request, $user, $auditLogger, $data) {
+            $actor = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            abort_unless($actor->is_active && $actor->role === 'admin', 403);
+            $user = User::lockForUpdate()->findOrFail($user->id);
+            if ($user->approval_status !== 'pending') {
+                return false;
+            }
+            $note = trim((string) ($data['reason'] ?? '')) ?: null;
+            $user->update(['approval_status' => 'rejected', 'approved_by' => $actor->id, 'approved_at' => now(), 'is_active' => false, 'approval_note' => $note]);
+            $role = User::ROLE_LABELS[$user->role] ?? Str::headline($user->role);
+            app(StaffMailService::class)->enqueue($user, 'staff-rejected-'.$user->id, 'COMPASS - Account request',
+                'Your request for a '.$role.' account was not approved.'.($note ? ' Note from the Administrator: '.$note : '').' Contact the COMPASS Administrator if you think this is a mistake.');
+            $auditLogger->record($actor, 'account_request_rejected', 'users', 'Account request rejected: '.$role, $request, $user);
+
+            return true;
+        });
+
+        return back()->with($rejected ? 'success' : 'error', $rejected ? 'Request rejected. The account cannot sign in.' : 'This request was already handled.');
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function deactivate(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
@@ -185,7 +247,11 @@ class UserController extends Controller
 
     private function toDirectoryUser(User $user): array
     {
-        $status = $user->is_active ? 'active' : 'inactive';
+        $status = match ($user->approval_status) {
+            'pending' => 'pending',
+            'rejected' => 'rejected',
+            default => $user->is_active ? 'active' : 'inactive',
+        };
         $mail = $user->staffMails->first();
         $recipientChanged = $mail && ($mail->payload['email'] ?? '') !== $user->email;
 
@@ -198,7 +264,7 @@ class UserController extends Controller
             'role' => $user->role,
             'roleLabel' => User::ROLE_LABELS[$user->role] ?? Str::headline($user->role),
             'status' => $status,
-            'statusLabel' => Str::headline($status),
+            'statusLabel' => ['pending' => 'Pending approval', 'rejected' => 'Not approved'][$status] ?? Str::headline($status),
             'joined' => $user->created_at?->format('M Y') ?? '—',
             'avatarUrl' => $user->avatar_path ? asset($user->avatar_path) : null,
             'initials' => $user->initials(),
@@ -247,6 +313,9 @@ class UserController extends Controller
             $user = User::lockForUpdate()->findOrFail($user->id);
             if ($user->is_active) {
                 return;
+            }
+            if (in_array($user->approval_status, ['pending', 'rejected'], true)) {
+                throw ValidationException::withMessages(['account' => 'This account request was never approved. Use Approve in Account requests instead of reactivating it.']);
             }
             $user->update(['is_active' => true]);
             $auditLogger->record($request->user(), 'account_reactivated', 'users', 'Account access restored; operational eligibility is evaluated separately.', $request, $user);

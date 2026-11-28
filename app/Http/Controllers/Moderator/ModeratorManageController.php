@@ -45,7 +45,9 @@ class ModeratorManageController extends Controller
                 return $helper;
             });
 
-        $advisers = Adviser::withCount(['competencyEvaluations'])
+        // Staff sign-up requests that are still pending (or were rejected) are not part of the team.
+        $advisers = Adviser::whereHas('user', fn ($q) => $q->approved())
+            ->withCount(['competencyEvaluations'])
             ->withCount(['helpers as assigned_helpers'])
             ->get()
             ->map(function (Adviser $adviser) {

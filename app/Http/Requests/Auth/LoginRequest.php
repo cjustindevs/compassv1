@@ -50,6 +50,14 @@ class LoginRequest extends FormRequest
             $admin = \App\Models\User::where('email',$credentials['email'])->where('role','admin')->first();
             if ($admin) app(\App\Services\AuditLogger::class)->record($admin,\App\Services\AuditLogger::ADMIN_LOGIN_FAILED,'authentication','Administrator sign-in failed.',$this);
 
+            // A staff account request that is not approved yet gets a clear answer, but only when the
+            // password is right, so the message never reveals which emails asked for an account.
+            $requested = \App\Models\User::where('email', $credentials['email'])->whereIn('approval_status', ['pending', 'rejected'])->first();
+            if ($requested && \Illuminate\Support\Facades\Hash::check((string) $credentials['password'], $requested->password)) {
+                throw ValidationException::withMessages(['email' => $requested->approval_status === 'pending'
+                    ? 'Your account request is waiting for an Administrator to approve it. We will email you once it is approved.'
+                    : 'Your account request was not approved. Contact the COMPASS Administrator if you think this is a mistake.']);
+            }
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),

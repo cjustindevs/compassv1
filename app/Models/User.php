@@ -14,6 +14,9 @@ class User extends Authenticatable
 {
     public const ROLE_LABELS = ['seeker'=>'Help Seeker','helper'=>'Helper','moderator'=>'Moderator','adviser'=>'Adviser','professional'=>'Psychology Professional','admin'=>'Administrator'];
 
+    /** Roles that may request their own account; an Administrator approves each request. */
+    public const SELF_SIGNUP_ROLES = ['adviser', 'professional', 'admin'];
+
     protected $attributes = ['is_active' => true];
 
     /** @use HasFactory<UserFactory> */
@@ -65,6 +68,10 @@ class User extends Authenticatable
         'high_contrast',
         'reduced_motion',
         'auto_archive_read_days',
+        'approval_status',
+        'approved_by',
+        'approved_at',
+        'approval_note',
     ];
 
     /**
@@ -100,6 +107,7 @@ class User extends Authenticatable
             'high_contrast' => 'boolean',
             'reduced_motion' => 'boolean',
             'auto_archive_read_days' => 'integer',
+            'approved_at' => 'datetime',
         ];
     }
 
@@ -175,6 +183,12 @@ class User extends Authenticatable
     public function resourceProgress(): HasMany
     {
         return $this->hasMany(UserResourceProgress::class, 'user_id', 'id');
+    }
+
+    /** Accounts that are not a pending or rejected staff sign-up request (null means approved). */
+    public function scopeApproved(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereNull('approval_status')->orWhere('approval_status', 'approved'));
     }
 
     public function scopeActive(Builder $query): Builder

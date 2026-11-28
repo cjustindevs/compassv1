@@ -52,4 +52,8 @@
                     Don't have an account?
                     <a href="{{ route('register') }}" class="text-green-700 font-medium underline underline-offset-2">Get Started</a>
                 </p>
+                <p class="text-center text-sm text-gray-500 mt-2">
+                    Adviser, Psychology Professional or Administrator?
+                    <a href="{{ route('staff.register') }}" class="text-green-700 font-medium underline underline-offset-2">Request a staff account</a>
+                </p>
 @endsection

@@ -72,7 +72,7 @@ class AdviserReferralController extends Controller
         })->count();
 
         // Get professionals list for assignment
-        $professionals = PsychologyProfessional::with('user')->limit(50)->get();
+        $professionals = PsychologyProfessional::with('user')->whereHas('user', fn ($q) => $q->approved())->limit(50)->get();
 
         return view('adviser.referrals', compact(
             'pendingReferrals',

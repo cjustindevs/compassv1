@@ -13,7 +13,7 @@ class StaffMailService
 {
     public function enqueue(User $user, string $eventKey, string $subject, string $message): void
     {
-        if (! in_array($user->role, ['helper', 'moderator', 'adviser', 'professional'], true)) {
+        if (! in_array($user->role, ['helper', 'moderator', 'adviser', 'professional', 'admin'], true)) {
             return;
         }
         $email = mb_strtolower(trim($user->email));

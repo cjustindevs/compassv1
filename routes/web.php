@@ -183,6 +183,12 @@ require __DIR__.'/auth.php';
 // =============================================
 Route::get('/register', [SeekerOnboardingController::class, 'create'])->name('register');
 Route::get('/register-seeker', [SeekerOnboardingController::class, 'create'])->name('seeker.register');
+// Staff self sign-up (Adviser, Psychology Professional, Administrator): pending until an Admin approves.
+Route::middleware('guest')->group(function () {
+    Route::get('/staff/register', [\App\Http\Controllers\Auth\StaffSignupController::class, 'create'])->name('staff.register');
+    Route::post('/staff/register', [\App\Http\Controllers\Auth\StaffSignupController::class, 'store'])->middleware('throttle:registration-actions')->name('staff.register.store');
+    Route::get('/staff/register/sent', [\App\Http\Controllers\Auth\StaffSignupController::class, 'sent'])->name('staff.register.sent');
+});
 
 // =============================================
 // REQUEST SUPPORT ROUTES (3-Step Process)
@@ -733,6 +739,8 @@ Route::middleware(['auth', 'role:helper'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/users', [UserController::class, 'index'])->name('users');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    Route::post('/users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');
+    Route::post('/users/{user}/reject', [UserController::class, 'reject'])->name('users.reject');
     Route::post('/users/{user}/deactivate', [UserController::class, 'deactivate'])->name('users.deactivate');
     Route::post('/users/{user}/reactivate', [UserController::class, 'reactivate'])->name('users.reactivate');
     Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
