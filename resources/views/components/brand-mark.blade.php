@@ -17,6 +17,7 @@
 <span class="brand-block">
     <img src="{{ asset('images/compass/logo-light.png') }}" alt="COMPASS" class="brand-wordmark brand-logo--light" loading="eager">
     <img src="{{ asset('images/compass/logo-dark.png') }}" alt="COMPASS" class="brand-wordmark brand-logo--dark" loading="eager">
+    <small class="brand-partner">Partnership with <span class="brand-partner-name">Project Dial-a-Friend</span></small>
     @if($subtitle)
         <span class="brand-sub">{{ $subtitle }}</span>
     @endif
