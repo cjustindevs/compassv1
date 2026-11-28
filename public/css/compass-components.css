@@ -371,3 +371,7 @@ summary.ui-icon-btn::-webkit-details-marker { display: none; }
 .ui-kpi.ui-kpi--neutral .ui-kpi-icon { background: #f3f4f6; color: #475569; }
 html.compass-ui .co-overview .co-kpi > strong, html.compass-ui .analytics-measures dd { color: #087341; }
 .hf-kpi > strong { color: #087341; }
+
+/* "Needs your attention" uses the same three columns as the number cards below it on desktop, so a
+   single card no longer stretches across the whole row (phone rules above stay as they are). */
+@media (min-width: 769px) { .ui-attention-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

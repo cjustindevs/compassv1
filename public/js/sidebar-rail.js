@@ -85,7 +85,16 @@
             });
             rail.addEventListener('focusout', hide);
             rail.addEventListener('click', hide);
-            rail.querySelector('.sidebar-nav')?.addEventListener('scroll', hide, { passive: true });
+            // The menu has no visible scrollbar; fade its bottom edge while more items are below.
+            const nav = rail.querySelector('.sidebar-nav');
+            if (nav) {
+                const more = () => nav.toggleAttribute('data-more', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2);
+                nav.addEventListener('scroll', () => { hide(); more(); }, { passive: true });
+                window.addEventListener('resize', more);
+                new MutationObserver(more).observe(rail, { attributes: true, attributeFilter: ['class'] });
+                if (typeof ResizeObserver !== 'undefined') new ResizeObserver(more).observe(nav);
+                more();
+            }
         });
         document.addEventListener('keydown', (event) => { if (event.key === 'Escape') hide(); });
         window.addEventListener('resize', hide);
