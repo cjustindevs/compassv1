@@ -1,0 +1,177 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Collapsible sidebar polish (every role sidebar and the Administrator sidebar).
+   Loaded last so it settles the icon-rail state that older sheets left uneven:
+   square 44px tiles, labels on hover (sidebar-rail.js), corner badges that never
+   cover the icon, hairline section dividers, the logo doubling as the expand
+   control, and a quiet log-out. The expanded footer is tightened so more of the
+   menu fits on a laptop screen.
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* Smooth width change; none for people who prefer reduced motion. */
+.compass-ui :is(.sidebar, .admin-sidebar) { transition: width .26s cubic-bezier(.4, 0, .2, 1), transform .35s cubic-bezier(.4, 0, .2, 1); }
+.compass-ui :is(.main-content, .admin-main) { transition: margin-left .26s cubic-bezier(.4, 0, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+    .compass-ui :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { transition: none; }
+}
+html.reduced-motion :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { transition: none !important; }
+
+/* ── Expanded and phone menu: a lighter footer so the menu has room ── */
+.compass-ui .sidebar .sidebar-footer { padding-top: 10px; margin-top: 8px; }
+.compass-ui .sidebar .sidebar-user { padding: 4px; }
+.compass-ui .sidebar .user-avatar { width: 38px; height: 38px; font-size: 13px; }
+.compass-ui .sidebar .user-stats { padding: 6px 0; margin-top: 6px; }
+.compass-ui .sidebar .user-stats .stat .value { font-size: 14px; line-height: 1.3; }
+.compass-ui .sidebar .sidebar-footer form { margin-top: 8px; }
+.compass-ui .sidebar .logout-btn { min-height: 40px; padding: 8px 12px; }
+
+/* ── Collapsed icon rail (desktop only; the Admin rail only exists above 980px) ── */
+@media (min-width: 769px) {
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    /* Header: just the logo tile; the expand control sits on top of it and shows on hover or focus. */
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-header {
+        position: relative;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0;
+        margin: 0 16px 6px;
+        padding: 0 0 14px;
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-brand { width: 44px; height: 44px; justify-content: center; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .brand-logo-icon { width: 44px; height: 44px; border-radius: 12px; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-toggle {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        display: inline-flex;
+        width: 44px;
+        height: 44px;
+        margin: 0;
+        border-radius: 12px;
+        border: 1px solid #cdebd7;
+        background: #f0f8f2;
+        color: #087341;
+        opacity: 0;
+        transition: opacity .15s ease;
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-header:hover .sidebar-toggle,
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-toggle:focus-visible { opacity: 1; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-toggle :is(.compass-icon, svg) { width: 20px; height: 20px; }
+
+    /* Navigation: square tiles centred in the rail, room on both sides for badges. */
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-nav {
+        margin: 0;
+        padding: 4px 16px;
+        scrollbar-width: none;
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-nav::-webkit-scrollbar { display: none; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .nav-item {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
+        margin: 0 0 4px;
+        padding: 0;
+        gap: 0;
+        justify-content: center;
+        border-radius: 12px;
+        box-shadow: none;
+        transform: none;
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .nav-item::before { display: none; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .nav-item:hover { background: #f0f8f2; transform: none; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .nav-item.active {
+        background: #e3f4e8;
+        box-shadow: inset 0 0 0 1px #c3e6cf;
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .nav-item.active :is(.compass-icon, .admin-icon, i) { color: #087341; }
+
+    /* Section headings become hairline dividers so the groups stay visible. */
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .nav-section {
+        display: block;
+        height: 1px;
+        margin: 8px 6px 10px;
+        padding: 0;
+        overflow: hidden;
+        font-size: 0;
+        line-height: 0;
+        color: transparent;
+        background: rgba(4, 160, 82, .14);
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-nav > .nav-section:first-child { display: none; }
+
+    /* Badges sit on the tile's corner with a white ring, clear of the icon. */
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .nav-badge {
+        position: absolute;
+        top: -4px;
+        right: -8px;
+        min-width: 18px;
+        height: 18px;
+        margin: 0;
+        padding: 0 5px;
+        border-radius: 999px;
+        font-size: 11px;
+        line-height: 18px;
+        box-shadow: 0 0 0 2px #fff;
+    }
+
+    /* Footer: small avatar and a quiet log-out icon. */
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-footer {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        margin: 8px 16px 0;
+        padding-top: 10px;
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-user { justify-content: center; padding: 0; width: 44px; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .user-avatar { width: 36px; height: 36px; font-size: 12px; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-footer form { margin: 0; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) :is(.logout-btn, .sidebar-logout-button) {
+        width: 44px;
+        height: 44px;
+        min-height: 44px;
+        padding: 0;
+        justify-content: center;
+        border-color: transparent;
+        background: transparent;
+        color: #6b7280;
+        border-radius: 12px;
+    }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) :is(.logout-btn, .sidebar-logout-button):is(:hover, :focus-visible) { background: #fdecea; color: #b42318; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) :is(.logout-btn, .sidebar-logout-button) :is(.compass-icon, svg) { color: inherit; }
+}
+
+/* Labels shown next to the rail on hover or keyboard focus (sidebar-rail.js). */
+.rail-tip {
+    position: fixed;
+    z-index: 1300;
+    transform: translateY(-50%);
+    max-width: 260px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #163b2d;
+    color: #fff;
+    font: 600 13px/1.35 var(--compass-font, Inter, system-ui, sans-serif);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    box-shadow: 0 6px 16px rgb(21 41 27 / .18);
+}
+.rail-tip::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -4px;
+    width: 8px;
+    height: 8px;
+    background: inherit;
+    transform: translateY(-50%) rotate(45deg);
+}
+.rail-tip[hidden] { display: none; }

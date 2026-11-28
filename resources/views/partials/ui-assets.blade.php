@@ -21,6 +21,8 @@
     <link rel="stylesheet" href="{{ asset('css/accessibility-contrast.css') }}?v={{ filemtime(public_path('css/accessibility-contrast.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/compass-modals.css') }}?v={{ filemtime(public_path('css/compass-modals.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/compass-system.css') }}?v={{ filemtime(public_path('css/compass-system.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/compass-sidebar.css') }}?v={{ filemtime(public_path('css/compass-sidebar.css')) }}">
+    <script src="{{ asset('js/sidebar-rail.js') }}?v={{ filemtime(public_path('js/sidebar-rail.js')) }}" defer></script>
     @auth
         @unless(($embeddedScreen ?? false) || request()->routeIs('home', 'login', 'register', 'seeker.register', 'seeker.consent', 'password.*', 'verification.*'))
         <meta name="compass-notices" content="{{ json_encode(['user'=>auth()->id(),'feed'=>route('notifications.feed'),'interval'=>in_array(auth()->user()->role,['adviser','moderator','professional']) ? 2000 : 5000,'center'=>route('notifications')]) }}">
