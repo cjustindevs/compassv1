@@ -25,6 +25,7 @@
     <x-ui.page-header title="Manage Helpers" description="Monitor performance, availability, and supervision">
         <x-slot:actions>
             <a href="{{ route('adviser.helpers.create') }}" class="btn-primary"><x-ui-icon name="user-plus" /> Add a Helper</a>
+            <a href="{{ route('adviser.moderators.create') }}" class="btn-secondary"><x-ui-icon name="user-plus" /> Add a Moderator</a>
             <a href="{{ route('adviser.helpers.export', ['status' => $statusFilter]) }}" class="btn-secondary"><x-ui-icon name="file-spreadsheet" /> Export CSV</a>
         </x-slot:actions>
     </x-ui.page-header>
