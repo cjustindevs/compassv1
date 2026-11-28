@@ -73,7 +73,7 @@ class AdviserHelperController extends Controller
             'availableHelpers',
             'highCompetency',
             'statusFilter'
-        ));
+        ) + ['adviser' => app(\App\Services\AdviserScope::class)->actor()]);
     }
 
     /**

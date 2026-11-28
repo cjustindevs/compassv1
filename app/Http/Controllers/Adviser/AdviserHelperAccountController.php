@@ -15,7 +15,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 /**
  * QA: Advisers create accounts for their own Helpers, with proof of eligibility recorded at
@@ -24,11 +23,12 @@ use Illuminate\View\View;
  */
 class AdviserHelperAccountController extends Controller
 {
-    public function create(Request $request): View
+    /** The form is a dialog on Manage Helpers; old links open it there. */
+    public function create(Request $request): RedirectResponse
     {
         abort_unless($request->user()?->role === 'adviser' && $request->user()?->is_active, 403);
 
-        return view('adviser.helper-create', ['adviser' => app(AdviserScope::class)->actor()]);
+        return redirect()->route('adviser.helpers', ['add' => 'helper']);
     }
 
     public function store(Request $request): RedirectResponse

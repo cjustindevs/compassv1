@@ -33,7 +33,9 @@ class AdviserHelperAccountTest extends TestCase
     public function test_adviser_creates_a_verified_helper_linked_to_them_and_the_helper_is_notified(): void
     {
         $adviserUser = $this->adviser();
-        $this->actingAs($adviserUser)->get(route('adviser.helpers.create'))->assertOk()->assertSee('Proof of eligibility');
+        // The form is a dialog on Manage Helpers; the old link opens it there.
+        $this->actingAs($adviserUser)->get(route('adviser.helpers.create'))->assertRedirect(route('adviser.helpers', ['add' => 'helper']));
+        $this->get(route('adviser.helpers'))->assertOk()->assertSee('id="addHelperDialog"', false)->assertSee('Proof of eligibility');
 
         $response = $this->post(route('adviser.helpers.store'), $this->payload());
         $response->assertSessionHasNoErrors();

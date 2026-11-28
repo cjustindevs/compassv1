@@ -11,6 +11,24 @@
     .ui-table td small { display: block; font-size: 13px; color: var(--compass-muted, #6B7280); }
     .helpers-footer { margin-top: 24px; text-align: center; font-size: 14px; color: var(--compass-muted, #6B7280); }
     .helpers-clear { font-size: 14px; color: var(--compass-muted, #6B7280); }
+    /* Add a Helper / Add a Moderator dialogs */
+    .people-dialog { width: min(640px, calc(100vw - 32px)); }
+    .people-dialog .workflow-dialog__header h2 { margin: 0; font-size: 20px; }
+    .people-dialog .workflow-dialog__header p { margin: 4px 0 0; font-size: 14px; color: var(--compass-muted, #6B7280); }
+    .people-dialog__close { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--compass-border, #E5E7EB); border-radius: 999px; background: #fff; color: #374151; }
+    .people-section + .people-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--compass-border, #E5E7EB); }
+    .people-section h3 { margin: 0 0 10px; font-size: 16px; font-weight: 700; color: var(--compass-text, #1F2937); }
+    .people-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .people-field { display: grid; font-size: 14px; font-weight: 600; color: var(--compass-text, #1F2937); }
+    .people-dialog .people-field input, .people-dialog .people-field textarea { margin: 4px 0 4px; min-height: 44px; font-size: 15px; font-weight: 400; }
+    .people-field small, .people-note { font-size: 13px; font-weight: 400; color: var(--compass-muted, #6B7280); margin: 0 0 10px; }
+    .people-optional { font-weight: 400; color: var(--compass-muted, #6B7280); }
+    .people-error { display: block; font-size: 13px; font-weight: 500; color: #B91C1C; margin: 0 0 8px; }
+    .people-check { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 10px; padding: 12px; border: 1px solid var(--compass-border, #E5E7EB); border-radius: 12px; margin-bottom: 8px; font-size: 14px; }
+    .people-dialog .people-check input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: #078749; }
+    .people-check strong { display: block; color: var(--compass-text, #1F2937); }
+    .people-after { list-style: decimal; margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; color: var(--compass-muted, #6B7280); }
+    @media (max-width: 480px) { .people-row { grid-template-columns: 1fr; gap: 0; } }
 </style>
 @endpush
 
@@ -24,8 +42,8 @@
 
     <x-ui.page-header title="Manage Helpers" description="Monitor performance, availability, and supervision">
         <x-slot:actions>
-            <a href="{{ route('adviser.helpers.create') }}" class="btn-primary"><x-ui-icon name="user-plus" /> Add a Helper</a>
-            <a href="{{ route('adviser.moderators.create') }}" class="btn-secondary"><x-ui-icon name="user-plus" /> Add a Moderator</a>
+            <button type="button" class="btn-primary" data-dialog-open="addHelperDialog"><x-ui-icon name="user-plus" /> Add a Helper</button>
+            <button type="button" class="btn-secondary" data-dialog-open="addModeratorDialog"><x-ui-icon name="user-plus" /> Add a Moderator</button>
             <a href="{{ route('adviser.helpers.export', ['status' => $statusFilter]) }}" class="btn-secondary"><x-ui-icon name="file-spreadsheet" /> Export CSV</a>
         </x-slot:actions>
     </x-ui.page-header>
@@ -84,4 +102,18 @@
     </x-ui.card>
 
     <p class="helpers-footer">Quality supervision leads to quality support.</p>
+    @include('adviser.partials.add-helper-dialog')
+    @include('adviser.partials.add-moderator-dialog')
 @endsection
+
+@push('scripts')
+<script>
+(() => {
+    // Reopen a dialog after a validation error, or open the one an old "Add" link asked for.
+    const ask = { helper: 'addHelperDialog', moderator: 'addModeratorDialog' }[new URLSearchParams(location.search).get('add')];
+    const open = (dialog) => dialog && (window.CompassDialogs?.open ? window.CompassDialogs.open(dialog) : dialog.showModal());
+    const run = () => open(document.querySelector('dialog[data-open-on-load]') || (ask && document.getElementById(ask)));
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run, { once: true }); else run();
+})();
+</script>
+@endpush

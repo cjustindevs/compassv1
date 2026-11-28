@@ -23,11 +23,42 @@ class AdviserModeratorAccountTest extends TestCase
         return $user;
     }
 
-    public function test_adviser_sees_the_add_moderator_button_and_form(): void
+    public function test_adviser_opens_add_moderator_and_add_helper_as_dialogs_on_manage_helpers(): void
     {
         $adviser = $this->adviser();
-        $this->actingAs($adviser)->get(route('adviser.helpers'))->assertOk()->assertSee(route('adviser.moderators.create'), false)->assertSee('Add a Moderator');
-        $this->get(route('adviser.moderators.create'))->assertOk()->assertSee('Create Moderator account');
+        $this->actingAs($adviser)->get(route('adviser.helpers'))->assertOk()
+            ->assertSee('data-dialog-open="addModeratorDialog"', false)->assertSee('data-dialog-open="addHelperDialog"', false)
+            ->assertSee('id="addModeratorDialog"', false)->assertSee('name="assigned_shift"', false)->assertSee('Create Moderator account')
+            ->assertSee(route('adviser.moderators.store'), false)->assertSee(route('adviser.helpers.store'), false);
+        // Old links open the dialog on Manage Helpers.
+        $this->get(route('adviser.moderators.create'))->assertRedirect(route('adviser.helpers', ['add' => 'moderator']));
+    }
+
+    public function test_a_mistake_reopens_only_the_dialog_it_came_from_with_the_entries_kept(): void
+    {
+        $adviser = $this->adviser();
+        $this->actingAs($adviser)->from(route('adviser.helpers'))
+            ->post(route('adviser.moderators.store'), ['_form' => 'add-moderator', 'first_name' => 'Karla', 'last_name' => 'Uy', 'email' => 'not-an-email', 'assigned_shift' => 'Weekend shift'])
+            ->assertRedirect(route('adviser.helpers'))->assertSessionHasErrors('email');
+        $html = $this->get(route('adviser.helpers'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/id="addModeratorDialog"[^>]*data-open-on-load/', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="addHelperDialog"[^>]*data-open-on-load/', $html);
+        $this->assertStringContainsString('value="Weekend shift"', $html);
+        $this->assertStringContainsString('value="Karla"', $html);
+    }
+
+    public function test_assigned_shift_is_saved_and_optional(): void
+    {
+        $adviser = $this->adviser();
+        $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'Shift', 'last_name' => 'Mod', 'email' => 'shift.mod@gmail.com', 'assigned_shift' => '  Evening shift, 6:00 PM to 11:00 PM '])->assertSessionHasNoErrors();
+        $moderator = Moderator::where('email', 'shift.mod@gmail.com')->firstOrFail();
+        $this->assertSame('Evening shift, 6:00 PM to 11:00 PM', $moderator->assigned_shift);
+        $this->assertSame('available', $moderator->fresh()->status);
+        $this->assertStringContainsString('Assigned shift: Evening shift', Notification::where('user_account_id', $moderator->user_account_id)->value('message'));
+
+        $this->post(route('adviser.moderators.store'), ['first_name' => 'No', 'last_name' => 'Shift', 'email' => 'no.shift@gmail.com'])->assertSessionHasNoErrors();
+        $this->assertNull(Moderator::where('email', 'no.shift@gmail.com')->value('assigned_shift'));
+        $this->post(route('adviser.moderators.store'), ['first_name' => 'Long', 'last_name' => 'Shift', 'email' => 'long.shift@gmail.com', 'assigned_shift' => str_repeat('x', 101)])->assertSessionHasErrors('assigned_shift');
     }
 
     public function test_adviser_creates_an_active_moderator_who_gets_a_set_password_email(): void

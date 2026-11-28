@@ -304,7 +304,7 @@ class AdviserRedesignPagesTest extends TestCase
         $this->helperFor($adviser);
 
         $html = $this->actingAs($adviser->user)->get(route('adviser.helpers'))->assertOk()
-            ->assertSee(route('adviser.helpers.create'), false)->assertSee('Add a Helper')
+            ->assertSee('data-dialog-open="addHelperDialog"', false)->assertSee('Add a Helper')
             ->assertSee(route('adviser.helpers.export'), false)->getContent();
         $this->assertStringContainsString('ui-kpis', $html);
         $this->assertStringContainsString('ui-table--stack', $html);
@@ -339,11 +339,10 @@ class AdviserRedesignPagesTest extends TestCase
     {
         $adviser = $this->adviser();
 
-        $this->actingAs($adviser->user)->get(route('adviser.helpers.create'))->assertOk()
+        $this->actingAs($adviser->user)->get(route('adviser.helpers'))->assertOk()
             ->assertSee(route('adviser.helpers.store'), false)
             ->assertSee('id="hcEmail"', false)->assertSee('id="hcFirst"', false)->assertSee('id="hcEvidence"', false)
-            ->assertSee('id="hcAccount"', false)->assertSee('id="hcProof"', false)->assertSee('id="hcAfter"', false)
-            ->assertSee('ui-back-link', false);
+            ->assertSee('id="hcAccount"', false)->assertSee('id="hcProof"', false)->assertSee('id="hcAfter"', false);
     }
 
     private function pendingReferral(\App\Models\Adviser $adviser, string $priority = 'emergency'): \App\Models\Referral
@@ -396,7 +395,7 @@ class AdviserRedesignPagesTest extends TestCase
         $this->actingAs($adviser->user);
 
         $this->get(route('adviser.reports'))->assertOk()->assertSee('Export case CSV')->assertSee('Export case PDF');
-        $this->get(route('adviser.helpers.create'))->assertOk()->assertSee('Proof of eligibility')->assertDontSee('Qualification evidence');
+        $this->get(route('adviser.helpers'))->assertOk()->assertSee('Proof of eligibility')->assertDontSee('Qualification evidence');
         $this->get(route('adviser.helpers'))->assertOk()->assertSee('Advanced / Expert competency');
         $this->get(route('adviser.emergencies'))->assertOk()->assertSee('>Search</button>', false)->assertDontSee('>Apply</button>', false);
         $this->get(route('adviser.dashboard'))->assertOk()->assertDontSee('data-label="Action">', false);
