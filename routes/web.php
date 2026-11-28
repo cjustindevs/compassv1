@@ -575,6 +575,9 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     // Manage (Helpers & Advisers)
     Route::get('/manage', [ModeratorManageController::class, 'index'])->name('manage');
     Route::post('/manage/assign', [ModeratorManageController::class, 'assignToAdviser'])->name('manage.assign');
+    // QA: Moderators add Helpers and choose the supervising Adviser, who then verifies them.
+    Route::get('/helpers/create', [\App\Http\Controllers\Moderator\ModeratorHelperAccountController::class, 'create'])->name('helpers.create');
+    Route::post('/helpers', [\App\Http\Controllers\Moderator\ModeratorHelperAccountController::class, 'store'])->middleware('throttle:10,1')->name('helpers.store');
     Route::post('/manage/unassign', [ModeratorManageController::class, 'unassignFromAdviser'])->name('manage.unassign');
     Route::get('/manage/stats', [ModeratorManageController::class, 'stats'])->name('manage.stats');
 

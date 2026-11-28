@@ -83,7 +83,11 @@
             : $advisers->first();
     @endphp
 
-    <x-ui.page-header title="Manage Team" description="Helpers and adviser assignment workspace" />
+    <x-ui.page-header title="Manage Team" description="Helpers and adviser assignment workspace">
+        <x-slot:actions>
+            <a href="{{ route('moderator.helpers.create') }}" class="btn-primary"><x-ui-icon name="user-plus" /> Add a Helper</a>
+        </x-slot:actions>
+    </x-ui.page-header>
 
     @if(session('success'))
         <div class="manage-flash success">{{ session('success') }}</div>
