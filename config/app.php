@@ -119,7 +119,22 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    // Links in emails are built by background tasks, which only know this address. On Render, a missing
+    // APP_URL or a stale *.onrender.com address (for example copied from an older service) is replaced
+    // with the service's live address, so email links always open the running site. A custom domain
+    // set in APP_URL is kept as is.
+    'url' => (function () {
+        $configured = env('APP_URL');
+        $live = rtrim((string) env('RENDER_EXTERNAL_URL', ''), '/');
+        if (preg_match('#^https://[a-z0-9-]+\.onrender\.com$#i', $live) === 1) {
+            $host = $configured ? strtolower((string) parse_url($configured, PHP_URL_HOST)) : '';
+            if ($host === '' || (str_ends_with($host, '.onrender.com') && $host !== strtolower((string) parse_url($live, PHP_URL_HOST)))) {
+                return $live;
+            }
+        }
+
+        return $configured ?: 'http://localhost';
+    })(),
 
     /*
     |--------------------------------------------------------------------------
