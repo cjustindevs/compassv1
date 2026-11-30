@@ -268,3 +268,10 @@ html.compass-ui :is(.workspace-content, .main-content, .admin-content) input[typ
     background-attachment: scroll;
 }
 @media print { .compass-ui #chatMessages { background-image: none; } }
+
+/* "Skip to content" is for keyboard users. Touch-only phones and tablets have no Tab key (screen
+   readers there move by headings), and in the installed iPhone app a tap could focus it and slide it
+   into view at the top of the page, so it is not shown on touch-only devices. */
+@media (hover: none) and (pointer: coarse) {
+    .compass-ui .ui-skip-link { display: none; }
+}
