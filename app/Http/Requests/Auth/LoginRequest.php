@@ -48,7 +48,10 @@ class LoginRequest extends FormRequest
         if (! Auth::attempt($credentials, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
             $admin = \App\Models\User::where('email',$credentials['email'])->where('role','admin')->first();
-            if ($admin) app(\App\Services\AuditLogger::class)->record($admin,\App\Services\AuditLogger::ADMIN_LOGIN_FAILED,'authentication','Administrator sign-in failed.',$this);
+            if ($admin) {
+                app(\App\Services\AuditLogger::class)->record($admin,\App\Services\AuditLogger::ADMIN_LOGIN_FAILED,'authentication','Administrator sign-in failed.',$this);
+                app(\App\Services\AdminSignInAlerts::class)->failed($admin, 'password');
+            }
 
             // A staff account request that is not approved yet gets a clear answer, but only when the
             // password is right, so the message never reveals which emails asked for an account.
@@ -64,7 +67,8 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        if (Auth::user()?->role === 'admin') app(\App\Services\AuditLogger::class)->record(Auth::user(),\App\Services\AuditLogger::ADMIN_LOGIN_SUCCEEDED,'authentication','Administrator signed in.',$this);
+        // The "Administrator signed in" audit entry is written by LoginCompletion, after the
+        // authenticator code when two-factor is on.
         RateLimiter::clear($this->throttleKey());
     }
 

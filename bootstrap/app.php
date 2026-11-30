@@ -16,7 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [\App\Http\Middleware\EnsureActiveAccount::class, \App\Http\Middleware\KeepFlashDuringBackgroundChecks::class]);
+        $middleware->web(append: [\App\Http\Middleware\EnsureActiveAccount::class, \App\Http\Middleware\KeepFlashDuringBackgroundChecks::class, \App\Http\Middleware\AdminAccountSecurity::class]);
         $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\SubstituteBindings::class, \App\Http\Middleware\EnsureUserRole::class);
         $middleware->alias([
             'role' => EnsureUserRole::class,

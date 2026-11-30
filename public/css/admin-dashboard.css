@@ -1339,3 +1339,6 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .user-status-rejected { color: #b42318; background: #fdecea; }
 .admin-app .user-status-rejected :is(i, .compass-icon) { background: #b42318; }
 @media (max-width: 640px) { .admin-app .account-request-list { padding: 0 12px 12px; } .admin-app .account-request-actions { width: 100%; } }
+
+/* Two-factor sign-in status in Settings. */
+.settings-on-badge { display: inline-flex; min-height: 23px; align-items: center; padding: 4px 8px; border-radius: 999px; background: #e3f4e8; color: #087341; font-size: 11px; font-weight: 750; white-space: nowrap; }

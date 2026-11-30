@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Services\LoginCompletion;
 use App\Services\LoginSessionService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,36 +30,23 @@ class AuthenticatedSessionController extends Controller
 
         $user = $request->user();
 
+        // Two-factor on: the password alone does not sign in. Hold the sign-in for 5 minutes while
+        // the person enters the code from their authenticator app.
+        if ($user->hasTwoFactor()) {
+            Auth::guard('web')->logout();
+            $request->session()->regenerate();
+            $request->session()->put('login.two_factor', [
+                'id' => $user->id,
+                'remember' => $request->boolean('remember'),
+                'expires' => now()->addMinutes(5)->timestamp,
+            ]);
+
+            return redirect()->route('two-factor.challenge');
+        }
+
         $request->session()->regenerate();
 
-        if (! app(LoginSessionService::class)->reserve($user, $request->session()->getId(), $request)) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()->withErrors([
-                'email' => LoginSessionService::DEVICE_MESSAGE,
-            ]);
-        }
-
-        // Role-based redirection
-        $redirectTo = match ($user->role) {
-            'admin' => route('admin.dashboard'),
-            'adviser' => route('adviser.dashboard'),
-            'helper' => route('helper.dashboard'),
-            'moderator' => route('moderator.dashboard'),
-            'professional' => route('professional.dashboard'),
-            // Seekers go straight to the request page; it forwards to an open request or chat.
-            default => route('request.screening'),
-        };
-
-        if ($user->role === 'moderator') {
-            $request->session()->forget('url.intended');
-
-            return redirect($redirectTo);
-        }
-
-        return redirect()->intended($redirectTo);
+        return app(LoginCompletion::class)->complete($request, $user);
     }
 
     /**

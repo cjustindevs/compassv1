@@ -84,6 +84,8 @@ class User extends Authenticatable
         'remember_token',
         'recovery_email',
         'recovery_email_hash',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -95,6 +97,9 @@ class User extends Authenticatable
     {
         return [
             'recovery_email' => 'encrypted',
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
+            'two_factor_confirmed_at' => 'datetime',
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
@@ -132,6 +137,8 @@ class User extends Authenticatable
         }
         return $this->email;
     }
+
+    public function hasTwoFactor(): bool { return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null; }
 
     public function isAdmin(): bool { return $this->role === 'admin'; }
     public function isAdviser(): bool { return $this->role === 'adviser'; }
