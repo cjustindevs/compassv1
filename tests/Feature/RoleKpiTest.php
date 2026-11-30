@@ -131,10 +131,11 @@ class RoleKpiTest extends TestCase
     {
         $period = AnalyticsPeriod::fromRequest(Request::create('/', 'GET', ['period'=>'today']));
         $technical = app(TechnicalDashboardSummary::class)->data($period);
-        $this->assertSame('Not monitored', $technical['health']);
+        // System Health is now live checks: the dashboard shows their real result, never preview uptime.
+        $this->assertContains($technical['health'], ['Operational', 'Degraded', 'Critical', 'Unknown']);
         $this->assertSame('Not configured', $technical['backup']);
         $admin = User::factory()->create(['role'=>'admin']);
-        $this->actingAs($admin)->get(route('admin.dashboard', ['period'=>'today']))->assertOk()->assertSee('Not monitored')->assertSee('Not configured')->assertDontSee('99.98');
+        $this->actingAs($admin)->get(route('admin.dashboard', ['period'=>'today']))->assertOk()->assertSee($technical['health'])->assertSee('Not configured')->assertDontSee('99.98')->assertDontSee('Not monitored');
     }
 
     public function test_seeker_dashboard_shows_only_own_status_and_no_staff_performance(): void
@@ -229,7 +230,7 @@ class RoleKpiTest extends TestCase
         User::factory()->create(['is_active'=>false]);
         $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
             ->assertViewHas('primaryStats', fn ($stats) => collect($stats)->pluck('label')->all() === ['Total users', 'Active accounts', 'Inactive accounts', 'System status']
-                && $stats[0]['raw'] === 2.0 && $stats[1]['raw'] === 1.0 && $stats[2]['raw'] === 1.0 && $stats[3]['value'] === 'Not monitored')
+                && $stats[0]['raw'] === 2.0 && $stats[1]['raw'] === 1.0 && $stats[2]['raw'] === 1.0 && in_array($stats[3]['value'], ['Operational', 'Degraded', 'Critical', 'Unknown'], true))
             ->assertSee('performance-kpi-icon', false);
     }
 

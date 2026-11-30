@@ -8,7 +8,7 @@ class IntegrationTest extends TestCase {
     public function test_dashboard_uses_live_totals_and_existing_login(): void {
         $admin=User::factory()->create(['role'=>'admin','password'=>'StrongPass!2026']);
         $this->post('/login',['email'=>$admin->email,'password'=>'StrongPass!2026'])->assertRedirect(route('admin.dashboard'));
-        $this->get(route('admin.dashboard'))->assertOk()->assertViewHas('primaryStats',fn($stats)=>$stats[0]['value']==='1')->assertDontSee('612 GB')->assertDontSee('486');
+        $this->get(route('admin.dashboard'))->assertOk()->assertViewHas('primaryStats',fn($stats)=>$stats[0]['value']==='1')->assertDontSee('612 GB')->assertDontSee('>486<', false);
         $this->assertDatabaseHas('audit_logs',['action'=>'ADMIN_LOGIN_SUCCEEDED','user_account_id'=>$admin->id]);
     }
     public function test_all_imported_pages_block_every_non_admin_role(): void {

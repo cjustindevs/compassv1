@@ -15,8 +15,12 @@ class TechnicalDashboardSummary
         try {
             $snapshot = app(SystemHealthMonitor::class)->snapshot();
             if (! in_array($snapshot['source'] ?? 'unavailable', ['preview', 'unavailable'], true)) {
-                $statuses = collect($snapshot['services'] ?? [])->pluck('status');
-                $health = $statuses->contains('critical') ? 'Critical' : ($statuses->contains('warning') ? 'Degraded' : ($statuses->isNotEmpty() && $statuses->every(fn ($s) => $s === 'healthy') ? 'Operational' : 'Unknown'));
+                // Same rule as the System Health page: an optional service that is turned off does not make the system unknown.
+                $services = collect($snapshot['services'] ?? []);
+                $core = fn (string $status) => $services->contains(fn ($s) => ($s['core'] ?? false) && ($s['status'] ?? null) === $status);
+                $health = $services->isEmpty() ? 'Unknown' : ($core('critical') ? 'Critical'
+                    : ($services->contains(fn ($s) => in_array($s['status'] ?? null, ['warning', 'critical'], true)) ? 'Degraded'
+                    : ($core('unknown') ? 'Unknown' : 'Operational')));
             }
         } catch (\Throwable $error) { report($error); }
         $backups = app(BackupCatalog::class)->snapshots();

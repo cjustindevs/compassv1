@@ -52,21 +52,10 @@ class SystemHealthController extends Controller
 
         $health['services'] = $services;
         $health['overallStatus'] = $this->overallStatus($services->all());
-        $health['activeIncidentCount'] = collect($health['incidents'])
-            ->where('severity', 'critical')
-            ->count();
-
-        $maxStorageCategory = max(1, (int) collect($health['storage']['categories'])->max('usedGb'));
-        $health['storage']['categories'] = collect($health['storage']['categories'])
-            ->map(fn (array $category): array => [
-                ...$category,
-                'percentage' => min(100, round(($category['usedGb'] / $maxStorageCategory) * 100, 1)),
-            ])
-            ->all();
-        $health['storage']['provisionedLabel'] = $health['storage']['provisionedGb'] >= 1024
-            ? number_format($health['storage']['provisionedGb'] / 1024, 0).' TB'
-            : number_format($health['storage']['provisionedGb']).' GB';
-        $health['uptime']['onTrack'] = $health['uptime']['percentage'] >= $health['uptime']['target'];
+        $health['activeIncidentCount'] = count($health['incidents'] ?? []);
+        $health['checks'] = $health['checks'] ?? [];
+        $health['failedChecks'] = collect($health['checks'])->where('ok', false)->count();
+        $health['environment'] = $health['environment'] ?? [];
 
         return $health;
     }
@@ -87,7 +76,8 @@ class SystemHealthController extends Controller
             return ['key' => 'warning', 'label' => 'Degraded'];
         }
 
-        if ($statuses->contains('status', 'unknown')) {
+        // An optional service that is simply turned off (for example voice calls) does not make the system unknown.
+        if ($statuses->contains(fn (array $service): bool => ($service['core'] ?? false) && $service['status'] === 'unknown')) {
             return ['key' => 'unknown', 'label' => 'Unknown'];
         }
 
@@ -102,10 +92,10 @@ class SystemHealthController extends Controller
         return [
             'source' => 'unavailable',
             'services' => collect(),
-            'charts' => [],
-            'storage' => ['categories' => []],
-            'uptime' => ['days' => []],
             'incidents' => [],
+            'checks' => [],
+            'failedChecks' => 0,
+            'environment' => [],
             'activeIncidentCount' => 0,
             'overallStatus' => ['key' => 'unknown', 'label' => 'Unknown'],
         ];

@@ -68,6 +68,8 @@ Schedule::call(fn () => \App\Models\VoiceSignalPacket::where('expires_at', '<=',
     ->everyMinute()->name('purge-expired-voice-signals')->withoutOverlapping();
 
 Schedule::call(fn () => app(StaffMailService::class)->deliver())->everyMinute()->name('deliver-staff-mail')->withoutOverlapping();
+// System Health shows when background tasks last ran.
+Schedule::call(fn () => \Illuminate\Support\Facades\Cache::forever(\App\Services\SystemHealthMonitor::SCHEDULER_KEY, now()->timestamp))->everyMinute()->name('system-health-heartbeat');
 Schedule::call(fn () => app(DutySchedulingService::class)->remind())->hourly()->name('remind-helper-duty')->withoutOverlapping();
 
 Schedule::call(fn () => app(StaleQueueRequests::class)->expire())

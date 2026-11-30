@@ -27,38 +27,50 @@ class SystemHealthTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_administrator_can_view_the_data_driven_preview_health_dashboard(): void
+    public function test_administrator_sees_live_checks_instead_of_preview_numbers(): void
     {
         $administrator = User::factory()->create(['role' => 'admin']);
 
-        $response = $this->actingAs($administrator)
-            ->get(route('admin.system-health'));
-
-        $response
+        $this->actingAs($administrator)->get(route('admin.system-health'))
             ->assertOk()
             ->assertSee('System Health')
-            ->assertSee('Real-time infrastructure and service monitoring.')
-            ->assertSee('Preview metrics are shown')
-            ->assertSee('Overall status: Degraded')
-            ->assertSee('Incidents (2)')
-            ->assertSee('Server Status')
-            ->assertSee('Voice Call Service')
-            ->assertSee('Healthy')
-            ->assertSee('Warning')
-            ->assertSee('Critical')
-            ->assertSee('CPU Usage (24h)')
-            ->assertSee('Memory Usage (24h)')
-            ->assertSee('API Response Time')
-            ->assertSee('stroke-dasharray="10 8"', false)
-            ->assertSee('Storage Usage')
-            ->assertSee('184 GB')
-            ->assertSee('System Uptime')
-            ->assertSee('99.98%')
+            ->assertSee('Live checks of COMPASS services, run when this page opens.')
+            ->assertSee('Web application')
+            ->assertSee('Database')
+            ->assertSee('Identity Vault database')
+            ->assertSee('Connected')
+            ->assertSee('Background tasks')
+            ->assertSee('Not running')
+            ->assertSee('Email delivery')
+            ->assertSee('Voice calls')
+            ->assertSee('Cache and sessions')
+            ->assertSee('Security and configuration')
+            ->assertSee('Debug mode')
+            ->assertSee('Administrator two-factor')
             ->assertSee('Recent errors &amp; warnings', false)
             ->assertSee('aria-current="page"', false)
-            ->assertSee(route('admin.system-health'))
-            ->assertDontSee('Restart server')
-            ->assertDontSee('Restart database');
+            ->assertDontSee('Preview metrics')
+            ->assertDontSee('CPU Usage (24h)')
+            ->assertDontSee('99.98%')
+            ->assertDontSee('184 GB')
+            ->assertDontSee('Restart server');
+    }
+
+    public function test_background_task_heartbeat_and_recent_problems_are_shown(): void
+    {
+        $administrator = User::factory()->create(['role' => 'admin']);
+        \Illuminate\Support\Facades\Cache::forever(SystemHealthMonitor::SCHEDULER_KEY, now()->timestamp);
+        \App\Models\StaffMail::create(['user_id' => $administrator->id, 'event_key' => 'health-test', 'payload' => ['email' => 'x@gmail.com'],
+            'available_at' => now(), 'attempts' => 5, 'failure_code' => 'provider_rejected']);
+        \App\Models\AuditLog::create(['user_account_id' => $administrator->id, 'action' => 'admin_signin_alert', 'module' => 'authentication',
+            'description' => '5 failed Administrator sign-ins in 15 minutes (wrong passwords).']);
+
+        $this->actingAs($administrator)->get(route('admin.system-health'))->assertOk()
+            ->assertSee('Ran less than a minute ago')
+            ->assertSee('1 failed (24h)')
+            ->assertSee('An email could not be delivered (provider rejected).')
+            ->assertSee('5 failed Administrator sign-ins in 15 minutes')
+            ->assertDontSee('Background tasks are not running');
     }
 
     public function test_overall_status_is_calculated_from_provider_service_states(): void
@@ -113,8 +125,8 @@ class SystemHealthTest extends TestCase
         $html = $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.system-health'))->assertOk()->getContent();
         $this->assertStringContainsString('<section class="health-service-list"', $html);
         $this->assertStringContainsString('class="health-service-row health-service-', $html);
-        $this->assertStringContainsString('<details class="health-details">', $html, 'Charts, storage and uptime are one click away.');
-        $this->assertLessThan(strpos($html, '<details class="health-details">'), strpos($html, 'id="health-incidents"'), 'Recent errors stay visible above the details.');
+        $this->assertStringContainsString('<details class="health-details"', $html, 'Configuration checks and server details are one click away.');
+        $this->assertLessThan(strpos($html, '<details class="health-details"'), strpos($html, 'id="health-incidents"'), 'Recent errors stay visible above the details.');
         $this->assertStringNotContainsString('Voice recordings', $html, 'Calls are never recorded, so preview data must not suggest recordings.');
     }
 }
