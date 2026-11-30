@@ -199,7 +199,7 @@ html.reduced-motion :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { 
     mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
 
-/* Sidebar logo laid out like the landing page: PDAF seal | divider | COMPASS wordmark over the
+/* Sidebar logo laid out like the landing page: P-DAF seal | divider | COMPASS wordmark over the
    partnership line. The rail (collapsed) keeps only the app icon. */
 .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-brand { gap: 10px; align-items: center; }
 .compass-ui :is(.sidebar, .admin-sidebar) .brand-seal { display: block; flex: none; }

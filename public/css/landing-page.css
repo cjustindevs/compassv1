@@ -155,7 +155,7 @@
     .compass-ui .landing-page .landing-policies summary { min-height: 44px; display: list-item; padding-block: 12px; }
 }
 
-/* Project Dial-A-Friend additions: hero seal, About PDAF history, numbers and quote. */
+/* Project Dial-A-Friend additions: hero seal, About P-DAF history, numbers and quote. */
 .compass-ui .landing-page .landing-eyebrow-seal { width: 22px; height: 22px; border-radius: 50%; flex: none; }
 .compass-ui .landing-page .landing-about { background: white; border-top: 1px solid var(--landing-border); }
 .compass-ui .landing-page .landing-timeline { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 8px 0 40px; padding: 0; list-style: none; }

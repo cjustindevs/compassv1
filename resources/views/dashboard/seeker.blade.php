@@ -211,7 +211,31 @@
             background: radial-gradient(circle, rgba(4, 160, 82, 0.06) 0%, transparent 70%);
             border-radius: 50%;
         }
+        /* Project Dial-a-Friend logo fading in from the right of the welcome card. */
+        .hero-section::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: 4%;
+            height: 84%;
+            max-width: 44%;
+            aspect-ratio: 720 / 606;
+            transform: translateY(-50%);
+            background: url('/images/pdaf/pdaf-logo-full.png') center / contain no-repeat;
+            background-image: image-set(url('/images/pdaf/pdaf-logo-full.webp') type('image/webp'), url('/images/pdaf/pdaf-logo-full.png') type('image/png'));
+            opacity: .32;
+            -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 55%);
+            mask-image: linear-gradient(to right, transparent 0%, #000 55%);
+            pointer-events: none;
+        }
         .hero-section .hero-content { position: relative; z-index: 1; }
+        /* On narrow screens the text spans the card, so the whole logo sits small and faint in the
+           empty corner beside the buttons. */
+        @media (max-width: 767px) {
+            .hero-section::after { top: auto; bottom: 12px; right: 12px; height: auto; width: 32%; max-width: 150px; transform: none; opacity: .2;
+                -webkit-mask-image: none; mask-image: none; }
+        }
+        @media print { .hero-section::after { display: none; } }
 
         .hero-title {
             font-family: var(--compass-font);

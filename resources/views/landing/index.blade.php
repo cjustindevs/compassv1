@@ -18,7 +18,7 @@
                 <a href="#home">Home</a>
                 <a href="#features">Features</a>
                 <a href="#how-it-works">How it works</a>
-                <a href="#about">About PDAF</a>
+                <a href="#about">About P-DAF</a>
             </nav>
             <div class="landing-nav-actions">
                 <a href="{{ route('login') }}" class="landing-sign-in">Log in</a>
@@ -32,7 +32,7 @@
             <a href="#home">Home</a>
             <a href="#features">Features</a>
             <a href="#how-it-works">How it works</a>
-            <a href="#about">About PDAF</a>
+            <a href="#about">About P-DAF</a>
             <a href="{{ route('login') }}">Log in</a>
         </nav>
     </header>
@@ -99,22 +99,22 @@
                     <p>A student-led peer-support program of the Psychology Department of Divine Word College of Calapan. Trained psychology students listen; faculty advisers supervise every step.</p>
                 </header>
                 <ol class="landing-timeline">
-                    <li><b>2021</b><h3>The program begins</h3><p>The Psychology Department opens a confidential space for students to talk.</p></li>
+                    <li><b>November 28, 2021</b><h3>The program begins</h3><p>The Psychology Department opens a confidential space for students to talk.</p></li>
                     <li><b>Facebook era</b><h3>One message at a time</h3><p>Students wrote to the official page; moderators matched each one to a helper on duty.</p></li>
-                    <li><b>Growing</b><h3>More helpers</h3><p>Volunteers from DWCC and partner schools join, trained and supervised by advisers.</p></li>
+                    <li><b>Growing</b><h3>More helpers</h3><p>Volunteers from DWCC and from outside DWCC join, trained and supervised by advisers.</p></li>
                     <li><b>2026</b><h3>COMPASS</h3><p>Requests, chat, voice, supervision and referrals in one secure place.</p></li>
                 </ol>
                 <div class="landing-about-lower">
                     <dl class="landing-stats" aria-label="Project Dial-A-Friend as of 2026">
                         <div><dt>peer-support sessions</dt><dd>48</dd></div>
-                        <div><dt>students supported</dt><dd>42</dd></div>
+                        <div><dt>individuals supported</dt><dd>42</dd></div>
                         <div><dt>trained volunteers</dt><dd>34</dd></div>
-                        <div><dt>volunteers from partner schools</dt><dd>4</dd></div>
+                        <div><dt>volunteers from outside DWCC</dt><dd>4</dd></div>
                     </dl>
                     <blockquote class="landing-quote">
                         <img src="{{ asset('images/pdaf/pdaf-seal-160.webp') }}" alt="Project Dial-A-Friend" width="56" height="56">
                         <p>“We are here to provide a safe space for you to share your thoughts and feelings, offering a listening ear without any judgment.”</p>
-                        <footer>How every PDAF conversation begins</footer>
+                        <footer>How every P-DAF conversation begins</footer>
                     </blockquote>
                 </div>
             </div>
@@ -128,7 +128,7 @@
         <div class="landing-container">
             <div class="landing-footer-grid">
                 <div class="landing-footer-brand"><x-pdaf-lockup /><p>A calm place to talk.<br>A safe place to heal.</p><p>Project Dial-A-Friend provides supervised student peer support and wellness resources.</p></div>
-                <nav aria-label="Explore COMPASS"><h3>Explore</h3><a href="#features">Features</a><a href="#about">About PDAF</a><a href="#how-it-works">How it works</a><a href="{{ route('login') }}">Log in</a><a href="{{ route('register') }}">Create an account</a></nav>
+                <nav aria-label="Explore COMPASS"><h3>Explore</h3><a href="#features">Features</a><a href="#about">About P-DAF</a><a href="#how-it-works">How it works</a><a href="{{ route('login') }}">Log in</a><a href="{{ route('register') }}">Create an account</a></nav>
                 <div class="landing-policies"><h3>Privacy &amp; terms</h3><p>Read the same documents used during registration.</p><details><summary>Privacy Notice</summary><div class="landing-policy-text">@include('partials.privacy-text')</div></details><details><summary>Terms and Condition</summary><div class="landing-policy-text">@include('partials.terms-text')</div></details></div>
             </div>
             <p class="landing-copyright">&copy; {{ now()->year }} COMPASS &middot; in partnership with Project Dial-A-Friend.</p>

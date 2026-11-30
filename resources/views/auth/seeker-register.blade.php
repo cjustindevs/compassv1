@@ -269,7 +269,7 @@
                                 </ul>
 
                                 <h3> Informed Consent</h3>
-                                <p>By proceeding, you agree to participate in COMPASS, a peer-support platform designed to provide emotional support through trained psychology student helpers.</p>
+                                <p>By proceeding, you agree to participate in COMPASS, a peer-support platform designed to provide emotional support through trained psychology student helpers from Project Dial-a-Friend.</p>
                                 <ul>
                                     <li> This service is <strong>NOT</strong> a form of professional counseling, psychotherapy, diagnosis, or treatment.</li>
                                     <li> The listener is a <strong>trained psychology student helper</strong> under faculty supervision.</li>

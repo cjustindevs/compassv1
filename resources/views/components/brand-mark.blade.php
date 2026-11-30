@@ -14,7 +14,7 @@
 ])
 
 <img src="{{ asset('images/compass/logo-icon.png') }}" alt="COMPASS" class="brand-logo-icon" loading="eager">
-{{-- Same lockup as the landing page: PDAF seal | COMPASS wordmark + partnership line. --}}
+{{-- Same lockup as the landing page: P-DAF seal | COMPASS wordmark + partnership line. --}}
 <picture class="brand-seal">
     <source srcset="{{ asset('images/pdaf/pdaf-seal-160.webp') }}" type="image/webp">
     <img src="{{ asset('images/pdaf/pdaf-seal-160.png') }}" alt="Project Dial-A-Friend" width="38" height="38" loading="eager">

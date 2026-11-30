@@ -1,5 +1,5 @@
 <h3 class="text-base font-bold text-gray-800 mb-2">Terms and Condition</h3>
-<p>By proceeding, you agree to participate in Compass, a peer-support platform designed to provide emotional support through trained psychology student helpers.</p>
+<p>By proceeding, you agree to participate in Compass, a peer-support platform designed to provide emotional support through trained psychology student helpers from Project Dial-a-Friend.</p>
 <p>Please read the following carefully:</p>
 <ul class="space-y-2">
 <li>This service is NOT a form of professional counseling, psychotherapy, diagnosis, or treatment.</li>

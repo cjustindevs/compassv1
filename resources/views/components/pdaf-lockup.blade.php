@@ -1,5 +1,5 @@
 {{--
-    COMPASS × Project Dial-A-Friend brand lockup: the PDAF seal, the COMPASS
+    COMPASS × Project Dial-A-Friend brand lockup: the P-DAF seal, the COMPASS
     wordmark and the partnership line. Used on the landing page and the
     sign-in / registration screens.
 
