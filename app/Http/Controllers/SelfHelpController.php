@@ -226,6 +226,11 @@ class SelfHelpController extends Controller
             return redirect()->route('selfhelp')->with('success', 'That resource is no longer available. Here is the full library.');
         }
 
+        // QA: for Seekers the Mood Journal is a real journal (SeekerJournalController), not a slide resource.
+        if ($resource->title === 'Mood Journal' && Auth::user()?->role === 'seeker') {
+            return redirect()->route('seeker.journal');
+        }
+
         $resource->increment('views_count');
 
         $user = Auth::user();

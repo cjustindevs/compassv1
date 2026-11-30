@@ -78,6 +78,10 @@
            class="nav-item {{ $anyActive(['selfhelp*']) ? 'active' : '' }}">
             <x-ui-icon name="heart"  /><span class="nav-text">Self-Help</span>
         </a>
+        <a href="{{ route('seeker.journal') }}"
+           class="nav-item {{ $anyActive(['seeker.journal*']) ? 'active' : '' }}">
+            <x-ui-icon name="edit"  /><span class="nav-text">Mood Journal</span>
+        </a>
         <a href="{{ route('emergency') }}"
            class="nav-item {{ $isActive('emergency') ? 'active' : '' }}">
             <x-ui-icon name="warning"  /><span class="nav-text">Emergency</span>

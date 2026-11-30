@@ -202,6 +202,11 @@ Route::middleware(['auth', 'role:seeker'])->group(function () {
     Route::post('/request/concern', [RequestSupportController::class, 'processConcern'])->name('request.concern.process');
     Route::post('/request/{session}/cancel', [RequestSupportController::class, 'cancel'])->name('request.cancel');
     Route::get('/seeker/requests', [RequestSupportController::class, 'history'])->name('seeker.requests');
+    // Mood Journal: private entries for the signed-in Seeker.
+    Route::get('/journal', [\App\Http\Controllers\SeekerJournalController::class, 'index'])->name('seeker.journal');
+    Route::post('/journal', [\App\Http\Controllers\SeekerJournalController::class, 'store'])->middleware('throttle:30,1')->name('seeker.journal.store');
+    Route::patch('/journal/{entry}', [\App\Http\Controllers\SeekerJournalController::class, 'update'])->whereNumber('entry')->middleware('throttle:60,1')->name('seeker.journal.update');
+    Route::delete('/journal/{entry}', [\App\Http\Controllers\SeekerJournalController::class, 'destroy'])->whereNumber('entry')->name('seeker.journal.destroy');
     Route::get('/seeker/requests/{session}', [RequestSupportController::class, 'show'])->name('seeker.requests.show');
     Route::post('/request/draft', [SeekerRequestDraftController::class, 'save'])->name('request.draft.save');
     Route::delete('/request/draft', [SeekerRequestDraftController::class, 'discard'])->name('request.draft.discard');
