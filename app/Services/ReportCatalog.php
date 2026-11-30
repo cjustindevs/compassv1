@@ -85,10 +85,10 @@ class ReportCatalog
         return [
             'view' => true,
             'generate' => false,
-            'export' => false,
-            'print' => false,
+            'export' => true,
+            'print' => true,
             'download' => false,
-            'formats' => [],
+            'formats' => ['csv'],
         ];
     }
 
@@ -117,11 +117,14 @@ class ReportCatalog
             'updatedAt' => $activity['updatedAt'],
             'sensitive' => $sensitive,
             'viewable' => true,
-            'exportable' => false,
-            'printable' => false,
+            // Summary tables from AdminReportBuilder (no names, contact details or narratives).
+            'exportable' => true,
+            'printable' => true,
+            'exportUrl' => route('admin.reports.export', $id),
+            'printUrl' => route('admin.reports.print', $id),
             'downloadable' => false,
             'downloadUrl' => null,
-            'availableFormats' => [],
+            'availableFormats' => ['csv'],
         ];
     }
 

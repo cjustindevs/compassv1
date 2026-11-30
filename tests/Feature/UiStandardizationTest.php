@@ -63,7 +63,8 @@ class UiStandardizationTest extends TestCase
             if (!$file->isFile() || !str_ends_with($file->getFilename(), '.blade.php')) continue;
             $source = file_get_contents($file->getPathname());
             if (!preg_match('/<!doctype html/i', $source)) continue;
-            if ($file->getFilename() === 'report-export.blade.php' || str_contains($file->getPathname(), DIRECTORY_SEPARATOR.'emails'.DIRECTORY_SEPARATOR)) continue;
+            // Print and export documents have no app menus or scripts on purpose.
+            if (in_array($file->getFilename(), ['report-export.blade.php', 'print.blade.php'], true) || str_contains($file->getPathname(), DIRECTORY_SEPARATOR.'emails'.DIRECTORY_SEPARATOR)) continue;
             $this->assertStringContainsString("@include('partials.ui-assets')", $source, $file->getPathname());
             $this->assertStringNotContainsString('cdn.tailwindcss.com', $source, $file->getPathname());
             $this->assertStringNotContainsString('font-awesome/', $source, $file->getPathname());

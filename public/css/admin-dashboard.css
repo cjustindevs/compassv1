@@ -1349,5 +1349,10 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .health-environment dt { font-size: 12px; color: var(--admin-muted); }
 .health-environment dd { margin: 2px 0 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 
+/* Report catalog: Export (CSV) and Print are links styled like the card's icon buttons. */
+.report-card-actions a { display: inline-grid; width: 34px; height: 34px; padding: 0; place-items: center; border-radius: 9px; background: transparent; color: #697487; text-decoration: none; }
+.report-card-actions a:hover, .report-card-actions a:focus-visible { background: #f0f4f8; color: #263247; outline: none; }
+.report-card-actions a:focus-visible { box-shadow: 0 0 0 3px rgb(21 41 27 / .14); }
+
 /* System Health: the problems card fits its content (the old fixed height left a large gap). */
 .admin-app .health-detail-card.health-incidents-card { min-height: 0; }

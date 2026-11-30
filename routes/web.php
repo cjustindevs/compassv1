@@ -763,6 +763,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/backup-restore', BackupRestoreController::class)->name('backup-restore');
     Route::get('/system-health', SystemHealthController::class)->name('system-health');
     Route::get('/reports', ReportController::class)->name('reports');
+    Route::get('/reports/{report}/export', [App\Http\Controllers\Admin\ReportExportController::class, 'export'])->where('report', '[a-z-]+')->middleware('throttle:20,1')->name('reports.export');
+    Route::get('/reports/{report}/print', [App\Http\Controllers\Admin\ReportExportController::class, 'print'])->where('report', '[a-z-]+')->middleware('throttle:20,1')->name('reports.print');
     Route::get('/settings', [App\Http\Controllers\Admin\SettingsController::class, 'index'])->name('settings');
     // Two-factor sign-in (authenticator app) for Administrators.
     Route::get('/two-factor', [App\Http\Controllers\Admin\TwoFactorSettingsController::class, 'show'])->name('two-factor');

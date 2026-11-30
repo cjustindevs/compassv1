@@ -59,36 +59,16 @@
             >
                 <x-admin.icon name="file-text" :size="17" />
             </button>
-            <button
-                class="is-unavailable"
-                type="button"
-                data-report-unavailable-action="Export"
-                data-report-title="{{ $report['title'] }}"
-                aria-label="Export {{ $report['title'] }} (unavailable)"
-                title="Export report — backend not configured"
-            >
-                <x-admin.icon name="file-spreadsheet" :size="17" />
-            </button>
-            <button
-                class="is-unavailable"
-                type="button"
-                data-report-unavailable-action="Print"
-                data-report-title="{{ $report['title'] }}"
-                aria-label="Print {{ $report['title'] }} (unavailable)"
-                title="Print report — print view not configured"
-            >
-                <x-admin.icon name="printer" :size="17" />
-            </button>
-            <button
-                class="report-download-action is-unavailable"
-                type="button"
-                data-report-unavailable-action="Download"
-                data-report-title="{{ $report['title'] }}"
-                aria-label="Download {{ $report['title'] }} (unavailable)"
-                title="Download report — no protected file exists"
-            >
-                <x-admin.icon name="download" :size="18" />
-            </button>
+            @if ($report['exportable'] && filled($report['exportUrl'] ?? null))
+                <a href="{{ $report['exportUrl'] }}" aria-label="Export {{ $report['title'] }} as CSV" title="Export (CSV)" data-report-export>
+                    <x-admin.icon name="file-spreadsheet" :size="17" />
+                </a>
+            @endif
+            @if ($report['printable'] && filled($report['printUrl'] ?? null))
+                <a href="{{ $report['printUrl'] }}" target="_self" aria-label="Print {{ $report['title'] }}" title="Print" data-report-print>
+                    <x-admin.icon name="printer" :size="17" />
+                </a>
+            @endif
         </div>
     </footer>
 </article>
