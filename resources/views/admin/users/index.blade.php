@@ -24,7 +24,7 @@
                 <span aria-hidden="true">·</span>
                 {{ number_format($userSummary['unverified']) }} {{ Str::plural('account', $userSummary['unverified']) }} awaiting email verification
             </p>
-            <p class="users-page-note">Advisers, Psychology Professionals and Administrators can also request their own account at <a href="{{ route('staff.register') }}">{{ route('staff.register') }}</a>. Their requests appear here for approval.</p>
+            <p class="users-page-note">Advisers and Psychology Professionals can also request their own account at <a href="{{ route('staff.register') }}">{{ route('staff.register') }}</a>. Their requests appear here for approval.</p>
         </div>
 
         <div class="users-page-actions">

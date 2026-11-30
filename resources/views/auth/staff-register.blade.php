@@ -31,7 +31,7 @@
 
 @section('content')
     <h1 class="auth-title">Request a staff account</h1>
-    <p class="auth-intro">For Advisers, Psychology Professionals and Administrators. An Administrator approves every request before you can sign in.</p>
+    <p class="auth-intro">For Advisers and Psychology Professionals. An Administrator approves every request before you can sign in.</p>
 
     <form method="POST" action="{{ route('staff.register.store') }}" class="staff-form" data-staff-form novalidate>
         @csrf

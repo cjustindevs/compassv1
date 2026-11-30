@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Adviser;
 use App\Models\Notification;
 use App\Models\PsychologyProfessional;
-use App\Models\SystemAdministrator;
 use App\Models\User;
 use App\Services\StaffMailService;
 use App\Services\SupportAudit;
@@ -31,7 +30,6 @@ class StaffSignupController extends Controller
     public const PROFILE_MODELS = [
         'adviser' => Adviser::class,
         'professional' => PsychologyProfessional::class,
-        'admin' => SystemAdministrator::class,
     ];
 
     public function create(): View
@@ -54,7 +52,7 @@ class StaffSignupController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
         ], [
             'role.required' => 'Choose the role you are requesting.',
-            'role.in' => 'Choose Adviser, Psychology Professional or Administrator.',
+            'role.in' => 'Choose Adviser or Psychology Professional.',
         ]);
 
         $verifiedEmail = $request->session()->get('registration_verified_email');

@@ -40,11 +40,11 @@ class StaffSignupTest extends TestCase
         return User::where('email', strtolower($email))->firstOrFail();
     }
 
-    public function test_sign_up_page_offers_only_the_three_staff_roles_and_login_links_to_it(): void
+    public function test_sign_up_page_offers_only_adviser_and_professional_and_login_links_to_it(): void
     {
         $this->get(route('staff.register'))->assertOk()
-            ->assertSee('Request a staff account')->assertSee('Adviser')->assertSee('Psychology Professional')->assertSee('Administrator')
-            ->assertDontSee('value="helper"', false)->assertDontSee('value="moderator"', false)->assertDontSee('value="seeker"', false);
+            ->assertSee('Request a staff account')->assertSee('value="adviser"', false)->assertSee('value="professional"', false)
+            ->assertDontSee('value="admin"', false)->assertDontSee('value="helper"', false)->assertDontSee('value="moderator"', false)->assertDontSee('value="seeker"', false);
         $this->get(route('login'))->assertOk()->assertSee(route('staff.register'), false);
     }
 
@@ -70,7 +70,7 @@ class StaffSignupTest extends TestCase
     public function test_each_staff_role_request_is_pending_inactive_with_its_profile_and_admins_are_told(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['adviser' => Adviser::class, 'professional' => PsychologyProfessional::class, 'admin' => SystemAdministrator::class] as $role => $model) {
+        foreach (['adviser' => Adviser::class, 'professional' => PsychologyProfessional::class] as $role => $model) {
             $user = $this->pendingUser($role, $role.'.request@Gmail.com');
             $this->assertSame($role.'.request@gmail.com', $user->email);
             $this->assertSame('pending', $user->approval_status);
@@ -79,14 +79,14 @@ class StaffSignupTest extends TestCase
             $this->assertTrue($model::where('user_account_id', $user->id)->where('first_name', 'Staff')->exists());
             $this->assertDatabaseHas('audit_logs', ['action' => 'staff_signup_requested', 'target_id' => $user->id]);
         }
-        $this->assertSame(3, Notification::where('user_account_id', $admin->id)->where('link', '/admin/users?status=pending')->count());
-        $this->assertTrue(Notification::where('user_account_id', $admin->id)->where('title', 'New Administrator access request')->exists());
+        $this->assertSame(2, Notification::where('user_account_id', $admin->id)->where('link', '/admin/users?status=pending')->count());
         $this->get(route('staff.register.sent'))->assertOk();
     }
 
     public function test_other_roles_cannot_be_requested(): void
     {
-        foreach (['seeker', 'helper', 'moderator', 'super-admin'] as $role) {
+        // New Administrators are only added by an existing Administrator (Users > Create user).
+        foreach (['seeker', 'helper', 'moderator', 'admin', 'super-admin'] as $role) {
             $this->request($role, $role.'@gmail.com')->assertSessionHasErrors('role');
         }
         $this->assertDatabaseCount('users', 0);
@@ -137,7 +137,9 @@ class StaffSignupTest extends TestCase
     {
         $approver = User::factory()->create(['role' => 'admin']);
         $other = User::factory()->create(['role' => 'admin']);
-        $user = $this->pendingUser('admin', 'new.admin@gmail.com');
+        // An Administrator request made before the public form stopped offering the role.
+        $user = User::factory()->create(['role' => 'admin', 'email' => 'new.admin@gmail.com', 'is_active' => false, 'approval_status' => 'pending']);
+        SystemAdministrator::create(['user_account_id' => $user->id, 'first_name' => 'New', 'last_name' => 'Admin', 'email' => $user->email]);
         $this->actingAs($approver)->get(route('admin.users'))->assertSee('Administrator access');
         $this->post(route('admin.users.approve', $user))->assertSessionHas('success');
         $this->assertTrue(Notification::where('user_account_id', $other->id)->where('title', 'New Administrator approved')->exists());
