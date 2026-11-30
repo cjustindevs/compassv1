@@ -293,7 +293,7 @@
         </div>
     </main>
 
-    @include('partials.sidebar', ['active' => ['selfhelp*'], 'role' => 'Help Seeker'])
+    @include('partials.viewer-sidebar', ['seekerSidebar' => ['active' => ['selfhelp*'], 'role' => 'Help Seeker']])
     @include('layouts.partials.pwa-banner')
     <script>
         // Topic chips show one topic at a time; every resource stays in the page for search and no-JS use.

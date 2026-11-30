@@ -253,7 +253,7 @@
     <form method="POST" action="{{ route('selfhelp.complete', $resource->id) }}" id="completeForm" style="display:none">@csrf</form>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    @include('partials.sidebar', ['active' => ['selfhelp*'], 'role' => 'Help Seeker'])
+    @include('partials.viewer-sidebar', ['seekerSidebar' => ['active' => ['selfhelp*'], 'role' => 'Help Seeker']])
 
     <script src="{{ asset('js/calm-music.js') }}?v={{ filemtime(public_path('js/calm-music.js')) }}"></script>
     <script>

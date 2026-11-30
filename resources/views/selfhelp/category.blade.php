@@ -193,10 +193,7 @@
 
     </main>
 
-    @include('partials.sidebar', [
-        'active' => ['selfhelp*'],
-        'role'   => 'Help Seeker',
-    ])
+    @include('partials.viewer-sidebar', ['seekerSidebar' => ['active' => ['selfhelp*'], 'role' => 'Help Seeker']])
 
     @include('layouts.partials.pwa-banner')
 

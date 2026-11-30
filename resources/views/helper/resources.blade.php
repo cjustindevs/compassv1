@@ -37,7 +37,7 @@
                         {{ $resource['duration'] ?? '—' }}
                         <span class="ml-2">{{ $resource['views'] }}</span>
                     </div>
-                    <a href="{{ route('selfhelp.show', ['id' => $resource['id']]) }}" target="_blank" class="btn btn-secondary btn-sm"><x-ui-icon name="external-link"  /> Open</a>
+                    <a href="{{ route('selfhelp.show', ['id' => $resource['id']]) }}" class="btn btn-secondary btn-sm"><x-ui-icon name="arrow-right"  /> Open</a>
                 </div>
             </div>
         @empty
