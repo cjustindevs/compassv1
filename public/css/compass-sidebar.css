@@ -198,3 +198,17 @@ html.reduced-motion :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { 
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
     mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
+
+/* Sidebar logo laid out like the landing page: PDAF seal | divider | COMPASS wordmark over the
+   partnership line. The rail (collapsed) keeps only the app icon. */
+.compass-ui :is(.sidebar, .admin-sidebar) .sidebar-brand { gap: 10px; align-items: center; }
+.compass-ui :is(.sidebar, .admin-sidebar) .brand-seal { display: block; flex: none; }
+.compass-ui :is(.sidebar, .admin-sidebar) .brand-seal img { display: block; width: 38px; height: 38px; border-radius: 50%; }
+.compass-ui :is(.sidebar, .admin-sidebar) .brand-divider { display: block; flex: none; width: 1px; height: 34px; background: #dfe8de; }
+.compass-ui :is(.sidebar, .admin-sidebar) .brand-block { gap: 3px; }
+.compass-ui :is(.sidebar, .admin-sidebar) .brand-wordmark { height: 21px; width: auto; max-width: 100%; }
+.compass-ui :is(.sidebar, .admin-sidebar) .brand-partner { max-width: none; }
+:root[data-admin-theme="dark"] .admin-sidebar .brand-divider { background: rgba(255, 255, 255, .16); }
+@media (min-width: 769px) {
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) :is(.brand-seal, .brand-divider) { display: none; }
+}
