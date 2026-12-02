@@ -616,7 +616,7 @@
                     <legend class="request-block-title">How do you want to talk?</legend>
                     <div class="request-mode-options">
                         <label class="request-mode-option"><input type="radio" name="support_mode" value="chat" @checked($mode !== 'voice') required><span><strong>Chat</strong><small>Type at your own pace</small></span><x-ui-icon name="message" /></label>
-                        <label class="request-mode-option {{ !$voiceReady ? 'is-unavailable' : '' }}"><input type="radio" name="support_mode" value="voice" @checked($voiceReady && $mode === 'voice') @disabled(!$voiceReady)><span><strong>Voice</strong><small>{{ $voiceReady ? 'Talk out loud' : 'Not available right now' }}</small></span><x-ui-icon name="phone" /></label>
+                        <label class="request-mode-option {{ !$voiceReady ? 'is-unavailable' : '' }}"><input type="radio" name="support_mode" value="voice" @checked($voiceReady && $mode === 'voice') @disabled(!$voiceReady)><span><strong>Voice</strong><small>{{ $voiceReady ? 'Speak with a helper' : 'Not available right now' }}</small></span><x-ui-icon name="phone" /></label>
                     </div>
                     @if($voiceReady)
                         <label class="request-voice-agree hidden" data-voice-agree><input type="checkbox" name="voice_participation" value="1" @checked(old('voice_participation'))> <span>I agree to a live call. My Adviser may listen live to keep it safe. Calls are not recorded.</span></label>
