@@ -204,7 +204,8 @@ Route::middleware(['auth', 'role:seeker'])->group(function () {
     Route::get('/seeker/requests', [RequestSupportController::class, 'history'])->name('seeker.requests');
     // Mood Journal: private entries for the signed-in Seeker.
     Route::get('/journal', [\App\Http\Controllers\SeekerJournalController::class, 'index'])->name('seeker.journal');
-    Route::post('/journal', [\App\Http\Controllers\SeekerJournalController::class, 'store'])->middleware('throttle:30,1')->name('seeker.journal.store');
+    Route::post('/journal', [\App\Http\Controllers\SeekerJournalController::class, 'store'])->middleware('throttle:60,1')->name('seeker.journal.store');
+    Route::post('/journal/check-in', [\App\Http\Controllers\SeekerJournalController::class, 'checkIn'])->middleware('throttle:30,1')->name('seeker.journal.check-in');
     Route::patch('/journal/{entry}', [\App\Http\Controllers\SeekerJournalController::class, 'update'])->whereNumber('entry')->middleware('throttle:60,1')->name('seeker.journal.update');
     Route::delete('/journal/{entry}', [\App\Http\Controllers\SeekerJournalController::class, 'destroy'])->whereNumber('entry')->name('seeker.journal.destroy');
     // About Project Dial-a-Friend: history, motto and P-DAF's official accounts.

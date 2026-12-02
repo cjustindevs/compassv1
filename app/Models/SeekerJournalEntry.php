@@ -18,6 +18,18 @@ class SeekerJournalEntry extends Model
         'tired' => ['Tired', 'bed'],
     ];
 
+    /** Home "Daily check-in" levels mapped to journal moods (null: the Seeker picks a feeling). */
+    public const CHECK_IN_MOODS = [
+        'great' => 'good',
+        'good' => 'good',
+        'okay' => 'okay',
+        'not-great' => null,
+        'struggling' => null,
+    ];
+
+    /** "How strong?" answers stored on the 1-10 intensity scale. */
+    public const STRENGTHS = [3 => 'A little', 6 => 'Quite', 9 => 'Very'];
+
     /** Questions from the original Mood Journal guide, offered while writing. */
     public const PROMPTS = [
         'What was my main mood today, in one word?',
@@ -27,7 +39,7 @@ class SeekerJournalEntry extends Model
         'Looking back at this week, what patterns do I notice?',
     ];
 
-    protected $fillable = ['seeker_id', 'title', 'mood', 'intensity', 'content'];
+    protected $fillable = ['seeker_id', 'title', 'mood', 'intensity', 'content', 'source'];
 
     protected $hidden = ['title', 'content'];
 
@@ -53,5 +65,31 @@ class SeekerJournalEntry extends Model
     public function moodIcon(): ?string
     {
         return self::MOODS[$this->mood][1] ?? null;
+    }
+
+    public function isCheckIn(): bool
+    {
+        return $this->source === 'check-in';
+    }
+
+    /** Closest "A little / Quite / Very" label for the stored intensity. */
+    public function strengthLabel(): ?string
+    {
+        if (! $this->intensity) {
+            return null;
+        }
+
+        return $this->intensity <= 4 ? 'A little' : ($this->intensity <= 7 ? 'Quite' : 'Very');
+    }
+
+    /** Short text for lists: the title, else the start of the note, else the check-in. */
+    public function headline(int $length = 48): string
+    {
+        if ($this->title) {
+            return $this->title;
+        }
+        $text = trim(preg_replace('/\s+/', ' ', (string) $this->content));
+
+        return $text !== '' ? \Illuminate\Support\Str::limit($text, $length) : 'Checked in'.($this->mood ? ': '.$this->moodLabel() : '');
     }
 }

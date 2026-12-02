@@ -404,6 +404,15 @@
             font-size: 14px;
             line-height: 1.65;
         }
+        .mood-save { display: grid; gap: 8px; margin-top: 12px; }
+        .mood-save[hidden], .mood-save [hidden] { display: none !important; }
+        .mood-save-question { display: block; font-size: 13px; font-weight: 600; }
+        .mood-save-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+        .mood-save-chip, .mood-save-button { min-height: 38px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--green-200); background: #fff; color: var(--green-800); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .mood-save-chip:hover, .mood-save-button:hover { border-color: var(--green-600); }
+        .mood-save-button { justify-self: start; background: var(--green-600); border-color: var(--green-600); color: #fff; }
+        .mood-saved, .mood-help { margin: 0; font-size: 14px; }
+        .mood-saved a, .mood-help a { color: var(--green-700); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
         .mood-response .mood-response-label {
             display: block;
             font-size: 11px;
@@ -778,8 +787,8 @@
                 <span class="mood-heading" id="moodHeading">Daily check-in</span>
                 <h3 class="font-semibold text-gray-800 text-lg">How are you feeling today?</h3>
                 <p class="mood-legend">
-                    Take a moment to notice where you are. Choosing an option simply shows you
-                    something supportive &mdash; nothing is recorded or sent anywhere.
+                    Take a moment to notice where you are. Nothing is saved unless you choose to
+                    keep it in your private Mood Journal.
                 </p>
 
                 <div class="mood-options" id="moodContainer" role="group" aria-labelledby="moodHeading">
@@ -808,6 +817,19 @@
                 <div id="moodResponse" class="mood-response hidden" role="status" aria-live="polite">
                     <span class="mood-response-label">Thank you for checking in</span>
                     <span id="moodMessage">You are not alone. We are here to listen.</span>
+                    <div class="mood-save" id="moodSave" data-url="{{ route('seeker.journal.check-in') }}">
+                        <div class="mood-feelings" id="moodFeelings" hidden>
+                            <span class="mood-save-question">Which fits best? Choosing one saves it to your Mood Journal.</span>
+                            <div class="mood-save-row">
+                                @foreach(['anxious' => 'Anxious', 'sad' => 'Sad', 'angry' => 'Angry', 'tired' => 'Tired'] as $feeling => $label)
+                                    <button type="button" class="mood-save-chip" data-feeling="{{ $feeling }}">{{ $label }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                        <button type="button" class="mood-save-button" id="moodSaveButton" hidden>Save to my Mood Journal</button>
+                        <p class="mood-saved" id="moodSaved" hidden>Saved to your Mood Journal. <a href="{{ route('seeker.journal', ['entry' => 'new']) }}">Write about it</a></p>
+                        <p class="mood-help" id="moodHelp" hidden>If you would like to talk, <a href="{{ route('request.screening') }}">request a helper</a>.</p>
+                    </div>
                 </div>
             </div>
 
@@ -953,8 +975,8 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
 
-            // Mood check-in. Deliberately client-side only: no value is sent to
-            // the server, stored, or used to classify the visitor.
+            // Mood check-in. Nothing is sent unless the Seeker saves it to their private Mood Journal;
+            // the check-in is never used to classify the visitor.
             const moodBtns = document.querySelectorAll('.mood-btn');
             const moodResponse = document.getElementById('moodResponse');
             const moodMessage = document.getElementById('moodMessage');
@@ -981,9 +1003,48 @@
                         moodMessage.textContent = moodMessages[mood]
                             || "You are not alone. We are here to listen.";
                         moodResponse.classList.remove('hidden');
+                        showSave(mood);
                     });
                 });
             }
+
+            // Save the check-in to the Mood Journal: one tap for Very good, Good and Okay; Low and
+            // Very low first ask which feeling fits best.
+            const save = document.getElementById('moodSave');
+            const feelings = document.getElementById('moodFeelings');
+            const saveButton = document.getElementById('moodSaveButton');
+            const saved = document.getElementById('moodSaved');
+            const help = document.getElementById('moodHelp');
+            let level = null;
+            function showSave(mood) {
+                level = mood;
+                const low = mood === 'not-great' || mood === 'struggling';
+                feelings.hidden = !low;
+                saveButton.hidden = low;
+                saved.hidden = true;
+                help.hidden = mood !== 'struggling';
+            }
+            async function saveCheckIn(feeling) {
+                if (!save || !level) return;
+                const buttons = save.querySelectorAll('button');
+                buttons.forEach(b => { b.disabled = true; });
+                try {
+                    const response = await fetch(save.dataset.url, {
+                        method: 'POST', credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+                        body: JSON.stringify({ level, feeling: feeling || null }),
+                    });
+                    if (!response.ok) throw new Error(String(response.status));
+                    feelings.hidden = true; saveButton.hidden = true; saved.hidden = false;
+                } catch {
+                    saveButton.hidden = false;
+                    saveButton.textContent = 'Could not save. Try again';
+                } finally {
+                    buttons.forEach(b => { b.disabled = false; });
+                }
+            }
+            saveButton?.addEventListener('click', () => saveCheckIn(null));
+            feelings?.querySelectorAll('[data-feeling]').forEach(b => b.addEventListener('click', () => saveCheckIn(b.dataset.feeling)));
 
         });
     </script>
