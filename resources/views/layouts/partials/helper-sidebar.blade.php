@@ -37,6 +37,9 @@
         <a href="{{ route('helper.competency') }}" class="nav-item {{ request()->routeIs('helper.competency*') ? 'active' : '' }}">
             <x-ui-icon name="chart-line"  /><span class="nav-text">Competency</span>
         </a>
+        <a href="{{ route('helper.training') }}" class="nav-item {{ request()->routeIs('helper.training*') ? 'active' : '' }}">
+            <x-ui-icon name="graduation"  /><span class="nav-text">Training</span>
+        </a>
         <a href="{{ route('helper.feedback') }}" class="nav-item {{ request()->routeIs('helper.feedback*') ? 'active' : '' }}">
             <x-ui-icon name="star"  /><span class="nav-text">Feedback</span>
         </a>

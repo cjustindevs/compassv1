@@ -31,7 +31,13 @@ class AdviserTrainingController extends Controller {
         $tasks=TrainingRecommendation::with(['helper','evaluation'])->whereHas('helper',$scope)
             ->when($selectedHelper, fn ($q) => $q->where('helper_id', $selectedHelper->id))
             ->latest('id')->paginate(15)->withQueryString();
-        return view('adviser.training',compact('tasks','evaluations','isAdviser','selectedEvaluation','selectedCriterion','selectedHelper'));
+        // Training Record Management: the Helper's own records, or the Adviser's Helpers' records (pending first).
+        $trainingRecords = \App\Models\TrainingRecord::with('helper')
+            ->whereHas('helper', $scope)
+            ->when($selectedHelper, fn ($q) => $q->where('helper_id', $selectedHelper->id))
+            ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->latest('completed_on')->latest('id')->limit(50)->get();
+        $verifiedHours = $isAdviser ? 0.0 : \App\Models\TrainingRecord::verifiedHours($user->helper->id);
+        return view('adviser.training',compact('tasks','evaluations','isAdviser','selectedEvaluation','selectedCriterion','selectedHelper','trainingRecords','verifiedHours'));
     }
     public function store(Request $request) {
         app(AdviserScope::class)->actor();

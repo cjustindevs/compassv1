@@ -2,7 +2,7 @@
 @section('title','Training recommendations - COMPASS')
 @section('content')
 <div class="{{ $isAdviser ? 'adviser-page-content' : 'helper-page-content' }} training-page">
-<x-ui.page-header title="Training recommendations" description="Documented learning activities, completion evidence, and Adviser follow-up." />
+<x-ui.page-header title="Training" description="Training recommendations from evaluations, and the training records Helpers log for their Adviser to verify." />
 @if($isAdviser && $selectedHelper)<p class="ui-card-sub" style="margin:0 0 16px">Showing training for {{ $selectedHelper->full_name }}. <a class="btn-secondary" href="{{ route('adviser.training') }}">View all Helpers</a></p>@endif
 @if(session('success'))<p role="status" class="ui-card">{{ session('success') }}</p>@endif
 @if($errors->any())<p role="alert" class="ui-notice">{{ $errors->first() }}</p>@endif
@@ -38,6 +38,7 @@
 </x-ui.card>
 @empty<x-ui.empty title="No training recommendations yet" text="Recommendations appear here once an evaluation identifies a competency gap." />@endforelse
 {{ $tasks->links('vendor.pagination.compass', ['noun' => 'recommendations']) }}
+@include('partials.training-records')
 </div>
 <style>
 .training-page .training-assign,.training-page .training-task{margin-bottom:16px}

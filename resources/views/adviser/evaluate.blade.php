@@ -126,6 +126,10 @@
             <div>
                 <span class="text-gray-400 text-xs uppercase tracking-wider">Helper</span>
                 <p class="font-medium text-gray-800">{{ $report->session->helper->first_name ?? 'Unknown' }} {{ $report->session->helper->last_name ?? '' }}</p>
+                @if($report->session->helper)
+                    @php($trainingHours = \App\Models\TrainingRecord::verifiedHours($report->session->helper->id))
+                    <p class="text-xs text-gray-500" data-training-evidence>Verified training: {{ rtrim(rtrim(number_format($trainingHours, 1), '0'), '.') }} h · <a class="text-green-700 underline" href="{{ route('adviser.training', ['helper_id' => $report->session->helper->id]) }}#training-records">Training records</a></p>
+                @endif
             </div>
             <div>
                 <span class="text-gray-400 text-xs uppercase tracking-wider">Date</span>

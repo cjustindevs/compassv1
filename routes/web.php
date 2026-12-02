@@ -396,6 +396,8 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::get('/training', [AdviserTrainingController::class, 'index'])->name('training');
     Route::post('/training', [AdviserTrainingController::class, 'store'])->name('training.store');
     Route::patch('/training/{training}', [AdviserTrainingController::class, 'update'])->name('training.update');
+    // Training records logged by the Adviser's Helpers (verify or reject).
+    Route::patch('/training-records/{record}/review', [\App\Http\Controllers\TrainingRecordController::class, 'review'])->middleware('throttle:30,1')->name('training-records.review');
     // Program announcements to the Adviser's Helpers and the Moderators.
     Route::get('/announcements', [\App\Http\Controllers\AnnouncementController::class, 'index'])->name('announcements');
     Route::post('/announcements', [\App\Http\Controllers\AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
@@ -750,6 +752,7 @@ Route::middleware(['auth', 'role:helper'])->group(function () {
     Route::get('/helper/reports/export', [HelperReportController::class, 'export'])->name('helper.reports.export');
     Route::get('/helper/training', [AdviserTrainingController::class, 'index'])->name('helper.training');
     Route::patch('/helper/training/{training}', [AdviserTrainingController::class, 'update'])->name('helper.training.update');
+    Route::post('/helper/training-records', [\App\Http\Controllers\TrainingRecordController::class, 'store'])->middleware('throttle:20,1')->name('helper.training-records.store');
     // First sign-in: confirm the account email with a 6-digit code (paper: Duplicate Registration Validation).
     Route::get('/helper/confirm-email', [\App\Http\Controllers\Helper\HelperEmailConfirmController::class, 'show'])->name('helper.email-confirm');
     Route::post('/helper/confirm-email', [\App\Http\Controllers\Helper\HelperEmailConfirmController::class, 'store'])->middleware('throttle:10,1')->name('helper.email-confirm.store');
