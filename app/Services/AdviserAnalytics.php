@@ -56,11 +56,20 @@ class AdviserAnalytics {
         $measurementRows = $this->sessions($f, $adviserId, false)->get();
         $summary = app(SessionPerformance::class)->summarize($measurementRows, (clone $helperQuery)->pluck('id'), $period, $reportIds);
         $metrics = $summary['metrics'];
+        // Paper: compare with the immediately preceding period of the same length, and a cumulative
+        // average computed from all records up to the end of the selected period.
+        $performance = app(SessionPerformance::class);
+        $previousMetrics = $performance->summarize($measurementRows, (clone $helperQuery)->pluck('id'), PeriodComparison::previous($period), $reportIds)['metrics'];
+        $firstRecord = $measurementRows->map(fn ($r) => $r->submitted_at ?? $r->created_date ?? $r->created_at)->filter()->min();
+        $cumulativeMetrics = $performance->summarize($measurementRows, (clone $helperQuery)->pluck('id'),
+            PeriodComparison::cumulative($period, $firstRecord ? \Carbon\CarbonImmutable::instance($firstRecord) : null), $reportIds)['metrics'];
+        $changes = collect($metrics)->map(fn ($value, $key) => PeriodComparison::change(
+            is_numeric($value) ? (float) $value : null, is_numeric($previousMetrics[$key] ?? null) ? (float) $previousMetrics[$key] : null))->all();
         $trends = $rows->groupBy(fn ($r) => ($r->end_time ?? $r->start_time ?? $r->submitted_at ?? $r->created_date ?? $r->created_at)->copy()->timezone('Asia/Manila')->format('Y-m'))
             ->sortKeys()->map(fn ($group, $month) => ['month'=>$month, 'sessions'=>$group->count(), 'completed'=>$group->whereIn('session_status',['completed','evaluated'])->count()])->values();
         $metric = $f['competency_metric'] ?? 'overall_score';
         $competency = $summary['evaluations']->groupBy(fn ($e) => $e->evaluation_date->copy()->timezone('Asia/Manila')->format('Y-m'))->sortKeys()
             ->map(fn ($group, $month) => ['month'=>$month, 'score'=>round($group->avg(fn ($e) => $metric === 'overall_score' ? $e->normalized_score : $e->$metric), 2)])->values();
-        return compact('metrics','trends','competency') + ['samples'=>$summary['samples'], 'helpers'=>$helperQuery->get(), 'definitions'=>self::DEFINITIONS, 'filters'=>$f];
+        return compact('metrics','trends','competency','previousMetrics','cumulativeMetrics','changes') + ['comparisonPeriod'=>PeriodComparison::previous($period)->dates(), 'samples'=>$summary['samples'], 'helpers'=>$helperQuery->get(), 'definitions'=>self::DEFINITIONS, 'filters'=>$f];
     }
 }
