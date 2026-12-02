@@ -253,6 +253,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/selfhelp/resource/{id}/unsave', [SelfHelpController::class, 'unsave'])->name('selfhelp.unsave');
     Route::post('/selfhelp/resource/{id}/progress', [SelfHelpController::class, 'updateProgress'])->name('selfhelp.progress');
     Route::post('/selfhelp/resource/{id}/complete', [SelfHelpController::class, 'complete'])->name('selfhelp.complete');
+    Route::post('/selfhelp/resource/{id}/checklist', [SelfHelpController::class, 'checklist'])->middleware('throttle:60,1')->name('selfhelp.checklist');
 });
 
 // =============================================

@@ -143,6 +143,30 @@
         .kind, .badge-featured, .chip { font-size: 13px; padding: 4px 10px; }
         .sh-topic-note { font-size: 13px; padding: 10px 14px; }
         /* Filter rows stack (QA Nov 24): Topic, then Format, each aligned under its label. */
+
+        /* What do you need right now? + quick start */
+        .sh-now { display: grid; gap: 14px; padding: 22px 24px; border-radius: 22px; background: #163b2d; color: #fff; }
+        .sh-now .sh-now-title { margin: 0; font-size: 20px; font-weight: 800; color: #fff; }
+        .sh-now .sh-block-sub { color: #b9d3c3; }
+        .sh-need-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .sh-need { min-height: 42px; padding: 8px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.28); background: transparent; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .sh-need:hover { border-color: #a8e0b0; }
+        .sh-need[aria-pressed="true"] { background: #fff; border-color: #fff; color: #163b2d; }
+        .sh-need:focus-visible { outline: 2px solid #a8e0b0; outline-offset: 2px; }
+        .sh-need-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+        .sh-need-picks[hidden] { display: none; }
+        .sh-pick { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 16px; background: #fff; color: #163b2d; text-decoration: none; }
+        .sh-pick .sh-art { width: 64px; height: 52px; border-radius: 12px; overflow: hidden; }
+        .sh-pick strong { display: block; font-size: 15px; font-weight: 700; }
+        .sh-pick small { display: block; font-size: 13px; color: #64746b; }
+        .sh-pick:hover { box-shadow: inset 0 0 0 2px #a8e0b0; }
+        .sh-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        .sh-quick-card { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 12px 16px; border-radius: 16px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); color: #fff; text-decoration: none; }
+        .sh-quick-card:hover { background: rgba(255,255,255,.14); }
+        .sh-quick-card .compass-icon { width: 24px; height: 24px; color: #a8e0b0; flex: none; }
+        .sh-quick-card strong { display: block; font-size: 15px; }
+        .sh-quick-card small { display: block; font-size: 13px; color: #b9d3c3; }
+        @media (max-width: 720px) { .sh-quick { grid-template-columns: minmax(0, 1fr); } .sh-now { padding: 18px 16px; } }
     </style>
 <link rel="stylesheet" href="{{ asset('css/selfhelp-mobile.css') }}?v={{ filemtime(public_path('css/selfhelp-mobile.css')) }}">
     @vite(['resources/css/app.css'])
@@ -179,10 +203,45 @@
                     <button type="button" class="menu-btn" id="hamburgerBtn" aria-label="Open navigation" aria-controls="sidebar">Menu</button>
                     <div>
                         <h1>Self-Help Tools</h1>
-                        <p>Short exercises and readings you can do on your own. Each one has steps, sound, and a picture guide.</p>
+                        <p>Guided exercises, quick tools and short guides you can use on your own, any time.</p>
                     </div>
                 </div>
             </header>
+
+            @if($search === '' && count($needs))
+                @php
+                    $isSeeker = auth()->user()?->role === 'seeker';
+                    $quickBreath = $all->first(fn ($r) => ($formats[$r->id] ?? null) === 'breathing');
+                    $quickGround = $all->first(fn ($r) => ($formats[$r->id] ?? null) === 'grounding');
+                    $quickRelax = $all->first(fn ($r) => ($formats[$r->id] ?? null) === 'relaxation');
+                @endphp
+                <section class="sh-now" aria-labelledby="nowTitle" data-needs>
+                    <div><p class="sh-block-title sh-now-title" id="nowTitle" role="heading" aria-level="2">What do you need right now?</p><p class="sh-block-sub">Pick what fits, and we will suggest where to start.</p></div>
+                    <div class="sh-need-chips" role="group" aria-label="What you need">
+                        @foreach($needs as $need)<button type="button" class="sh-need" data-need="{{ $need['key'] }}" aria-pressed="false">{{ $need['label'] }}</button>@endforeach
+                    </div>
+                    @foreach($needs as $need)
+                        <div class="sh-need-picks" data-need-picks="{{ $need['key'] }}" hidden>
+                            @foreach($need['resources'] as $pick)
+                                <a href="{{ route('selfhelp.show', $pick->id) }}" class="sh-pick">
+                                    <x-selfhelp-art :topic="app(\App\Http\Controllers\SelfHelpController::class)->sectionKeyFor($pick)" size="thumb" />
+                                    <span><strong>{{ $pick->title }}</strong><small>{{ ['breathing' => 'Guided breathing', 'grounding' => 'Interactive', 'relaxation' => 'Guided timer', 'guided' => 'Guided practice', 'checklist' => 'Checklist', 'guide' => 'Short guide', 'steps' => 'Step by step'][$formats[$pick->id] ?? 'steps'] }}@if($pick->duration && strtoupper($pick->duration) !== 'N/A') · {{ $pick->duration }}@endif</small></span>
+                                    <x-ui-icon name="arrow-right" />
+                                </a>
+                            @endforeach
+                        </div>
+                    @endforeach
+                    <div class="sh-quick" aria-label="Quick start">
+                        @if($quickBreath)<a href="{{ route('selfhelp.show', $quickBreath->id) }}" class="sh-quick-card sh-quick--breathe"><x-ui-icon name="wind" /><span><strong>Breathe</strong><small>1 to 5 minutes</small></span></a>@endif
+                        @if($quickGround)<a href="{{ route('selfhelp.show', $quickGround->id) }}" class="sh-quick-card sh-quick--ground"><x-ui-icon name="leaf" /><span><strong>Ground yourself</strong><small>5-4-3-2-1</small></span></a>@endif
+                        @if($isSeeker)
+                            <a href="{{ route('seeker.journal', ['entry' => 'new']) }}" class="sh-quick-card sh-quick--journal"><x-ui-icon name="edit" /><span><strong>Write it down</strong><small>Mood Journal</small></span></a>
+                        @elseif($quickRelax)
+                            <a href="{{ route('selfhelp.show', $quickRelax->id) }}" class="sh-quick-card sh-quick--journal"><x-ui-icon name="hand" /><span><strong>Release tension</strong><small>Muscle relaxation</small></span></a>
+                        @endif
+                    </div>
+                </section>
+            @endif
 
             @if($search !== '')
                 <p class="sh-block-sub" role="status">Results for <strong>&ldquo;{{ $search }}&rdquo;</strong> · {{ $all->count() }} {{ $all->count() === 1 ? 'resource' : 'resources' }} found</p>
@@ -190,7 +249,7 @@
                 {{-- Your progress and saved items, side by side (hidden until there is something to show) --}}
                 <div class="sh-mine">
                     <section class="sh-panel" aria-labelledby="continueTitle">
-                        <div><h2 class="sh-block-title" id="continueTitle">Continue where you left off</h2><p class="sh-block-sub">Your step progress is saved as you go.</p></div>
+                        <div><h2 class="sh-block-title" id="continueTitle">Continue where you left off</h2><p class="sh-block-sub">Pick up where you stopped.</p></div>
                         @if($continueProgress->count() > 0)
                             <ul class="sh-continue">
                                 @foreach($continueProgress as $entry)
@@ -204,7 +263,8 @@
                                         </div>
                                         <div class="sh-progress">
                                             <div class="sh-bar" role="progressbar" aria-label="{{ $r->title }} progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}"><i style="width:{{ max($pct, 2) }}%"></i></div>
-                                            <span class="sh-pct">{{ $pct > 0 ? $pct.'%' : 'Not started' }}</span>
+                                            @php($fmt = app(\App\Services\SelfHelpExperience::class)->format($r))
+                                            <span class="sh-pct">{{ in_array($fmt, ['breathing', 'grounding', 'relaxation', 'guided', 'guide'], true) ? ($pct > 0 ? 'Started' : 'Opened') : ($pct > 0 ? $pct.'%' : 'Not started') }}</span>
                                         </div>
                                         <a href="{{ route('selfhelp.show', $r->id) }}" class="sh-continue-btn" aria-label="Continue {{ $r->title }}"><x-ui-icon name="play" size="16" /> Continue</a>
                                     </li>
@@ -296,6 +356,18 @@
     @include('partials.viewer-sidebar', ['seekerSidebar' => ['active' => ['selfhelp*'], 'role' => 'Help Seeker']])
     @include('layouts.partials.pwa-banner')
     <script>
+        // "What do you need right now?": one need at a time shows its suggestions.
+        (() => {
+            const box = document.querySelector('[data-needs]');
+            if (!box) return;
+            box.addEventListener('click', (event) => {
+                const chip = event.target.closest('[data-need]');
+                if (!chip) return;
+                const open = chip.getAttribute('aria-pressed') !== 'true';
+                box.querySelectorAll('[data-need]').forEach((c) => c.setAttribute('aria-pressed', String(c === chip && open)));
+                box.querySelectorAll('[data-need-picks]').forEach((p) => { p.hidden = !(open && p.dataset.needPicks === chip.dataset.need); });
+            });
+        })();
         // Topic chips show one topic at a time; every resource stays in the page for search and no-JS use.
         (() => {
             const chips = document.querySelectorAll('[data-topic-filter]');

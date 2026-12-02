@@ -13,12 +13,14 @@ class UserResourceProgress extends Model
         'user_id',
         'resource_id',
         'progress_percentage',
+        'checklist',
         'last_accessed',
         'completed_at',
     ];
 
     protected $casts = [
         'progress_percentage' => 'integer',
+        'checklist' => 'array',
         'last_accessed' => 'datetime',
         'completed_at' => 'datetime',
     ];

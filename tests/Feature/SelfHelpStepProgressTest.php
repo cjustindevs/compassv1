@@ -23,13 +23,25 @@ class SelfHelpStepProgressTest extends TestCase
 
     public function test_resource_page_splits_content_into_steps_with_a_progress_bar(): void
     {
+        // Resources without a dedicated format keep the step-by-step reader.
+        $resource = SelfHelpResource::create(['title' => 'Study Break Steps', 'category' => 'exercise', 'tags' => ['study'], 'is_published' => true,
+            'content' => "Intro line.\n\n## Get comfortable\n\nSit upright.\n\n## Stretch\n\nReach up slowly."]);
+
+        $this->actingAs($this->seeker())->get(route('selfhelp.show', $resource->id))->assertOk()
+            ->assertSee('Step 1 of 3')->assertSee('Get comfortable')->assertSee('Stretch')
+            ->assertSee('role="progressbar"', false)->assertSee('data-listen', false)->assertSee('data-calm-sound', false)->assertSee('Calming music')->assertSee('js/calm-music.js', false)->assertDontSee('Calm sound')
+            ->assertSee('Mark complete');
+    }
+
+    public function test_breathing_resource_opens_the_breathing_player(): void
+    {
         $resource = SelfHelpResource::create(['title' => 'Box Breathing', 'category' => 'exercise', 'tags' => ['breathing'], 'is_published' => true,
             'content' => "Intro line.\n\n## Get comfortable\n\nSit upright.\n\n## Breathe in\n\nCount to four."]);
 
         $this->actingAs($this->seeker())->get(route('selfhelp.show', $resource->id))->assertOk()
-            ->assertSee('Step 1 of 3')->assertSee('Get comfortable')->assertSee('Breathe in')
-            ->assertSee('role="progressbar"', false)->assertSee('data-listen', false)->assertSee('data-calm-sound', false)->assertSee('Calming music')->assertSee('js/calm-music.js', false)->assertDontSee('Calm sound')
-            ->assertSee('Breathe with the circle')->assertSee('Mark complete');
+            ->assertSee('data-tool="breathing"', false)->assertSee('Breathe with the circle')->assertSee('Rhythm')->assertSee('4-7-8')
+            ->assertSee('How do you feel right now?')->assertSee('About this practice')->assertSee('Get comfortable')
+            ->assertSee('js/selfhelp-tools.js', false)->assertDontSee('Step 1 of 3');
     }
 
     public function test_step_progress_only_moves_forward_and_never_clears_completion(): void

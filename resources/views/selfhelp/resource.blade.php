@@ -116,6 +116,7 @@
         @media (max-width: 768px) { .main-content { margin-left: 0; padding: 16px 16px 100px; } .content-card { padding: 20px; } .hero-body { padding: 18px; } .hero-card h1 { font-size: 24px; } .step-nav .btn, .finish .btn { width: 100%; } .step-nav .spacer { display: none; } }
     </style>
 <link rel="stylesheet" href="{{ asset('css/selfhelp-mobile.css') }}?v={{ filemtime(public_path('css/selfhelp-mobile.css')) }}">
+<link rel="stylesheet" href="{{ asset('css/selfhelp-tools.css') }}?v={{ filemtime(public_path('css/selfhelp-tools.css')) }}">
     @vite(['resources/css/app.css'])
     @include('partials.ui-assets')
 </head>
@@ -140,6 +141,7 @@
     $categoryLabel = \App\Http\Controllers\SelfHelpController::CATEGORIES[$resource->category]['label'] ?? \Illuminate\Support\Str::headline($resource->category);
     $savedPercent = (int) $progress->progress_percentage;
     $completed = (bool) $progress->is_completed;
+    $isTool = in_array($format, ['breathing', 'grounding', 'relaxation', 'guided'], true);
 @endphp
     <main class="main-content selfhelp-content">
         <div class="rs-wrap">
@@ -165,7 +167,8 @@
                         <a href="{{ route('selfhelp.category', $resource->category) }}" class="chip green">{{ $categoryLabel }}</a>
                         @if($resource->duration && strtoupper($resource->duration) !== 'N/A')<span class="chip">{{ $resource->duration }}</span>@endif
                         <span class="chip">{{ $resource->difficulty_label }}</span>
-                        <span class="chip">{{ count($steps) }} {{ count($steps) === 1 ? 'step' : 'steps' }}</span>
+                        @if($format === 'steps')<span class="chip">{{ count($steps) }} {{ count($steps) === 1 ? 'step' : 'steps' }}</span>@endif
+                        @if($isTool)<span class="chip">Interactive</span>@endif
                         @if($completed)<span class="chip green">Completed</span>@endif
                     </div>
                 </div>
@@ -173,6 +176,24 @@
 
 
 
+            @if($isTool)
+                @include('selfhelp.formats.tool')
+                <details class="gd-section">
+                    <summary>About this practice</summary>
+                    <div class="gd-section-body">
+                        @foreach($steps as $step)
+                            <p><strong>{{ $step['title'] }}</strong><br>{!! nl2br(e(implode("\n", $step['paragraphs']))) !!}</p>
+                        @endforeach
+                    </div>
+                </details>
+            @elseif($format === 'checklist')
+                @include('selfhelp.formats.checklist')
+            @elseif($format === 'guide')
+                @include('selfhelp.formats.guide')
+                <div class="finish" style="border-top:0;margin-top:0;padding-top:0">
+                    <button type="button" class="btn btn-primary" id="completeBtn" onclick="markComplete()" @disabled($completed)><span id="completeLabel">{{ $completed ? 'Read' : 'Mark as read' }}</span></button>
+                </div>
+            @else
             <div class="rs-body">
                 <div class="rs-main">
             <section class="content-card" id="resourceSteps" aria-label="Resource steps">
@@ -228,6 +249,7 @@
             @endif
                 </aside>
             </div>
+            @endif
 
             @if($related->count() > 0)
                 <section>
@@ -256,6 +278,7 @@
     @include('partials.viewer-sidebar', ['seekerSidebar' => ['active' => ['selfhelp*'], 'role' => 'Help Seeker']])
 
     <script src="{{ asset('js/calm-music.js') }}?v={{ filemtime(public_path('js/calm-music.js')) }}"></script>
+    <script src="{{ asset('js/selfhelp-tools.js') }}?v={{ filemtime(public_path('js/selfhelp-tools.js')) }}" defer></script>
     <script>
         const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
         let isSaved = {{ $isSaved ? 'true' : 'false' }};
@@ -318,6 +341,13 @@
                 document.getElementById('completeForm').submit();
             }
         }
+
+        // Interactive tools mark the resource complete when the person finishes.
+        window.compassResourceDone = () => {
+            if (isCompleted) return;
+            isCompleted = true;
+            post('{{ route("selfhelp.complete", $resource->id) }}').catch(() => { isCompleted = false; });
+        };
 
         // ── Steps: one at a time, progress = furthest step reached, saved as you go ──
         (() => {
@@ -425,7 +455,7 @@
             window.addEventListener('pagehide', () => music.stop());
         })();
 
-        // ── Breathing guide: in 4s, hold 4s, out 6s ──
+        // ── Breathing guide (step-reader fallback only): in 4s, hold 4s, out 4s ──
         (() => {
             const box = document.querySelector('[data-breathe]');
             if (!box) return;

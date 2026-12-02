@@ -123,6 +123,8 @@ class SelfHelpResourceSeeder extends Seeder
         ];
 
         foreach ($resources as $resource) {
+            // Fixes stored quote escapes and adds the guide sections (see App\Support\SelfHelpGuideContent).
+            $resource['content'] = \App\Support\SelfHelpGuideContent::upgrade($resource['title'], $resource['content']);
             SelfHelpResource::updateOrCreate(
                 ['title' => $resource['title']],
                 $resource

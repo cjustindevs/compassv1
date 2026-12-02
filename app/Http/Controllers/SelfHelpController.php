@@ -103,8 +103,15 @@ class SelfHelpController extends Controller
             $query->search($search);
         }
 
+        // Seekers have the Mood Journal in their sidebar, so its old resource card is not repeated here.
+        if ($user?->role === 'seeker') {
+            $query->where('title', '!=', 'Mood Journal');
+        }
         $featured = (clone $query)->featured()->orderByDesc('views_count')->limit(6)->get();
         $all = (clone $query)->latest()->get();
+        $experience = app(\App\Services\SelfHelpExperience::class);
+        $needs = $search === '' ? $experience->needs($all) : [];
+        $formats = $all->mapWithKeys(fn ($r) => [$r->id => $experience->format($r)]);
 
         $featuredIds = $featured->pluck('id')->all();
         $sections = $this->groupIntoSections($all);
@@ -124,7 +131,8 @@ class SelfHelpController extends Controller
                 ->where('progress_percentage', '<', 100)
                 ->orderByDesc('last_accessed')
                 ->get()
-                ->filter(fn ($p) => $p->resource && SelfHelpResource::published()->whereKey($p->resource->id)->exists())
+                ->filter(fn ($p) => $p->resource && SelfHelpResource::published()->whereKey($p->resource->id)->exists()
+                    && ! ($user->role === 'seeker' && $p->resource->title === 'Mood Journal'))
                 ->take(5);
         } else {
             $savedIds = [];
@@ -149,7 +157,9 @@ class SelfHelpController extends Controller
             'savedResources',
             'savedIds',
             'continueProgress',
-            'search'
+            'search',
+            'needs',
+            'formats'
         ));
     }
 
@@ -261,8 +271,14 @@ class SelfHelpController extends Controller
 
         $sectionKey = $this->sectionKeyFor($resource);
         $sectionLabel = static::SECTIONS[$sectionKey]['label'];
+        // Each resource is shown in the format that fits it (interactive tool, guide, checklist, steps).
+        $experience = app(\App\Services\SelfHelpExperience::class);
+        $format = $experience->format($resource, $sectionKey);
+        $toolConfig = $experience->toolConfig($resource, $format);
+        $guide = $format === 'guide' ? $experience->guide($resource) : null;
+        $companion = in_array($format, ['guide', 'checklist'], true) ? $experience->companion($resource, $sectionKey) : null;
 
-        return view('selfhelp.resource', compact('resource', 'isSaved', 'progress', 'related', 'sectionKey', 'sectionLabel'));
+        return view('selfhelp.resource', compact('resource', 'isSaved', 'progress', 'related', 'sectionKey', 'sectionLabel', 'format', 'toolConfig', 'guide', 'companion'));
     }
 
     /**
@@ -364,6 +380,28 @@ class SelfHelpController extends Controller
         }
 
         return back()->with('success', 'Progress updated ('.$validated['percentage'].'%).');
+    }
+
+    /** Checklists: remember which items are ticked; progress is the share ticked. */
+    public function checklist(Request $request, int $id): JsonResponse
+    {
+        $resource = SelfHelpResource::published()->findOrFail($id);
+        $experience = app(\App\Services\SelfHelpExperience::class);
+        abort_unless($experience->format($resource) === 'checklist', 404);
+        $total = collect($experience->toolConfig($resource, 'checklist')['groups'])->sum(fn ($g) => count($g['items']));
+        $data = $request->validate(['checked' => 'present|array|max:200', 'checked.*' => 'string|max:12|regex:/^\d+-\d+$/']);
+        $checked = array_values(array_unique($data['checked']));
+
+        $progress = UserResourceProgress::firstOrNew(['user_id' => Auth::id(), 'resource_id' => $resource->id]);
+        $percentage = $total ? (int) round(count($checked) / $total * 100) : 0;
+        $progress->fill([
+            'checklist' => $checked,
+            'progress_percentage' => min(100, $percentage),
+            'last_accessed' => now(),
+            'completed_at' => $progress->completed_at ?? ($percentage >= 100 ? now() : null),
+        ])->save();
+
+        return response()->json(['checked' => count($checked), 'total' => $total, 'percentage' => $progress->progress_percentage]);
     }
 
     /**

@@ -82,13 +82,16 @@ class SelfHelpToolsPresentationTest extends TestCase
             'Grounding Techniques',
             'Stress Management',
             'Mindfulness',
-            'Journaling',
             'Coping Strategies',
         ] as $label) {
             $response->assertSee($label);
         }
 
+        // Seekers open the Mood Journal from their sidebar, so its old resource card is not repeated.
         $response->assertDontSee('More Resources');
+        $html = $response->getContent();
+        $grid = substr($html, strpos($html, 'id="resourceGrid"'), strpos($html, '</main>') - strpos($html, 'id="resourceGrid"'));
+        $this->assertStringNotContainsString('>Mood Journal<', $grid);
     }
 
     public function test_unclassified_resources_are_still_shown_in_more_resources(): void
@@ -115,6 +118,8 @@ class SelfHelpToolsPresentationTest extends TestCase
         }
 
         $html = $this->actingAs($this->seeker())->get(route('selfhelp'))->assertOk()->getContent();
+        // Count inside the library grid; "What do you need right now?" may also suggest some of them.
+        $html = substr($html, strpos($html, 'id="resourceGrid"'));
 
         foreach ($titles as $title) {
             $this->assertSame(
