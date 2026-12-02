@@ -95,16 +95,15 @@
         <section id="about" class="landing-section landing-about" aria-labelledby="about-heading">
             <div class="landing-container">
                 <header class="landing-section-heading">
-                    <div><p class="landing-eyebrow">About Project Dial-A-Friend</p><h2 id="about-heading">Making a difference, one conversation at a time.</h2></div>
+                    <div><p class="landing-eyebrow">About Project Dial-A-Friend</p><h2 id="about-heading">{{ config('pdaf.motto') }}</h2></div>
                     <p>A student-led peer-support program, now managed by the DWCC Psychology Society. Trained student volunteers listen; advisers supervise every step.</p>
                 </header>
                 @include('partials.pdaf-history', ['class' => 'landing-timeline'])
                 <div class="landing-about-lower">
                     <dl class="landing-stats" aria-label="Project Dial-A-Friend as of 2026">
-                        <div><dt>peer-support sessions</dt><dd>48</dd></div>
-                        <div><dt>individuals supported</dt><dd>42</dd></div>
-                        <div><dt>trained volunteers</dt><dd>34</dd></div>
-                        <div><dt>volunteers from outside DWCC</dt><dd>4</dd></div>
+                        @foreach(config('pdaf.stats') as $stat)
+                            <div><dt>{{ $stat['label'] }}</dt><dd>{{ $stat['value'] }}</dd></div>
+                        @endforeach
                     </dl>
                     <blockquote class="landing-quote">
                         <img src="{{ asset('images/pdaf/pdaf-seal-160.webp') }}" alt="Project Dial-A-Friend" width="56" height="56">

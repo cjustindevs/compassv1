@@ -26,7 +26,7 @@ class AboutPdafTest extends TestCase
     private function assertPdafStory(\Illuminate\Testing\TestResponse $response): void
     {
         $response->assertSee(self::MOTTO)
-            ->assertSeeInOrder(['November 28, 2021', 'The program begins', '2022', 'Growing impact', '2023', 'Operational hiatus',
+            ->assertSeeInOrder(['2021', 'The program begins', '2022', 'Growing impact', '2023', 'Operational hiatus',
                 '2025', 'The relaunch', '2026', 'A sustainable future', 'COMPASS'])
             ->assertSee('local and international help seekers')
             ->assertSee('now managed by the DWCC Psychology Society')
@@ -40,7 +40,7 @@ class AboutPdafTest extends TestCase
     {
         $response = $this->get('/')->assertOk();
         $this->assertPdafStory($response);
-        $response->assertSee('Making a difference,<br>one conversation at a time.', false)
+        $response->assertSee('November 28, 2021')->assertSee('Making a difference,<br>one conversation at a time.', false)
             ->assertDontSee('A safe place to heal')
             ->assertDontSee('Psychology Department of Divine Word College')
             ->assertDontSee('Facebook era');
@@ -50,7 +50,9 @@ class AboutPdafTest extends TestCase
     {
         $this->actingAs($this->seeker());
         $this->get(route('seeker.journal'))->assertOk()->assertSee(route('seeker.about-pdaf'), false)->assertSee('About P-DAF');
-        $response = $this->get(route('seeker.about-pdaf'))->assertOk()->assertSee('Our story')->assertSee('Find P-DAF online');
+        $response = $this->get(route('seeker.about-pdaf'))->assertOk()->assertSee('The line so far')->assertSee('Speed dial')
+            ->assertSee('The line went quiet')->assertSee('Back on the line')->assertSee('Talk with a helper')->assertSee('Nov 28')
+            ->assertSee(route('request.screening'), false);
         $this->assertPdafStory($response);
     }
 
