@@ -50,9 +50,8 @@ class AboutPdafTest extends TestCase
     {
         $this->actingAs($this->seeker());
         $this->get(route('seeker.journal'))->assertOk()->assertSee(route('seeker.about-pdaf'), false)->assertSee('About P-DAF');
-        $response = $this->get(route('seeker.about-pdaf'))->assertOk()->assertSee('The line so far')->assertSee('Speed dial')
-            ->assertSee('The line went quiet')->assertSee('Back on the line')->assertSee('Talk with a helper')->assertSee('Nov 28')
-            ->assertSee(route('request.screening'), false);
+        $response = $this->get(route('seeker.about-pdaf'))->assertOk()->assertSee('History')->assertSee('At a glance')->assertSee('Contact P-DAF')
+            ->assertSee('November 28, 2021')->assertSee('DWCC Psychology Society')->assertSee(route('request.screening'), false);
         $this->assertPdafStory($response);
     }
 
