@@ -178,11 +178,6 @@
 .compass-ui .landing-page .landing-timeline li::after { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: #cdebd7; }
 .compass-ui .landing-page .landing-timeline li:nth-child(3n+1)::after { border-radius: 3px 0 0 3px; background: linear-gradient(90deg, #7b4fd0, #cdebd7 70%); }
 .compass-ui .landing-page .landing-timeline li:nth-child(3n)::after { right: 20px; border-radius: 0 3px 3px 0; }
-/* P-DAF motto, between the heading and the history. */
-.compass-ui .landing-page .landing-motto { display: flex; align-items: center; gap: 14px; margin: 0 0 32px; padding: 16px 20px; border-radius: 16px; background: #eaf8f0; border: 1px solid #d0f0d8; }
-.compass-ui .landing-page .landing-motto img { width: 40px; height: 40px; border-radius: 50%; flex: none; }
-.compass-ui .landing-page .landing-motto q { display: block; font-size: 20px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; color: #183d2e; quotes: "“" "”"; }
-.compass-ui .landing-page .landing-motto small { display: block; margin-top: 2px; font-size: 12px; color: var(--landing-muted); }
 /* P-DAF's official accounts, under the numbers and quote. */
 .compass-ui .landing-page .landing-pdaf-contact { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 16px; padding: 18px 20px; border: 1px solid var(--landing-border); border-radius: 16px; }
 .compass-ui .landing-page .landing-pdaf-contact h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--landing-ink); }
@@ -211,8 +206,6 @@
     .compass-ui .landing-page .landing-stats dd { font-size: 28px; }
     .compass-ui .landing-page .landing-quote { padding: 24px; }
     .compass-ui .landing-page .landing-quote p { font-size: 16px; }
-    .compass-ui .landing-page .landing-motto { align-items: flex-start; padding: 14px 16px; }
-    .compass-ui .landing-page .landing-motto q { font-size: 18px; }
     .compass-ui .landing-page .landing-pdaf-links, .compass-ui .landing-page .landing-pdaf-links li { width: 100%; }
 }
 @media (max-width: 360px) {

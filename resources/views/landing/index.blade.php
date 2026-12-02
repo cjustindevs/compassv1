@@ -95,10 +95,9 @@
         <section id="about" class="landing-section landing-about" aria-labelledby="about-heading">
             <div class="landing-container">
                 <header class="landing-section-heading">
-                    <div><p class="landing-eyebrow">About Project Dial-A-Friend</p><h2 id="about-heading">A friend on the other end of the line, since 2021.</h2></div>
+                    <div><p class="landing-eyebrow">About Project Dial-A-Friend</p><h2 id="about-heading">Making a difference, one conversation at a time.</h2></div>
                     <p>A student-led peer-support program, now managed by the DWCC Psychology Society. Trained student volunteers listen; advisers supervise every step.</p>
                 </header>
-                <p class="landing-motto"><img src="{{ asset('images/pdaf/pdaf-seal-160.webp') }}" alt="" width="40" height="40"><span><q>Making a difference, one conversation at a time.</q><small>The Project Dial-a-Friend motto</small></span></p>
                 @include('partials.pdaf-history', ['class' => 'landing-timeline'])
                 <div class="landing-about-lower">
                     <dl class="landing-stats" aria-label="Project Dial-A-Friend as of 2026">

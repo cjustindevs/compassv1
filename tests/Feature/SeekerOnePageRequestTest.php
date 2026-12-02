@@ -96,6 +96,6 @@ class SeekerOnePageRequestTest extends TestCase
     public function test_landing_shows_the_dial_a_friend_partnership_and_story(): void
     {
         $this->get('/')->assertOk()->assertSee('Partnership with Project Dial-a-Friend')->assertSee('images/pdaf/pdaf-seal-160', false)
-            ->assertSee('About P-DAF')->assertSee('A friend on the other end of the line, since 2021.');
+            ->assertSee('About P-DAF')->assertSee('Making a difference, one conversation at a time.');
     }
 }
