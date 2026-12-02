@@ -221,8 +221,8 @@
 
         <p class="message" style="font-size: 14px; margin-top: 4px;">
             If you did not request this code, please ignore this email or contact us at
-            <a href="mailto:projectdialafriendorganization@gmail.com" class="contact-link">
-                projectdialafriendorganization@gmail.com
+            <a href="mailto:qa.projectdialafriend@gmail.com" class="contact-link">
+                qa.projectdialafriend@gmail.com
             </a>
         </p>
 
