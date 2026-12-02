@@ -96,14 +96,10 @@
             <div class="landing-container">
                 <header class="landing-section-heading">
                     <div><p class="landing-eyebrow">About Project Dial-A-Friend</p><h2 id="about-heading">A friend on the other end of the line, since 2021.</h2></div>
-                    <p>A student-led peer-support program of the Psychology Department of Divine Word College of Calapan. Trained psychology students listen; faculty advisers supervise every step.</p>
+                    <p>A student-led peer-support program, now managed by the DWCC Psychology Society. Trained student volunteers listen; advisers supervise every step.</p>
                 </header>
-                <ol class="landing-timeline">
-                    <li><b>November 28, 2021</b><h3>The program begins</h3><p>The Psychology Department opens a confidential space for students to talk.</p></li>
-                    <li><b>Facebook era</b><h3>One message at a time</h3><p>Students wrote to the official page; moderators matched each one to a helper on duty.</p></li>
-                    <li><b>Growing</b><h3>More helpers</h3><p>Volunteers from DWCC and from outside DWCC join, trained and supervised by advisers.</p></li>
-                    <li><b>2026</b><h3>COMPASS</h3><p>Requests, chat, voice, supervision and referrals in one secure place.</p></li>
-                </ol>
+                <p class="landing-motto"><img src="{{ asset('images/pdaf/pdaf-seal-160.webp') }}" alt="" width="40" height="40"><span><q>Making a difference, one conversation at a time.</q><small>The Project Dial-a-Friend motto</small></span></p>
+                @include('partials.pdaf-history', ['class' => 'landing-timeline'])
                 <div class="landing-about-lower">
                     <dl class="landing-stats" aria-label="Project Dial-A-Friend as of 2026">
                         <div><dt>peer-support sessions</dt><dd>48</dd></div>
@@ -117,6 +113,10 @@
                         <footer>How every P-DAF conversation begins</footer>
                     </blockquote>
                 </div>
+                <div class="landing-pdaf-contact">
+                    <h3>Find P-DAF online</h3>
+                    @include('partials.pdaf-links', ['class' => 'landing-pdaf-links'])
+                </div>
             </div>
         </section>
         <section class="landing-container landing-callout" aria-labelledby="start-heading">
@@ -127,7 +127,7 @@
     <footer id="contact" class="landing-footer">
         <div class="landing-container">
             <div class="landing-footer-grid">
-                <div class="landing-footer-brand"><x-pdaf-lockup /><p>A calm place to talk.<br>A safe place to heal.</p><p>Project Dial-A-Friend provides supervised student peer support and wellness resources.</p></div>
+                <div class="landing-footer-brand"><x-pdaf-lockup /><p>Making a difference,<br>one conversation at a time.</p><p>Project Dial-A-Friend provides supervised student peer support and wellness resources.</p></div>
                 <nav aria-label="Explore COMPASS"><h3>Explore</h3><a href="#features">Features</a><a href="#about">About P-DAF</a><a href="#how-it-works">How it works</a><a href="{{ route('login') }}">Log in</a><a href="{{ route('register') }}">Create an account</a></nav>
                 <div class="landing-policies"><h3>Privacy &amp; terms</h3><p>Read the same documents used during registration.</p><details><summary>Privacy Notice</summary><div class="landing-policy-text">@include('partials.privacy-text')</div></details><details><summary>Terms and Condition</summary><div class="landing-policy-text">@include('partials.terms-text')</div></details></div>
             </div>

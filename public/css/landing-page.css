@@ -158,10 +158,10 @@
 /* Project Dial-A-Friend additions: hero seal, About P-DAF history, numbers and quote. */
 .compass-ui .landing-page .landing-eyebrow-seal { width: 22px; height: 22px; border-radius: 50%; flex: none; }
 .compass-ui .landing-page .landing-about { background: white; border-top: 1px solid var(--landing-border); }
-.compass-ui .landing-page .landing-timeline { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 8px 0 40px; padding: 0; list-style: none; }
-.compass-ui .landing-page .landing-timeline::before { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #7b4fd0, #04a052 40%, #087341); }
+.compass-ui .landing-page .landing-timeline { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 34px; margin: 8px 0 40px; padding: 0; list-style: none; }
+.compass-ui .landing-page .landing-timeline::before { display: none; content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #7b4fd0, #04a052 40%, #087341); }
 .compass-ui .landing-page .landing-timeline li { position: relative; min-width: 0; padding: 30px 20px 0 0; }
-.compass-ui .landing-page .landing-timeline li::before { content: ""; position: absolute; left: 0; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: white; border: 3px solid #087341; }
+.compass-ui .landing-page .landing-timeline li::before { z-index: 1; content: ""; position: absolute; left: 0; top: 2px; width: 17px; height: 17px; border-radius: 50%; background: white; border: 3px solid #087341; }
 .compass-ui .landing-page .landing-timeline b { font-size: 12px; font-weight: 600; color: #087341; }
 .compass-ui .landing-page .landing-timeline h3 { margin: 6px 0; font-size: 16px; font-weight: 600; color: var(--landing-ink); }
 .compass-ui .landing-page .landing-timeline p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--landing-muted); }
@@ -174,10 +174,30 @@
 .compass-ui .landing-page .landing-quote img { width: 56px; height: 56px; border-radius: 50%; }
 .compass-ui .landing-page .landing-quote p { margin: 0; font-size: 18px; line-height: 1.55; font-weight: 500; letter-spacing: -.01em; }
 .compass-ui .landing-page .landing-quote footer { margin-top: auto; font-size: 12px; color: #b8d7bd; }
+/* Wide screens: six steps in two rows of three, each row on its own line. */
+.compass-ui .landing-page .landing-timeline li::after { content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 3px; background: #cdebd7; }
+.compass-ui .landing-page .landing-timeline li:nth-child(3n+1)::after { border-radius: 3px 0 0 3px; background: linear-gradient(90deg, #7b4fd0, #cdebd7 70%); }
+.compass-ui .landing-page .landing-timeline li:nth-child(3n)::after { right: 20px; border-radius: 0 3px 3px 0; }
+/* P-DAF motto, between the heading and the history. */
+.compass-ui .landing-page .landing-motto { display: flex; align-items: center; gap: 14px; margin: 0 0 32px; padding: 16px 20px; border-radius: 16px; background: #eaf8f0; border: 1px solid #d0f0d8; }
+.compass-ui .landing-page .landing-motto img { width: 40px; height: 40px; border-radius: 50%; flex: none; }
+.compass-ui .landing-page .landing-motto q { display: block; font-size: 20px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; color: #183d2e; quotes: "“" "”"; }
+.compass-ui .landing-page .landing-motto small { display: block; margin-top: 2px; font-size: 12px; color: var(--landing-muted); }
+/* P-DAF's official accounts, under the numbers and quote. */
+.compass-ui .landing-page .landing-pdaf-contact { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-top: 16px; padding: 18px 20px; border: 1px solid var(--landing-border); border-radius: 16px; }
+.compass-ui .landing-page .landing-pdaf-contact h3 { margin: 0; font-size: 16px; font-weight: 600; color: var(--landing-ink); }
+.compass-ui .landing-page .landing-pdaf-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.compass-ui .landing-page .landing-pdaf-links a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px 8px 10px; border-radius: 12px; background: #f6faf7; border: 1px solid #e1efe6; color: #183d2e; text-decoration: none; }
+.compass-ui .landing-page .landing-pdaf-links a:hover { background: #eaf8f0; border-color: #cdebd7; }
+.compass-ui .landing-page .landing-pdaf-links a:focus-visible { outline: 2px solid #087341; outline-offset: 2px; }
+.compass-ui .landing-page .landing-pdaf-links svg { flex: none; width: 20px; height: 20px; color: #087341; }
+.compass-ui .landing-page .landing-pdaf-links strong { display: block; font-size: 14px; font-weight: 600; }
+.compass-ui .landing-page .landing-pdaf-links small { display: block; font-size: 12px; color: var(--landing-muted); overflow-wrap: anywhere; }
 @media (max-width: 1023px) {
     /* Tablets and phones: the history reads top to bottom along one joined line. */
-    .compass-ui .landing-page .landing-timeline { grid-template-columns: minmax(0, 1fr); margin-top: 4px; }
-    .compass-ui .landing-page .landing-timeline::before { left: 7px; right: auto; top: 6px; bottom: 30px; width: 3px; height: auto; background: linear-gradient(180deg, #7b4fd0, #04a052 40%, #087341); }
+    .compass-ui .landing-page .landing-timeline { grid-template-columns: minmax(0, 1fr); row-gap: 0; margin-top: 4px; }
+    .compass-ui .landing-page .landing-timeline li::after { display: none; }
+    .compass-ui .landing-page .landing-timeline::before { display: block; left: 7px; right: auto; top: 6px; bottom: 30px; width: 3px; height: auto; background: linear-gradient(180deg, #7b4fd0, #04a052 40%, #087341); }
     .compass-ui .landing-page .landing-timeline li { padding: 0 0 26px 34px; }
     .compass-ui .landing-page .landing-timeline li:last-child { padding-bottom: 0; }
     .compass-ui .landing-page .landing-about-lower { grid-template-columns: minmax(0, 1fr); }
@@ -191,6 +211,9 @@
     .compass-ui .landing-page .landing-stats dd { font-size: 28px; }
     .compass-ui .landing-page .landing-quote { padding: 24px; }
     .compass-ui .landing-page .landing-quote p { font-size: 16px; }
+    .compass-ui .landing-page .landing-motto { align-items: flex-start; padding: 14px 16px; }
+    .compass-ui .landing-page .landing-motto q { font-size: 18px; }
+    .compass-ui .landing-page .landing-pdaf-links, .compass-ui .landing-page .landing-pdaf-links li { width: 100%; }
 }
 @media (max-width: 360px) {
     /* Smallest phones: logo, Get started and menu fit on one line. */

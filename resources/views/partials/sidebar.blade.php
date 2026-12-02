@@ -82,6 +82,10 @@
            class="nav-item {{ $anyActive(['seeker.journal*']) ? 'active' : '' }}">
             <x-ui-icon name="edit"  /><span class="nav-text">Mood Journal</span>
         </a>
+        <a href="{{ route('seeker.about-pdaf') }}"
+           class="nav-item {{ $isActive('seeker.about-pdaf') ? 'active' : '' }}">
+            <x-ui-icon name="info"  /><span class="nav-text">About P-DAF</span>
+        </a>
         <a href="{{ route('emergency') }}"
            class="nav-item {{ $isActive('emergency') ? 'active' : '' }}">
             <x-ui-icon name="warning"  /><span class="nav-text">Emergency</span>

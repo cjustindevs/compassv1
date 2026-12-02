@@ -207,6 +207,8 @@ Route::middleware(['auth', 'role:seeker'])->group(function () {
     Route::post('/journal', [\App\Http\Controllers\SeekerJournalController::class, 'store'])->middleware('throttle:30,1')->name('seeker.journal.store');
     Route::patch('/journal/{entry}', [\App\Http\Controllers\SeekerJournalController::class, 'update'])->whereNumber('entry')->middleware('throttle:60,1')->name('seeker.journal.update');
     Route::delete('/journal/{entry}', [\App\Http\Controllers\SeekerJournalController::class, 'destroy'])->whereNumber('entry')->name('seeker.journal.destroy');
+    // About Project Dial-a-Friend: history, motto and P-DAF's official accounts.
+    Route::view('/about-pdaf', 'seeker.about-pdaf')->name('seeker.about-pdaf');
     Route::get('/seeker/requests/{session}', [RequestSupportController::class, 'show'])->name('seeker.requests.show');
     Route::post('/request/draft', [SeekerRequestDraftController::class, 'save'])->name('request.draft.save');
     Route::delete('/request/draft', [SeekerRequestDraftController::class, 'discard'])->name('request.draft.discard');
