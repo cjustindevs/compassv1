@@ -23,6 +23,9 @@
         'unit' => '',
     ];
     if ($isScore) $spec['scale'] = $type === 'bar' ? [0, 5] : [1, 5];
+    // Monthly count trends ("Jan 2026") also show the paper's three-month rolling average.
+    $monthly = count($values) >= 3 && collect(array_keys($values))->every(fn ($label) => (bool) preg_match('/^[A-Z][a-z]{2} \d{4}$/', (string) $label));
+    if ($isTrend && ! $isScore && $monthly) $spec['rolling'] = true;
     // Categories are not statuses: one brand green for every bar (QA), never the status colours.
     if (str_contains($lower, 'categor') && $type === 'bar') $spec['datasets'][0]['colors'] = array_fill(0, count($values), '#087341');
 @endphp

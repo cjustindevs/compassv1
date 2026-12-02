@@ -44,3 +44,35 @@
 @media(max-width: 1000px) { .analytics-chart-grid { grid-template-columns: minmax(0,1fr); } .analytics-measures { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media(max-width: 540px) { .analytics-period-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; } .analytics-period-form .analytics-report-status { grid-column: 1 / -1; } .analytics-chart-card { padding: 14px; } .analytics-chart-frame { height: 200px; } .analytics-table-scroll :is(th,td) { padding: 8px; } .analytics-button { white-space: normal; } }
 @media print { .analytics-toolbar { display:none; } .analytics-table-scroll { overflow:visible; } .analytics-report-table { break-inside: auto; } }
+
+/* Chart card hierarchy: title, then the headline figure and its change vs the previous period,
+   then the chart, then the exact values. Quiet chrome so the data leads. */
+.analytics-chart-card { display: flex; flex-direction: column; border-radius: 16px; padding: 20px; transition: border-color .15s ease; }
+.analytics-chart-card:hover { border-color: color-mix(in srgb, var(--admin-accent, #087341) 28%, var(--admin-border, #e5e7eb)); }
+.analytics-card-heading h3 { font-size: 15px; letter-spacing: -.005em; }
+.analytics-headline { display: grid; gap: 4px; margin: 14px 0 10px; font-weight: 400; }
+.analytics-headline p { margin: 0; }
+.analytics-headline-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.analytics-headline-main strong { font-size: 28px; line-height: 1.1; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--admin-text, var(--compass-text, #163b2d)); }
+.analytics-headline-main span { font-size: 13px; color: var(--admin-muted, var(--compass-muted, #64748b)); }
+.analytics-headline-change { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; color: var(--admin-muted, var(--compass-muted, #64748b)); }
+.analytics-change { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.analytics-change--up { background: #e7f6ec; color: #087341; }
+.analytics-change--down { background: #fdeceb; color: #b42318; }
+.analytics-change--flat { background: #eef2f6; color: #475569; }
+.analytics-change--na { padding-left: 0; color: var(--admin-muted, #64748b); font-weight: 500; }
+.analytics-headline-extra { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--admin-muted, var(--compass-muted, #64748b)); }
+.analytics-headline-extra b { font-weight: 700; color: var(--admin-text, var(--compass-text, #163b2d)); font-variant-numeric: tabular-nums; }
+.analytics-chart-caption { margin: 10px 0; font-weight: 500; color: var(--admin-muted, var(--compass-muted, #64748b)); }
+.analytics-chart-frame { margin-top: 4px; }
+.analytics-chart-empty { flex: 1; gap: 4px; justify-items: center; min-height: 160px; border-radius: 12px; background: var(--admin-bg, #f7faf8); }
+.analytics-chart-empty-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; border-radius: 50%; background: var(--admin-card, #fff); color: var(--admin-muted, #64748b); }
+.analytics-chart-empty strong { font-size: 14px; }
+.analytics-chart-data { margin-top: auto; padding-top: 12px; }
+.analytics-chart-data summary { font-weight: 600; }
+.analytics-chart-data summary:hover { color: var(--admin-text, var(--compass-text, #163b2d)); }
+html.dark .analytics-change--up, [data-admin-theme="dark"] .analytics-change--up { background: rgba(31, 154, 92, .18); color: #7fd6a4; }
+html.dark .analytics-change--down, [data-admin-theme="dark"] .analytics-change--down { background: rgba(217, 89, 38, .18); color: #f3a587; }
+html.dark .analytics-change--flat, [data-admin-theme="dark"] .analytics-change--flat { background: rgba(148, 163, 184, .16); color: #cbd5e1; }
+@media (prefers-reduced-motion: reduce) { .analytics-chart-card { transition: none; } }
+@media(max-width: 540px) { .analytics-chart-card { padding: 16px; } .analytics-headline-main strong { font-size: 24px; } }

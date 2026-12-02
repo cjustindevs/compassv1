@@ -58,6 +58,36 @@ function alpha(hex, a) {
     return hex + Math.round(a * 255).toString(16).padStart(2, '0');
 }
 
+// Paper formula: three-month rolling average = (this month + previous month + two months earlier) / 3.
+// Positions without three measured values stay empty (a gap), never a partial average.
+export function rollingAverage(values, window = 3) {
+    return values.map((_, i) => {
+        if (i + 1 < window) return null;
+        const slice = values.slice(i - window + 1, i + 1);
+        if (slice.some((v) => v == null)) return null;
+        return Math.round((slice.reduce((sum, v) => sum + Number(v), 0) / window) * 100) / 100;
+    });
+}
+
+// Soft vertical fade under a trend line: strongest at the line, clear at the baseline.
+function fade(color, strength) {
+    return (context) => {
+        const { chart } = context;
+        const area = chart && chart.chartArea;
+        if (!area || !chart.ctx || typeof chart.ctx.createLinearGradient !== 'function') return alpha(color, strength * 0.6);
+        const gradient = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+        gradient.addColorStop(0, alpha(color, strength));
+        gradient.addColorStop(1, alpha(color, 0));
+        return gradient;
+    };
+}
+
+// Index of the last measured value, so the latest point can be marked.
+function lastIndex(data) {
+    for (let i = data.length - 1; i >= 0; i -= 1) if (data[i] != null) return i;
+    return -1;
+}
+
 // Draws the total (donut) or the value (gauge) in the middle of the ring.
 export const centerLabel = {
     id: 'compassCenter',
@@ -129,7 +159,15 @@ export function chartConfig(spec, theme = {}, reducedMotion = false) {
     const legend = {
         display: datasets.length > 1 || type === 'donut',
         position: 'bottom',
-        labels: { color: muted, usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 14, font },
+        labels: {
+            color: muted, usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 14, font,
+            // Solid swatches in the series color (line points are hollow on the chart itself).
+            generateLabels(chart) {
+                const base = chart.constructor?.defaults?.plugins?.legend?.labels?.generateLabels;
+                const items = base ? base(chart) : [];
+                return items.map((item) => ({ ...item, fillStyle: item.strokeStyle, fontColor: muted }));
+            },
+        },
     };
 
     const animation = reducedMotion ? false : { duration: 450, easing: 'easeOutQuart' };
@@ -193,6 +231,10 @@ export function chartConfig(spec, theme = {}, reducedMotion = false) {
 
     const single = datasets.length === 1;
     const lineLike = type === 'line' || type === 'area';
+    // Optional 3-month rolling average for monthly count trends (dashed, ink-muted, never filled).
+    const rolling = lineLike && spec.rolling && single && labels.length >= 3
+        ? rollingAverage(datasets[0].data) : null;
+    const showRolling = rolling && rolling.some((v) => v != null);
     const config = {
         type: lineLike ? 'line' : 'bar',
         data: {
@@ -201,31 +243,37 @@ export function chartConfig(spec, theme = {}, reducedMotion = false) {
                 const color = dataset.color || colorFor(index);
                 const perBar = categorical && single && labels.some((label) => semanticColor(label));
                 const barColors = Array.isArray(dataset.colors) ? dataset.colors : (perBar ? labels.map((label) => semanticColor(label) || palette[1]) : color);
+                const last = lastIndex(dataset.data || []);
+                const dense = labels.length > 12;
                 return lineLike
                     ? {
-                        ...dataset, borderColor: color, backgroundColor: alpha(color, single ? 0.12 : 0.06), borderWidth: 2,
+                        ...dataset, borderColor: color, backgroundColor: fade(color, single ? 0.22 : 0.1), borderWidth: 2,
                         fill: single || type === 'area' ? 'origin' : false, cubicInterpolationMode: labels.length <= 8 ? 'default' : 'monotone', tension: labels.length <= 8 ? 0 : 0.4, spanGaps: false,
-                        pointRadius: labels.length > 31 ? 0 : 3, pointHoverRadius: 5, pointHitRadius: 14,
-                        pointBackgroundColor: surface, pointBorderColor: color, pointBorderWidth: 2,
+                        // Dense series show only the latest point; short series show every point.
+                        pointRadius: (dataset.data || []).map((_, i) => (i === last ? 4 : (dense ? 0 : 3))), pointHoverRadius: 5, pointHitRadius: 14,
+                        pointBackgroundColor: (dataset.data || []).map((_, i) => (i === last ? color : surface)), pointBorderColor: color, pointBorderWidth: 2,
                     }
                     : {
                         ...dataset, backgroundColor: barColors, borderColor: surface, borderWidth: type === 'stacked' ? { top: 2 } : 0,
-                        borderRadius: type === 'stacked' ? 0 : 4, borderSkipped: 'start', maxBarThickness: horizontal ? 22 : 36, categoryPercentage: 0.72, barPercentage: 0.9,
+                        borderRadius: type === 'stacked' ? 0 : 6, borderSkipped: 'start', maxBarThickness: horizontal ? 20 : 32, categoryPercentage: 0.72, barPercentage: 0.9,
                     };
-            }),
+            }).concat(showRolling ? [{
+                label: '3-month rolling average', data: rolling, borderColor: muted, backgroundColor: 'transparent', borderWidth: 2,
+                borderDash: [6, 4], fill: false, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 10, spanGaps: false, tension: 0, order: 0, pointStyle: 'line',
+            }] : []),
         },
         options: {
             responsive: true, maintainAspectRatio: false, animation,
             indexAxis: horizontal ? 'y' : 'x',
             interaction: { mode: 'index', intersect: false },
-            plugins: { legend, tooltip },
+            plugins: { legend: { ...legend, display: legend.display || Boolean(showRolling) }, tooltip },
             scales: {},
         },
     };
     const valueAxis = {
         beginAtZero: true, stacked: type === 'stacked',
         min: scale ? scale[0] : undefined, max: scale ? scale[1] : (unit === '%' ? 100 : undefined),
-        grid: { color: grid, drawTicks: false }, border: { display: false },
+        grid: { color: grid, drawTicks: false }, border: { display: false, dash: [3, 4] },
         ticks: { color: muted, padding: 8, font, precision: scale || unit ? undefined : 0, stepSize: scale ? 1 : undefined, maxTicksLimit: 6, callback: (v) => formatValue(v, unit === '%' ? '%' : '') },
     };
     if (scale && scale[0] > 0) valueAxis.beginAtZero = false;

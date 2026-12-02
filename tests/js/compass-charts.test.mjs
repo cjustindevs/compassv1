@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chartConfig, formatValue, semanticColor, PALETTE, STATUS } from '../../resources/js/compass-chart-options.mjs';
+import { chartConfig, formatValue, semanticColor, rollingAverage, PALETTE, STATUS } from '../../resources/js/compass-chart-options.mjs';
 
 test('trends keep missing points as gaps and use monotone curves with the COMPASS palette', () => {
     const values = [1, 0, null, 9, 2, 3, 4, 5, 6, 7];
@@ -85,4 +85,33 @@ test('a single measured period becomes a column and shared status colors are spl
     assert.equal(one.options.indexAxis, 'x');
     const donut = chartConfig({ type: 'donut', labels: ['Evaluated', 'Completed'], datasets: [{ label: 'Cases', data: [8, 2] }] });
     assert.notEqual(donut.data.datasets[0].backgroundColor[0], donut.data.datasets[0].backgroundColor[1]);
+});
+
+test('three-month rolling average follows the paper formula and keeps gaps', () => {
+    assert.deepEqual(rollingAverage([10, 20, 30, 40, 50]), [null, null, 20, 30, 40]);
+    assert.deepEqual(rollingAverage([1, 2, 4]), [null, null, 2.33]);
+    assert.deepEqual(rollingAverage([1, null, 3, 4]), [null, null, null, null]);
+});
+
+test('monthly trends can add a dashed rolling-average line with a legend', () => {
+    const labels = ['Jan', 'Feb', 'Mar', 'Apr'];
+    const config = chartConfig({ type: 'area', rolling: true, labels, datasets: [{ label: 'Requests', data: [3, 6, 9, 12] }] });
+    assert.equal(config.data.datasets.length, 2);
+    const rolling = config.data.datasets[1];
+    assert.equal(rolling.label, '3-month rolling average');
+    assert.deepEqual(rolling.data, [null, null, 6, 9]);
+    assert.deepEqual(rolling.borderDash, [6, 4]);
+    assert.equal(rolling.fill, false);
+    assert.equal(config.options.plugins.legend.display, true);
+    const plain = chartConfig({ type: 'area', labels, datasets: [{ label: 'Requests', data: [3, 6, 9, 12] }] });
+    assert.equal(plain.data.datasets.length, 1, 'No rolling line unless asked for.');
+    const short = chartConfig({ type: 'area', rolling: true, labels: ['Jan', 'Feb'], datasets: [{ label: 'Requests', data: [3, 6] }] });
+    assert.equal(short.data.datasets.length, 1, 'Two months cannot have a three-month average.');
+});
+
+test('the latest measured point is marked on trend lines', () => {
+    const config = chartConfig({ type: 'line', labels: 'ABCDEFGHIJKLMN'.split(''), datasets: [{ label: 'Requests', data: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, null] }] });
+    const radius = config.data.datasets[0].pointRadius;
+    assert.equal(radius[12], 4);
+    assert.equal(radius[0], 0, 'Dense series hide the other points.');
 });

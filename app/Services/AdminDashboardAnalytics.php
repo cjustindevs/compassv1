@@ -12,10 +12,18 @@ class AdminDashboardAnalytics
 
     public function data(AnalyticsPeriod $period): array
     {
-        $registrations = $period->series(User::query(), 'created_at');
+        // Each total is compared with the previous period of the same length (COMPASS paper).
+        $previous = PeriodComparison::previous($period);
+        $compare = function ($query, string $expression) use ($period, $previous) {
+            $series = $period->series(clone $query, $expression);
+            $before = $previous->constrain(clone $query, $expression)->count();
+
+            return $series + ['previous' => $before, 'change' => PeriodComparison::change((float) $series['total'], (float) $before)];
+        };
+        $registrations = $compare(User::query(), 'created_at');
         $valid = Session::where('is_test_record', false)->whereNull('duplicate_of_id');
-        $requests = $period->series(clone $valid, self::SUBMISSION_DATE);
-        $completed = $period->series((clone $valid)->whereIn('session_status', [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED])->whereNotNull('start_time')->whereColumn('end_time','>=','start_time'), 'end_time');
+        $requests = $compare(clone $valid, self::SUBMISSION_DATE);
+        $completed = $compare((clone $valid)->whereIn('session_status', [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED])->whereNotNull('start_time')->whereColumn('end_time','>=','start_time'), 'end_time');
         $roles = User::query()->selectRaw('role, COUNT(*) AS total')->groupBy('role')->pluck('total', 'role');
 
         return $period->dates() + [
