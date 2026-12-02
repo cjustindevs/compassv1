@@ -1356,3 +1356,9 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 
 /* System Health: the problems card fits its content (the old fixed height left a large gap). */
 .admin-app .health-detail-card.health-incidents-card { min-height: 0; }
+
+/* Settings > Program rules: number field with its unit. */
+.settings-number { width: 76px; min-height: 40px; padding: 8px 10px; border: 1px solid var(--admin-border, #dfe4ea); border-radius: 10px; font: inherit; font-size: 14px; text-align: right; background: #fff; }
+.settings-number:focus-visible { outline: 2px solid #087341; outline-offset: 2px; }
+.settings-unit { font-size: 13px; color: var(--admin-muted); }
+.settings-field-error { display: block; margin-top: 4px; font-size: 13px; color: #b91c1c; }

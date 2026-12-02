@@ -55,7 +55,7 @@
                                 <span class="rq-sub">Session #{{ $referral->session_id }}</span>
                             </td>
                             <td data-label="Priority"><x-ui.badge :tone="$priorityTone[$referral->priority_level] ?? 'neutral'">{{ ucfirst($referral->priority_level) }}</x-ui.badge></td>
-                            <td data-label="Status"><x-ui.badge tone="amber">@if($referral->reviewed_at || $referral->approved_at || $referral->professional_id)Review recorded @elseif($referral->clarification_requested_at && ! $referral->clarification_received_at)Awaiting Helper revision @elseif($referral->clarification_received_at)Revision submitted @else New @endif</x-ui.badge></td>
+                            <td data-label="Status"><x-ui.badge tone="amber">@if($referral->reviewed_at || $referral->approved_at || $referral->professional_id)Review recorded @elseif($referral->clarification_requested_at && ! $referral->clarification_received_at)Awaiting Helper revision @elseif($referral->clarification_received_at)Revision submitted @else New @endif</x-ui.badge> <x-referral-overdue :referral="$referral" /></td>
                             <td data-label="Helper">{{ $referral->helper->first_name ?? 'Unknown' }}</td>
                             <td data-label="Date">{{ $referral->created_at->format('M d, Y') }}</td>
                             <td data-label="Reason" class="rq-reason">{{ \Illuminate\Support\Str::limit($referral->referral_reason, 60) }}</td>
@@ -91,7 +91,7 @@
                                 {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
                                 <span class="rq-sub">Session #{{ $referral->session_id }}</span>
                             </td>
-                            <td data-label="Status"><x-ui.badge tone="blue">Approved</x-ui.badge></td>
+                            <td data-label="Status"><x-ui.badge tone="blue">Approved</x-ui.badge> <x-referral-overdue :referral="$referral" /></td>
                             <td data-label="Helper">{{ $referral->helper->first_name ?? 'Unknown' }}</td>
                             <td data-label="Date">{{ $referral->created_at->format('M d, Y') }}</td>
                             <td data-label="Professional">{{ $referral->professional ? ($referral->professional->first_name ?? '') : '—' }}</td>

@@ -152,6 +152,8 @@ Schedule::command('sessions:check-no-response')->everyMinute()->withoutOverlappi
 
 Schedule::call(fn () => app(AdviserSupervisionMaintenance::class)->run())->hourly()->name('adviser-supervision-follow-up')->withoutOverlapping();
 
+// Referral Aging: daily reminders for referrals waiting on staff past the turnaround period.
+Schedule::call(fn () => app(\App\Services\ReferralAging::class)->run())->hourly()->name('referral-aging-reminders')->withoutOverlapping();
 Schedule::call(fn () => app(ReferralAppointmentService::class)->sendReminders())->everyMinute()->name('referral-appointment-reminders')->withoutOverlapping();
 
 Schedule::call(fn () => app(SessionReconnectionService::class)->detect())->everyMinute()->name('detect-helper-disconnections')->withoutOverlapping();

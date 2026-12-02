@@ -82,6 +82,8 @@ class Referral extends Model
         'accepted_at' => 'datetime',
         'completed_at' => 'datetime',
         'closed_date' => 'datetime',
+        'stage_started_at' => 'datetime',
+        'aging_reminded_at' => 'datetime',
         'help_seeker_consent' => 'boolean',
         'identity_disclosed' => 'boolean',
         'follow_up_required' => 'boolean',
@@ -266,6 +268,13 @@ class Referral extends Model
      */
     protected static function booted(): void
     {
+        // Referral Aging: remember when the referral entered its current stage.
+        static::saving(function (Referral $referral) {
+            if (! $referral->exists || $referral->isDirty('status')) {
+                $referral->stage_started_at = now();
+            }
+        });
+
         static::updated(function (Referral $referral) {
             if (! $referral->wasChanged('status') || $referral->status !== self::STATUS_CLOSED) {
                 return;

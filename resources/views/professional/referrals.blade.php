@@ -311,7 +311,7 @@
                                 <div class="alias">
                                     {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
                                     <span class="priority-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
-                                    <span class="status-badge pending_professional">Pending</span>
+                                    <span class="status-badge pending_professional">Pending</span> <x-referral-overdue :referral="$referral" />
                                 </div>
                                 <div class="details">
                                     Referral #{{ $referral->id }} · Helper: {{ optional($referral->helper)->first_name ?? 'Unknown' }}

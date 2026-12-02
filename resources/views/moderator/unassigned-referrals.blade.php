@@ -65,7 +65,7 @@
                     @foreach ($referrals as $referral)
                         <tr>
                             <td data-label="#"><strong>{{ $referral->id }}</strong></td>
-                            <td data-label="Raised">{{ optional($referral->created_at)->diffForHumans() }}</td>
+                            <td data-label="Raised">{{ optional($referral->created_at)->diffForHumans() }} <x-referral-overdue :referral="$referral" /></td>
                             <td data-label="Helper">{{ $referral->helper?->user?->name ?? 'Unknown Helper' }}</td>
                             <td data-label="Priority"><x-ui.badge :tone="$priorityTone($referral->priority_level)">{{ ucfirst($referral->priority_level) }}</x-ui.badge></td>
                             <td data-label="Reason" class="ref-reason">{{ \Illuminate\Support\Str::limit($referral->referral_reason, 140) }}</td>

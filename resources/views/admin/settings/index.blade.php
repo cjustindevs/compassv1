@@ -39,6 +39,9 @@
                 <a href="#settings-privacy" data-settings-nav="settings-privacy">
                     <x-admin.icon name="shield" :size="19" /> Privacy
                 </a>
+                <a href="#settings-program" data-settings-nav="settings-program">
+                    <x-admin.icon name="clock" :size="19" /> Program rules
+                </a>
                 <a href="#settings-security" data-settings-nav="settings-security">
                     <x-admin.icon name="lock" :size="19" /> Security
                 </a>
@@ -165,6 +168,28 @@
 
                         <p>Required audit, security, emergency, and institutional records are governed by system policy and cannot be disabled here.</p>
                     </div>
+                </section>
+
+                <section class="settings-card" id="settings-program" tabindex="-1" data-settings-section>
+                    <header><h2>Program rules</h2></header>
+
+                    @if (session('program_status'))
+                        <div class="admin-flash admin-flash-success" role="status">{{ session('program_status') }}</div>
+                    @endif
+                    <form method="POST" action="{{ route('admin.settings.program.update') }}" class="settings-row">
+                        @csrf
+                        @method('PATCH')
+                        <div class="settings-row-copy">
+                            <label for="referralTurnaround"><strong>Referral turnaround period</strong></label>
+                            <span>Days a referral may wait on an Adviser, Moderator or Professional before it is marked overdue. After that, the people who must act are reminded once a day.</span>
+                            @error('referral_turnaround_days')<span class="settings-field-error" role="alert">{{ $message }}</span>@enderror
+                        </div>
+                        <div class="settings-row-action">
+                            <input id="referralTurnaround" class="settings-number" type="number" name="referral_turnaround_days" min="{{ \App\Services\ReferralAging::MIN_DAYS }}" max="{{ \App\Services\ReferralAging::MAX_DAYS }}" value="{{ old('referral_turnaround_days', $referralTurnaroundDays) }}" required aria-describedby="referralTurnaroundUnit">
+                            <span id="referralTurnaroundUnit" class="settings-unit">days</span>
+                            <button type="submit" class="admin-button admin-button-secondary">Save</button>
+                        </div>
+                    </form>
                 </section>
 
                 <section class="settings-card" id="settings-security" tabindex="-1" data-settings-section>
