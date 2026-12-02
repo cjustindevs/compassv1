@@ -88,6 +88,9 @@ class UserController extends Controller
                 $profileTable = match ($validated['role']) {
                     'helper' => 'helpers','adviser' => 'advisers','moderator' => 'moderators','professional' => 'psychology_professionals','admin' => 'system_administrators'
                 };
+                if ($validated['role'] === 'helper' && Helper::studentIdTaken((string) $validated['student_id'])) {
+                    throw ValidationException::withMessages(['student_id' => 'This Student ID already has a Helper account.']);
+                }
                 if (DB::table($profileTable)->whereRaw('LOWER(email) = ?', [$validated['email']])->exists()) {
                     throw ValidationException::withMessages(['email' => 'This email is linked to an existing staff profile. Review its account link before creating another account.']);
                 }
@@ -97,7 +100,8 @@ class UserController extends Controller
                     'password' => $validated['password'],
                     'role' => $validated['role'],
                     'is_active' => $validated['account_status'] === 'active',
-                    'email_verified_at' => $validated['account_status'] === 'active' ? now() : null,
+                    // Helpers confirm their email with an emailed code at first sign-in.
+                    'email_verified_at' => $validated['account_status'] === 'active' && $validated['role'] !== 'helper' ? now() : null,
                 ]);
 
                 $profile = ['user_account_id' => $user->id, 'first_name' => $validated['first_name'], 'last_name' => $validated['last_name'], 'email' => $user->email];
@@ -107,7 +111,7 @@ class UserController extends Controller
                     'admin' => SystemAdministrator::class, default => null,
                 };
                 if ($model) {
-                    $model::create($profile);
+                    $model::create($profile + ($user->role === 'helper' ? ['student_id' => Helper::normalizeStudentId((string) $validated['student_id'])] : []));
                 } else {
                     $alias = 'Seeker'.Str::upper(Str::random(12));
                     $user->update(['name' => $alias]);

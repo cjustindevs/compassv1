@@ -33,7 +33,8 @@ class ModeratorHelperAccountTest extends TestCase
 
     private function details(Adviser $adviser, string $email = 'new.helper@gmail.com'): array
     {
-        return ['first_name' => 'Nina', 'last_name' => 'Reyes', 'email' => $email, 'adviser_id' => $adviser->id];
+        return ['first_name' => 'Nina', 'last_name' => 'Reyes', 'email' => $email, 'adviser_id' => $adviser->id,
+            'student_id' => 'S-'.substr(md5(strtolower($email)), 0, 8)];
     }
 
     public function test_moderator_sees_the_button_and_only_active_approved_advisers(): void
@@ -84,8 +85,8 @@ class ModeratorHelperAccountTest extends TestCase
         foreach ([$this->adviser('Off', ['is_active' => false]), $this->adviser('Wait', ['is_active' => false, 'approval_status' => 'pending'])] as $i => $adviser) {
             $this->actingAs($moderator)->post(route('moderator.helpers.store'), $this->details($adviser, "h{$i}@gmail.com"))->assertSessionHasErrors('adviser_id');
         }
-        $this->post(route('moderator.helpers.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'h9@gmail.com', 'adviser_id' => 999999])->assertSessionHasErrors('adviser_id');
-        $this->post(route('moderator.helpers.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'h8@gmail.com'])->assertSessionHasErrors('adviser_id');
+        $this->post(route('moderator.helpers.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'h9@gmail.com', 'student_id' => 'S-H9', 'adviser_id' => 999999])->assertSessionHasErrors('adviser_id');
+        $this->post(route('moderator.helpers.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'h8@gmail.com', 'student_id' => 'S-H8'])->assertSessionHasErrors('adviser_id');
         $this->assertDatabaseCount('helpers', 0);
     }
 

@@ -56,7 +56,7 @@ class ChatWorkflowRepairsTest extends TestCase
     public function test_account_retry_uses_one_account_profile_email_and_receipt(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);
-        $data = ['creation_token' => (string) Str::uuid(), 'first_name' => 'New', 'last_name' => 'Staff', 'email' => 'FreshStaff@gmail.com', 'role' => 'helper', 'account_status' => 'active', 'password' => 'StrongPass!2026', 'password_confirmation' => 'StrongPass!2026'];
+        $data = ['creation_token' => (string) Str::uuid(), 'first_name' => 'New', 'last_name' => 'Staff', 'email' => 'FreshStaff@gmail.com', 'role' => 'helper', 'student_id' => 'S-FRESH', 'account_status' => 'active', 'password' => 'StrongPass!2026', 'password_confirmation' => 'StrongPass!2026'];
         $this->actingAs($admin)->post(route('admin.users.store'), $data)->assertSessionHasNoErrors();
         $account = User::where('email', 'freshstaff@gmail.com')->firstOrFail();
         $this->post(route('admin.users.store'), $data)->assertSessionHasNoErrors();
@@ -75,7 +75,7 @@ class ChatWorkflowRepairsTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $existing = User::factory()->create(['role' => 'helper', 'email' => 'old@example.com']);
         Helper::create(['user_account_id' => $existing->id, 'email' => 'linked@example.com', 'first_name' => 'Existing', 'last_name' => 'Profile']);
-        $this->actingAs($admin)->post(route('admin.users.store'), ['first_name' => 'Another', 'last_name' => 'Person', 'email' => 'linked@example.com', 'role' => 'helper', 'account_status' => 'active', 'password' => 'StrongPass!2026', 'password_confirmation' => 'StrongPass!2026'])->assertSessionHasErrors('email');
+        $this->actingAs($admin)->post(route('admin.users.store'), ['first_name' => 'Another', 'last_name' => 'Person', 'email' => 'linked@example.com', 'role' => 'helper', 'student_id' => 'S-LINKED', 'account_status' => 'active', 'password' => 'StrongPass!2026', 'password_confirmation' => 'StrongPass!2026'])->assertSessionHasErrors('email');
         $this->assertDatabaseMissing('users', ['email' => 'linked@example.com']);
         $this->assertDatabaseCount('helpers', 1);
     }

@@ -24,7 +24,7 @@ class AdviserHelperAccountTest extends TestCase
     private function payload(array $overrides = []): array
     {
         return array_merge([
-            'first_name' => 'New', 'last_name' => 'Helper', 'email' => 'new.helper@school.edu',
+            'first_name' => 'New', 'last_name' => 'Helper', 'email' => 'new.helper@school.edu', 'student_id' => '2023-0001',
             'currently_enrolled' => '1', 'recognized_member' => '1', 'training_completed' => '1',
             'qualification_evidence' => 'Student ID 2023-0001 checked with the registrar; training certificate PS-18.',
         ], $overrides);

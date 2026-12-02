@@ -36,6 +36,7 @@ class StoreUserRequest extends FormRequest
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', $emailRule],
             'role' => ['required', Rule::in(array_diff(array_keys(User::ROLE_LABELS), ['seeker']))],
             'account_status' => ['required', Rule::in(['active', 'pending'])],
+            'student_id' => ['nullable', 'required_if:role,helper', 'string', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9 \-\/]*$/'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'password_confirmation' => ['required'],
         ];

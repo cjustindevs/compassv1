@@ -30,6 +30,7 @@
                 <label class="mh-field {{ $errors->has('last_name') ? 'has-error' : '' }}" for="mhLast">Last name<input id="mhLast" name="last_name" value="{{ old('last_name') }}" required maxlength="100" autocomplete="off">@error('last_name')<span class="mh-error" role="alert">{{ $message }}</span>@enderror</label>
             </div>
             <label class="mh-field {{ $errors->has('email') ? 'has-error' : '' }}" for="mhEmail">School email<input id="mhEmail" type="email" name="email" value="{{ old('email') }}" required maxlength="255" autocomplete="off"><small>The Helper receives a link here to set their own password.</small>@error('email')<span class="mh-error" role="alert">{{ $message }}</span>@enderror</label>
+            <label class="mh-field {{ $errors->has('student_id') ? 'has-error' : '' }}" for="mhStudentId">Student ID<input id="mhStudentId" name="student_id" value="{{ old('student_id') }}" required maxlength="40" autocomplete="off"><small>Each Student ID can have only one Helper account.</small>@error('student_id')<span class="mh-error" role="alert">{{ $message }}</span>@enderror</label>
             <label class="mh-field {{ $errors->has('adviser_id') ? 'has-error' : '' }}" for="mhAdviser">Supervising Adviser
                 <select id="mhAdviser" name="adviser_id" required data-control="select">
                     <option value="">Choose an Adviser</option>

@@ -750,6 +750,10 @@ Route::middleware(['auth', 'role:helper'])->group(function () {
     Route::get('/helper/reports/export', [HelperReportController::class, 'export'])->name('helper.reports.export');
     Route::get('/helper/training', [AdviserTrainingController::class, 'index'])->name('helper.training');
     Route::patch('/helper/training/{training}', [AdviserTrainingController::class, 'update'])->name('helper.training.update');
+    // First sign-in: confirm the account email with a 6-digit code (paper: Duplicate Registration Validation).
+    Route::get('/helper/confirm-email', [\App\Http\Controllers\Helper\HelperEmailConfirmController::class, 'show'])->name('helper.email-confirm');
+    Route::post('/helper/confirm-email', [\App\Http\Controllers\Helper\HelperEmailConfirmController::class, 'store'])->middleware('throttle:10,1')->name('helper.email-confirm.store');
+    Route::post('/helper/confirm-email/send', [\App\Http\Controllers\Helper\HelperEmailConfirmController::class, 'send'])->middleware('throttle:6,1')->name('helper.email-confirm.send');
 });
 
 // Program announcements: every recipient can read the full text.

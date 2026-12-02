@@ -44,7 +44,22 @@ class Helper extends Model
 
     public ?array $matching_details = null;
 
+    /** Student IDs are compared without spaces and case: " 2021-00123 " and "2021-00123" are the same. */
+    public const STUDENT_ID_RULE = ['required', 'string', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9 \-\/]*$/'];
+
+    public static function normalizeStudentId(string $value): string
+    {
+        return strtoupper(preg_replace('/\s+/', '', trim($value)));
+    }
+
+    public static function studentIdTaken(string $studentId, ?int $exceptHelperId = null): bool
+    {
+        return static::query()->whereRaw('UPPER(student_id) = ?', [static::normalizeStudentId($studentId)])
+            ->when($exceptHelperId, fn ($q) => $q->whereKeyNot($exceptHelperId))->exists();
+    }
+
     protected $fillable = [
+        'student_id',
         'verification_status',
         'verified_by',
         'verified_at',

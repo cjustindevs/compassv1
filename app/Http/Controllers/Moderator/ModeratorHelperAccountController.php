@@ -35,8 +35,16 @@ class ModeratorHelperAccountController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|email:rfc|max:255',
+            'student_id' => Helper::STUDENT_ID_RULE,
             'adviser_id' => 'required|integer',
-        ], ['adviser_id.required' => 'Choose the Adviser who will supervise this Helper.']);
+        ], ['adviser_id.required' => 'Choose the Adviser who will supervise this Helper.',
+            'student_id.required' => 'Enter the Helper\'s Student ID.',
+            'student_id.regex' => 'Use letters, numbers, dashes or slashes only.',
+        ]);
+        $data['student_id'] = Helper::normalizeStudentId($data['student_id']);
+        if (Helper::studentIdTaken($data['student_id'])) {
+            throw ValidationException::withMessages(['student_id' => 'This Student ID already has a Helper account.']);
+        }
 
         $adviser = $this->advisers()->firstWhere('id', (int) $data['adviser_id']);
         if (! $adviser) {
@@ -46,7 +54,7 @@ class ModeratorHelperAccountController extends Controller
             throw ValidationException::withMessages(['adviser_id' => $adviser->full_name.' already supervises '.Helper::MAX_HELPERS_PER_ADVISER.' Helpers. Choose another Adviser.']);
         }
 
-        $helper = $accounts->create('helper', Helper::class, $data, ['adviser_id' => $adviser->id, 'verification_status' => 'pending'],
+        $helper = $accounts->create('helper', Helper::class, $data, ['adviser_id' => $adviser->id, 'verification_status' => 'pending', 'student_id' => $data['student_id']],
             'COMPASS - Your Helper account',
             'A COMPASS Moderator created your Helper account. Your Adviser '.$adviser->full_name.' will verify your enrollment and training before you can take sessions.',
             function (User $user, Helper $helper) use ($adviser, $request) {

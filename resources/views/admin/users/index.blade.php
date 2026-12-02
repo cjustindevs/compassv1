@@ -229,6 +229,11 @@
                         <input name="email" type="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" required>
                         @error('email') <small class="field-validation">{{ $message }}</small> @enderror
                     </label>
+                    <label class="admin-field">
+                        <span>Student ID (required for Helpers)</span>
+                        <input name="student_id" value="{{ old('student_id') }}" maxlength="40" autocomplete="off">
+                        @error('student_id') <small class="field-validation">{{ $message }}</small> @enderror
+                    </label>
                 </fieldset>
 
                 <fieldset class="dialog-fieldset">

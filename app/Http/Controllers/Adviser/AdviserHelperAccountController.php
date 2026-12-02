@@ -38,6 +38,7 @@ class AdviserHelperAccountController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|email:rfc|max:255',
+            'student_id' => Helper::STUDENT_ID_RULE,
             'currently_enrolled' => 'accepted',
             'recognized_member' => 'accepted',
             'training_completed' => 'accepted',
@@ -47,7 +48,13 @@ class AdviserHelperAccountController extends Controller
             'recognized_member.accepted' => 'Confirm the student is a recognized peer-support member.',
             'training_completed.accepted' => 'Confirm the student completed peer-support training.',
             'qualification_evidence.required' => 'Describe the record you checked (for example the student ID and training certificate).',
+            'student_id.required' => 'Enter the Helper\'s Student ID.',
+            'student_id.regex' => 'Use letters, numbers, dashes or slashes only.',
         ]);
+        $data['student_id'] = Helper::normalizeStudentId($data['student_id']);
+        if (Helper::studentIdTaken($data['student_id'])) {
+            throw ValidationException::withMessages(['student_id' => 'This Student ID already has a Helper account.']);
+        }
         $email = Str::lower(trim($data['email']));
         if (User::whereRaw('LOWER(email) = ?', [$email])->exists() || Helper::whereRaw('LOWER(email) = ?', [$email])->exists()) {
             throw ValidationException::withMessages(['email' => 'This email already belongs to an account. Ask the administrator to link it instead.']);
@@ -62,9 +69,11 @@ class AdviserHelperAccountController extends Controller
                 'password' => Str::password(32),
                 'role' => 'helper',
                 'is_active' => true,
-                'email_verified_at' => now(),
+                // Confirmed when the Helper uses the emailed set-password link (or enters the emailed code).
+                'email_verified_at' => null,
             ]);
             $helper = Helper::create([
+                'student_id' => $data['student_id'],
                 'user_account_id' => $user->id, 'adviser_id' => $adviser->id,
                 'first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'email' => $email,
                 'verification_status' => 'verified', 'verified_at' => now(), 'verified_by' => $request->user()->id,

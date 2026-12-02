@@ -40,7 +40,8 @@ class StaffAccountProvisioner
                     'password' => Str::password(32),
                     'role' => $role,
                     'is_active' => true,
-                    'email_verified_at' => now(),
+                    // Helpers confirm their email themselves (set-password link or emailed code).
+                    'email_verified_at' => $role === 'helper' ? null : now(),
                 ]);
                 $profile = $profileModel::create(['user_account_id' => $user->id, 'first_name' => trim($person['first_name']),
                     'last_name' => trim($person['last_name']), 'email' => $email] + $profileExtra);
