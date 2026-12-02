@@ -53,6 +53,8 @@ class UserController extends Controller
             'users' => $users,
             'roleOptions' => User::ROLE_LABELS,
             'filters' => $filters,
+            // Choices for "who takes over" when an Adviser is deactivated.
+            'activeAdvisers' => Adviser::whereHas('user', fn ($q) => $q->where('role', 'adviser')->where('is_active', true))->withCount('helpers')->orderBy('first_name')->get(),
             'pendingRequests' => User::where('approval_status', 'pending')->oldest()->oldest('id')->get(),
             'userSummary' => [
                 'registered' => User::count(),
@@ -220,8 +222,9 @@ class UserController extends Controller
     {
         abort_unless($request->user()?->role === 'admin' && $request->user()->is_active, 403);
         abort_if($request->user()->id === $user->id, 403, 'You cannot deactivate your own account.');
-        $request->validate(['confirm_deactivation' => 'required|accepted']);
-        DB::transaction(function () use ($user, $request, $auditLogger) {
+        $request->validate(['confirm_deactivation' => 'required|accepted', 'replacement_adviser_id' => 'nullable|integer']);
+        $handedOver = null;
+        DB::transaction(function () use ($user, $request, $auditLogger, &$handedOver) {
             // Lock administrators in a consistent order so concurrent requests
             // cannot remove the final active administrator or act as an inactive one.
             $administrators = User::where('role', 'admin')->orderBy('id')->lockForUpdate()->get();
@@ -242,11 +245,25 @@ class UserController extends Controller
                     throw ValidationException::withMessages(['account' => 'This Helper has an active assignment or pending documentation, referral, or emergency obligation. Complete or authorize a handoff before deactivation.']);
                 }
             }
+            // Adviser resignation: their Helpers and open referrals move to the chosen Adviser first.
+            if ($user->role === 'adviser' && ($adviser = $user->adviser)) {
+                $openReferrals = Referral::where('adviser_id', $adviser->id)->whereNotIn('status', ['completed', 'closed', 'declined', 'cancelled'])->exists();
+                if (Helper::where('adviser_id', $adviser->id)->exists() || $openReferrals) {
+                    $replacement = Adviser::find((int) $request->input('replacement_adviser_id'));
+                    if (! $replacement || $replacement->id === $adviser->id) {
+                        throw ValidationException::withMessages(['replacement_adviser_id' => 'Choose the Adviser who will take over '.$user->name.'\'s Helpers and open referrals.']);
+                    }
+                    $handedOver = app(\App\Services\AdviserAssignmentService::class)->handOver($adviser, $replacement, 'Adviser account deactivated by an Administrator')
+                        + ['to' => $replacement->full_name];
+                }
+            }
             $user->update(['is_active' => false]);
             $auditLogger->record($request->user(), 'account_deactivated', 'users', 'Account deactivated: '.$user->name, $request, $user);
         });
 
-        return back()->with('success', 'Account deactivated.');
+        return back()->with('success', $handedOver
+            ? 'Account deactivated. '.$handedOver[0].' '.($handedOver[0] === 1 ? 'Helper' : 'Helpers').' and '.$handedOver[1].' open '.($handedOver[1] === 1 ? 'referral' : 'referrals').' moved to '.$handedOver['to'].'.'
+            : 'Account deactivated.');
     }
 
     private function toDirectoryUser(User $user): array

@@ -251,6 +251,15 @@
             closeActionMenus();
             deactivateDialog.querySelector('[data-deactivate-name]').textContent = button.dataset.userName;
             deactivateDialog.querySelector('[data-deactivate-form]').action = button.dataset.deactivateUrl;
+            // Deactivating an Adviser: choose who takes over (never the same Adviser).
+            const replacement = deactivateDialog.querySelector('[data-replacement-field]');
+            if (replacement) {
+                const isAdviser = button.dataset.userRole === 'adviser';
+                replacement.hidden = !isAdviser;
+                const userId = (button.dataset.deactivateUrl.match(/users\/(\d+)\//) || [])[1];
+                replacement.querySelectorAll('option[data-user-id]').forEach((option) => { option.hidden = option.dataset.userId === userId; });
+                replacement.querySelector('select').value = '';
+            }
             openDialog(deactivateDialog, trigger);
         });
     });

@@ -78,7 +78,7 @@ class SessionPerformance
             'helpfulness' => self::average($helpful->map(fn ($r) => EvaluationInstrument::scale('helpfulness_score', $r->answers['helpfulness_score']))->filter(fn ($v) => $v !== null)->all()),
             'feedback_coverage' => self::ratio($completed->filter(fn ($s) => $feedbackByCutoff->contains('session_id', $s->id))->count(), $completed->count()), 'competency' => self::average($evaluations->pluck('normalized_score')->all()),
             'workload' => $served ? round($completed->count() / $served, 2) : null,
-            'duty_hours' => $this->scheduledHours($helperIds, $period), 'documentation_pending' => $required->count() - $documented->count(),
+            'duty_hours' => $this->scheduledHours($helperIds, $period), 'attended_hours' => $this->attendedHours($helperIds, $period), 'documentation_pending' => $required->count() - $documented->count(),
             'documentation_rate' => self::ratio($documented->count(), $required->count()), 'emergency_rate' => self::ratio($emergencies, $activityRows->count()),
         ];
         $samples = ['response_minutes' => count($response), 'waiting_minutes' => count($wait), 'duration_minutes' => count($duration),
@@ -89,6 +89,52 @@ class SessionPerformance
             ->map(fn ($group) => $group->last()->normalized_score - $group->first()->normalized_score);
 
         return compact('metrics', 'samples', 'evaluations') + ['growth' => self::average($growth->all())];
+    }
+
+    /**
+     * Attended duty hours: time each Helper was marked available (availability log) inside their own
+     * scheduled shifts in the period. Breaks and unavailable time are not counted.
+     */
+    public function attendedHours(Collection $helperIds, AnalyticsPeriod $period): float
+    {
+        if ($helperIds->isEmpty()) {
+            return 0.0;
+        }
+        $end = $period->end->min(\Carbon\CarbonImmutable::now('UTC'));
+        $hours = 0;
+        $shifts = HelperSchedule::whereIn('helper_id', $helperIds)->where('is_active', true)
+            ->whereDate('date', '>=', $period->start->timezone('Asia/Manila')->toDateString())
+            ->whereDate('date', '<', $period->end->timezone('Asia/Manila')->toDateString())->get()->groupBy('helper_id');
+        foreach ($shifts as $helperId => $helperShifts) {
+            // Available intervals: from each switch to "available" until the next change.
+            $logs = \App\Models\HelperAvailabilityLog::where('helper_id', $helperId)->where('changed_at', '<', $end)->orderBy('changed_at')->orderBy('id')->get();
+            $intervals = [];
+            $openedAt = null;
+            foreach ($logs as $log) {
+                if ($log->new_status === 'available' && ! $openedAt) {
+                    $openedAt = Carbon::parse($log->changed_at);
+                } elseif ($log->new_status !== 'available' && $openedAt) {
+                    $intervals[] = [$openedAt, Carbon::parse($log->changed_at)];
+                    $openedAt = null;
+                }
+            }
+            if ($openedAt) {
+                $intervals[] = [$openedAt, Carbon::instance($end)];
+            }
+            foreach ($helperShifts as $shift) {
+                $a = Carbon::parse($shift->date->toDateString().' '.($shift->shift_start ?? HelperSchedule::OPERATING_START), 'Asia/Manila')->utc()->max($period->start);
+                $b = Carbon::parse($shift->date->toDateString().' '.($shift->shift_end ?? HelperSchedule::OPERATING_END), 'Asia/Manila')->utc()->min($end);
+                foreach ($intervals as [$from, $to]) {
+                    $start = $from->copy()->max($a);
+                    $stop = $to->copy()->min($b);
+                    if ($stop->gt($start)) {
+                        $hours += $start->diffInSeconds($stop) / 3600;
+                    }
+                }
+            }
+        }
+
+        return round($hours, 2);
     }
 
     public function scheduledHours(Collection $helperIds, AnalyticsPeriod $period): float

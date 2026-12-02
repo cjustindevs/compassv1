@@ -61,6 +61,7 @@ class DashboardOverview
                 'Emergency escalation rate' => ['emergency_rate', '%', 'Unique emergency-flagged requests / requests in the selected activity cohort.'],
                 'Average Helper workload' => ['workload', '', 'Sessions completed in the period / Helpers with a recorded start or completion in the period.'],
                 'Scheduled duty hours' => ['duty_hours', ' hr', 'Planned active shifts overlapping the selected dates; not verified attendance.'],
+                'Attended duty hours' => ['attended_hours', ' hr', 'Time Helpers were marked available inside their own scheduled shifts. Breaks and unavailable time are not counted.'],
                 'Documentation completion rate' => ['documentation_rate', '%', 'Required ended sessions with both submitted summary and reflection. Not an on-time rate.'],
             ] as $label => [$key, $unit, $definition]) {
                 $add($label, SessionPerformance::display($metrics[$key], $unit), $definition);
@@ -93,6 +94,13 @@ class DashboardOverview
         $chart('Cases by status', $caseStatus, 'Support requests, excluding cancelled/no-show records. Each appears once. Emergency review is separate from chat closure.');
         $historicalCases = $cases->filter(fn ($case) => ($at = $case->created_date ?? $case->created_at) && $at->gte($period->start) && $at->lt($period->end) && $at->lte(now()));
         $chart('Case trend', $this->months($historicalCases, 'created_date'), 'Requests created in the selected period, excluding cancelled/no-show records.');
+        if ($user->role === 'adviser') {
+            // Helper workload distribution (paper 4.4): completed sessions per supervised Helper in the period.
+            $workload = Helper::where('adviser_id', $adviser->id)->orderBy('first_name')->get()->mapWithKeys(fn ($h) => [$h->full_name ?: 'Helper #'.$h->id => Session::where('helper_id', $h->id)
+                ->where('is_test_record', false)->whereNull('duplicate_of_id')->whereIn('session_status', ['completed', 'evaluated'])
+                ->whereNotNull('end_time')->where('end_time', '>=', $period->start->utc())->where('end_time', '<', $period->end->utc())->count()])->all();
+            $chart('Helper workload', $workload, 'Sessions each supervised Helper completed in the selected period.');
+        }
         $chart('Case categories', $historicalCases->groupBy(fn ($s) => $s->concern?->concern_name ?: ($s->concern_category ?: 'Unrecorded'))->map->count()->all(), 'Recorded categories for requests created in the selected period.');
         if ($user->role === 'admin') {
             $users = User::select('id', 'role', 'is_active', 'created_at')->get();

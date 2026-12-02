@@ -14,6 +14,7 @@ class AdviserAnalytics {
         'waiting_minutes'=>'Mean minutes from queue_requests.queued_at to counseling_sessions.start_time. Ongoing waits and missing timestamps are excluded.',
         'satisfaction'=>'Valid post-session scores submitted in the selected period, converted from the stored 1–10 experience scale to 1–5 using 1 + (score − 1) × 4/9.',
         'duty_hours'=>'Scheduled active duty hours overlapping the selected Asia/Manila date/time range. This is planned coverage, not attendance.',
+        'attended_hours'=>'Time Helpers were marked available inside their own scheduled shifts in the period, from the availability log. Breaks and unavailable time are not counted.',
         'competency'=>'Finalized, evidenced current-rubric evaluations by evaluation date, scored 1-5; the comparison uses the same records.',
         'workload'=>'Sessions completed in the period / Helpers with a recorded start or completion in the period.',
         'documentation_rate'=>'Required ended sessions with both summary and reflection submitted / required ended sessions. This is not an on-time rate.',

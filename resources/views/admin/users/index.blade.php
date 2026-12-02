@@ -169,7 +169,7 @@
                                 <div class="directory-row-actions">
                                 <a class="admin-button admin-button-secondary" href="{{ route('admin.users.edit', $user['id']) }}">Edit Profile</a>
                                 @if ($user['status'] === 'active' && (string) $admin->id !== $user['id'])
-                                    <button class="admin-button admin-button-danger-outline" type="button" data-deactivate-user data-deactivate-url="{{ route('admin.users.deactivate', $user['id']) }}" data-user-name="{{ $user['name'] }}" aria-label="Deactivate {{ $user['name'] }}">Deactivate</button>
+                                    <button class="admin-button admin-button-danger-outline" type="button" data-deactivate-user data-deactivate-url="{{ route('admin.users.deactivate', $user['id']) }}" data-user-name="{{ $user['name'] }}" data-user-role="{{ $user['role'] }}" aria-label="Deactivate {{ $user['name'] }}">Deactivate</button>
                                 @elseif (in_array($user['status'], ['pending', 'rejected'], true))
                                     <span class="admin-account-note">{{ $user['status'] === 'pending' ? 'Waiting for approval' : 'Request not approved' }}</span>
                                 @elseif ((string) $admin->id === $user['id'])
@@ -293,10 +293,21 @@
     >
         <div class="admin-dialog-body">
             <p class="confirmation-copy">You are preparing to deactivate <strong data-deactivate-name>this user</strong>. They will no longer be able to sign in. Existing records and history will be retained.</p>
+            <label class="admin-field" data-replacement-field hidden>
+                <span>Adviser who takes over their Helpers and open referrals</span>
+                <select name="replacement_adviser_id" form="deactivateUserForm">
+                    <option value="">Choose an Adviser</option>
+                    @foreach ($activeAdvisers as $option)
+                        <option value="{{ $option->id }}" data-user-id="{{ $option->user_account_id }}">{{ $option->full_name }} ({{ $option->helpers_count }} {{ $option->helpers_count === 1 ? 'Helper' : 'Helpers' }})</option>
+                    @endforeach
+                </select>
+                <small class="field-validation" style="color:var(--admin-muted)">Required when the Adviser still supervises Helpers or has open referrals.</small>
+            </label>
+            @error('replacement_adviser_id') <p class="field-validation" role="alert">{{ $message }}</p> @enderror
         </div>
         <footer class="admin-dialog-footer">
             <button class="admin-button admin-button-secondary" type="button" data-dialog-close>Cancel</button>
-            <form method="POST" data-deactivate-form>@csrf<input type="hidden" name="confirm_deactivation" value="1"><button class="admin-button admin-button-danger" type="submit">Confirm deactivation</button></form>
+            <form method="POST" data-deactivate-form id="deactivateUserForm">@csrf<input type="hidden" name="confirm_deactivation" value="1"><button class="admin-button admin-button-danger" type="submit">Confirm deactivation</button></form>
         </footer>
     </x-admin.dialog>
     <x-admin.dialog id="reactivate-user-dialog" title="Reactivate user?" description="Restore account access. Duty, verification, and readiness are still required for Helpers." size="small">
