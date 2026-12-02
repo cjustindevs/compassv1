@@ -50,6 +50,10 @@
             <span class="nav-badge danger" id="emergencyBadge" @if(!$emergencyCount) hidden style="display:none" @endif>{{ $emergencyCount }}</span>
         </a>
 
+        <a href="{{ route('adviser.announcements') }}" class="nav-item {{ request()->routeIs('adviser.announcements*') ? 'active' : '' }}" title="Announcements">
+            <x-ui-icon name="megaphone"  /><span class="nav-text">Announcements</span>
+        </a>
+
         <div class="nav-section">Records</div>
         <a href="{{ route('adviser.reports') }}" class="nav-item {{ request()->routeIs('adviser.reports*') ? 'active' : '' }}" title="Reports">
             <x-ui-icon name="bar-chart"  /><span class="nav-text">Reports</span>

@@ -396,6 +396,10 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::get('/training', [AdviserTrainingController::class, 'index'])->name('training');
     Route::post('/training', [AdviserTrainingController::class, 'store'])->name('training.store');
     Route::patch('/training/{training}', [AdviserTrainingController::class, 'update'])->name('training.update');
+    // Program announcements to the Adviser's Helpers and the Moderators.
+    Route::get('/announcements', [\App\Http\Controllers\AnnouncementController::class, 'index'])->name('announcements');
+    Route::post('/announcements', [\App\Http\Controllers\AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
+    Route::delete('/announcements/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'destroy'])->name('announcements.destroy');
     // Dashboard
     Route::get('/dashboard', [AdviserDashboardController::class, 'index'])->name('dashboard');
 
@@ -748,8 +752,14 @@ Route::middleware(['auth', 'role:helper'])->group(function () {
     Route::patch('/helper/training/{training}', [AdviserTrainingController::class, 'update'])->name('helper.training.update');
 });
 
+// Program announcements: every recipient can read the full text.
+Route::middleware(['auth'])->get('/announcements/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show');
+
 // Integrated Admin module; the existing active-account and role middleware remain authoritative.
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/announcements', [\App\Http\Controllers\AnnouncementController::class, 'index'])->name('announcements');
+    Route::post('/announcements', [\App\Http\Controllers\AnnouncementController::class, 'store'])->middleware('throttle:10,1')->name('announcements.store');
+    Route::delete('/announcements/{announcement}', [\App\Http\Controllers\AnnouncementController::class, 'destroy'])->name('announcements.destroy');
     Route::get('/users', [UserController::class, 'index'])->name('users');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');
     Route::post('/users/{user}/approve', [UserController::class, 'approve'])->name('users.approve');

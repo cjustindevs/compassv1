@@ -20,6 +20,7 @@
             ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'dashboard', 'href' => route('admin.dashboard')],
             ['key' => 'users', 'label' => 'Users', 'icon' => 'users', 'href' => route('admin.users')],
             ['key' => 'roles-permissions', 'label' => 'Roles & Permissions', 'icon' => 'shield', 'href' => route('admin.roles-permissions')],
+            ['key' => 'announcements', 'label' => 'Announcements', 'icon' => 'megaphone', 'href' => route('admin.announcements')],
         ],
         'System' => [
             ['key' => 'audit-logs', 'label' => 'Audit Logs', 'icon' => 'file-text', 'href' => route('admin.audit-logs')],
