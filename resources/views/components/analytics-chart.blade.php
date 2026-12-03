@@ -23,7 +23,7 @@
         return $text.($unit === '%' ? '%' : $unit);
     };
     $firstColumn = in_array($type, ['line', 'area', 'stacked'], true) ? 'Period' : 'Category';
-    $height = match ($type) { 'gauge' => 200, 'donut' => 220, 'radar' => 280, 'bar' => max(160, min(420, 36 * count($chart['labels']) + 40)), default => 240 };
+    $height = match ($type) { 'gauge' => 200, 'donut' => 220, 'radar' => 280, 'bar' => max(180, min(420, (count($chart['datasets']) > 1 ? 34 : 28) * count($chart['labels']) + 40)), default => 240 };
     $totals = collect($chart['datasets'])->map(fn ($d) => ['label' => strtolower($d['label']), 'value' => array_sum(array_map('floatval', array_filter($d['data'], fn ($v) => $v !== null)))]);
     $headline = $chart['headline'] ?? null;
     $showTotals = $hasData && ! $measured && ! in_array($type, ['donut', 'radar'], true);
@@ -48,7 +48,7 @@
         <p class="analytics-chart-summary analytics-chart-caption">{{ $caption }}</p>
     @endif
     @if($hasData)
-        <div class="analytics-chart-frame" data-chart-frame style="height:{{ $height }}px" hidden><canvas id="{{ $id }}" role="img" aria-label="{{ $title }}. Exact values are in the table below."></canvas></div>
+        <div class="analytics-chart-frame" data-chart-frame style="height:{{ $height }}px"><canvas id="{{ $id }}" role="img" aria-label="{{ $title }}. Exact values are in the table below."></canvas></div>
         <p class="analytics-chart-state" data-chart-state role="status">Loading chart…</p>
         <script type="application/json" data-chart-data>@json(\Illuminate\Support\Arr::except($chart, ['headline']))</script>
     @else

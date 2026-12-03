@@ -122,7 +122,7 @@ class RoleActivityReport
             $summary['Pending documentation'] = $performance['metrics']['documentation_pending'];
         }
         $groups = ['Cases by status' => $rows->groupBy('session_status')->map->count()->all(),
-            'Case categories' => $rows->groupBy(fn ($s) => $s->concern?->concern_name ?? $s->concern_category ?? 'Unrecorded')->map->count()->all(),
+            'Case categories' => $rows->groupBy(fn ($s) => $s->concern?->concern_name ?? $s->concern_category ?? 'Unrecorded')->map->count()->sortDesc()->all(),
             'Case outcome trend' => $rows->groupBy(fn ($s) => ($s->end_time ?? $s->start_time ?? $s->submitted_at ?? $s->created_date ?? $s->created_at)->timezone('Asia/Manila')->format('Y-m'))->sortKeys()->map->count()->all()];
         $tables = [];
         $caseDate = fn ($case) => match ($activityDate) {

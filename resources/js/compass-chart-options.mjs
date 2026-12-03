@@ -115,6 +115,21 @@ export const centerLabel = {
     },
 };
 
+// Daily counts that are mostly zero read as isolated events, so they are drawn as columns: a curve
+// through them would show spikes and in-between values that never happened.
+export function isSparseCount(spec) {
+    const datasets = spec.datasets || [];
+    if (spec.scale || spec.unit || datasets.length !== 1 || (spec.labels || []).length <= 12) return false;
+    const values = datasets[0].data.filter((v) => v != null);
+    return values.length > 0 && values.filter((v) => Number(v) === 0).length / values.length >= 0.4;
+}
+
+// "Nov 4, 2026" becomes "Nov 4" when every label is in the same year (the page states the period).
+export function shortLabels(labels) {
+    const parts = labels.map((label) => /^([A-Z][a-z]{2} \d{1,2}), (\d{4})$/.exec(String(label)));
+    return parts.length && parts.every((m) => m && m[2] === parts[0][2]) ? parts.map((m) => m[1]) : labels;
+}
+
 export function chartConfig(spec, theme = {}, reducedMotion = false) {
     const mode = theme.dark ? 'dark' : 'light';
     const palette = theme.palette || PALETTE[mode];
@@ -124,10 +139,10 @@ export function chartConfig(spec, theme = {}, reducedMotion = false) {
     const surface = theme.surface || (theme.dark ? '#14201a' : '#ffffff');
     // A "trend" with a single measured period is not a line: draw it as a column.
     const measuredPeriods = (spec.labels || []).filter((_, i) => (spec.datasets || []).some((d) => d.data[i] != null)).length;
-    const type = ['line', 'area'].includes(spec.type || 'line') && measuredPeriods < 2 ? 'column' : (spec.type || 'line');
+    const type = ['line', 'area'].includes(spec.type || 'line') && (measuredPeriods < 2 || isSparseCount(spec)) ? 'column' : (spec.type || 'line');
     const unit = spec.unit || '';
     const scale = Array.isArray(spec.scale) ? spec.scale : null;
-    const labels = spec.labels || [];
+    const labels = shortLabels(spec.labels || []);
     const datasets = spec.datasets || [];
     const samples = spec.samples || null;
     const circular = type === 'donut' || type === 'gauge';
@@ -161,11 +176,11 @@ export function chartConfig(spec, theme = {}, reducedMotion = false) {
         position: 'bottom',
         labels: {
             color: muted, usePointStyle: true, pointStyle: 'circle', boxWidth: 8, boxHeight: 8, padding: 14, font,
-            // Solid swatches in the series color (line points are hollow on the chart itself).
+            // Solid swatches in the series color: bars carry it in their fill, lines in their stroke.
             generateLabels(chart) {
                 const base = chart.constructor?.defaults?.plugins?.legend?.labels?.generateLabels;
                 const items = base ? base(chart) : [];
-                return items.map((item) => ({ ...item, fillStyle: item.strokeStyle, fontColor: muted }));
+                return items.map((item) => ({ ...item, fillStyle: categorical ? item.fillStyle : item.strokeStyle, strokeStyle: categorical ? item.fillStyle : item.strokeStyle, fontColor: muted }));
             },
         },
     };

@@ -1,5 +1,6 @@
 {{-- Case overview, Helper workload and competency charts (moved here from Moderator Reports; QA: Reports are tables). --}}
 <x-ui.card title="Case overview" subtitle="Actual records in the selected Philippine Time date range. Each record is counted once.">
+    <x-slot:actions><a class="btn-secondary" href="{{ route('performance.analytics', request()->only(['period', 'from', 'to'])) }}">Open Performance Analytics</a></x-slot:actions>
     <div class="analytics-chart-grid report-chart-grid">
     @foreach(['status','categories','emergencies','referrals'] as $key)
         @if(isset($caseCharts[$key]))

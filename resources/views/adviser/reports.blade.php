@@ -74,8 +74,8 @@
 @endpush
 <x-ui.filter-chips :chips="$chips" :reset-href="$resetHref" />
 </x-ui.card>
-{{-- QA: Reports are tables; the charts live on the Dashboard. --}}
-<p class="reports-charts-note"><x-ui-icon name="chart-line" /><span>Charts for your supervised sessions are on your <a class="av-link" href="{{ route('adviser.dashboard') }}">Dashboard</a>.</span></p>
+{{-- QA: Reports are tables; the charts live in Performance Analytics. --}}
+<p class="reports-charts-note"><x-ui-icon name="chart-line" /><span>Charts for your supervised sessions are in <a class="av-link" href="{{ route('performance.analytics', request()->only(['period', 'from', 'to'])) }}">Performance Analytics</a>.</span></p>
 @php $kpiIcons = ['Cases in period' => 'folder', 'Completed cases' => 'check-circle', 'Active sessions' => 'message', 'Pending requests' => 'hourglass', 'Emergencies' => 'warning', 'Resolved emergencies' => 'check-circle', 'Unresolved emergencies' => 'alert-circle', 'Emergency resolution time' => 'clock']; @endphp
 @if($tab==='cases')
 <x-ui.kpi-grid>

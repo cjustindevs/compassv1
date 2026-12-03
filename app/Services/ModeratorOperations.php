@@ -107,7 +107,7 @@ class ModeratorOperations
             'Pending requests' => $caseRows->whereIn('session_status', Session::PENDING_STATUSES)->count(), 'Emergencies' => $emergencyRows->count(),
             'Unresolved emergencies' => $active->count(), 'Resolved emergencies' => $emergencyRows->whereIn('status', ['resolved', 'closed'])->count(),
             'Queue entries' => (clone $queues)->count(), 'Successful matches' => (clone $queues)->whereNotNull('matched_date')->count()];
-        $groups = ['Cases by status' => $caseRows->groupBy('session_status')->map->count()->all(), 'Case categories' => $caseRows->groupBy(fn ($s) => $s->concern?->concern_name ?? 'Unrecorded')->map->count()->all(),
+        $groups = ['Cases by status' => $caseRows->groupBy('session_status')->map->count()->all(), 'Case categories' => $caseRows->groupBy(fn ($s) => $s->concern?->concern_name ?? 'Unrecorded')->map->count()->sortDesc()->all(),
             'Emergency status' => $emergencyRows->groupBy(fn ($e) => app(ModeratorEmergencyCases::class)->statusLabel($e))->map->count()->all(), 'Emergency priority' => $emergencyRows->groupBy('risk_level')->map->count()->all()];
         $caseStatus = ['Completed' => 0, 'Pending' => 0, 'Scheduled' => 0, 'Active' => 0, 'Cancelled' => 0, 'No show' => 0];
         foreach ($caseRows as $case) {

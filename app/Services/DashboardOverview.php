@@ -98,10 +98,10 @@ class DashboardOverview
             // Helper workload distribution (paper 4.4): completed sessions per supervised Helper in the period.
             $workload = Helper::where('adviser_id', $adviser->id)->orderBy('first_name')->get()->mapWithKeys(fn ($h) => [$h->full_name ?: 'Helper #'.$h->id => Session::where('helper_id', $h->id)
                 ->where('is_test_record', false)->whereNull('duplicate_of_id')->whereIn('session_status', ['completed', 'evaluated'])
-                ->whereNotNull('end_time')->where('end_time', '>=', $period->start->utc())->where('end_time', '<', $period->end->utc())->count()])->all();
+                ->whereNotNull('end_time')->where('end_time', '>=', $period->start->utc())->where('end_time', '<', $period->end->utc())->count()])->sortDesc()->all();
             $chart('Helper workload', $workload, 'Sessions each supervised Helper completed in the selected period.');
         }
-        $chart('Case categories', $historicalCases->groupBy(fn ($s) => $s->concern?->concern_name ?: ($s->concern_category ?: 'Unrecorded'))->map->count()->all(), 'Recorded categories for requests created in the selected period.');
+        $chart('Case categories', $historicalCases->groupBy(fn ($s) => $s->concern?->concern_name ?: ($s->concern_category ?: 'Unrecorded'))->map->count()->sortDesc()->all(), 'Recorded categories for requests created in the selected period.');
         if ($user->role === 'admin') {
             $users = User::select('id', 'role', 'is_active', 'created_at')->get();
             $add('Total users', $users->count(), 'Registered accounts, all roles.');

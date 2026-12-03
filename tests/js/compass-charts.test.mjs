@@ -115,3 +115,18 @@ test('the latest measured point is marked on trend lines', () => {
     assert.equal(radius[12], 4);
     assert.equal(radius[0], 0, 'Dense series hide the other points.');
 });
+
+test('mostly empty daily counts are drawn as columns, not as spikes', () => {
+    const labels = Array.from({ length: 14 }, (_, i) => `Nov ${i + 1}, 2026`);
+    const data = labels.map((_, i) => (i === 5 ? 3 : 0));
+    const config = chartConfig({ type: 'line', labels, datasets: [{ label: 'Requests', data }] });
+    assert.equal(config.type, 'bar');
+    assert.equal(config.data.labels[0], 'Nov 1', 'The year is dropped when every label shares it.');
+    assert.equal(chartConfig({ type: 'line', unit: ' min', labels, datasets: [{ label: 'Wait', data }] }).type, 'line', 'Measurements stay lines.');
+});
+
+test('legend dots of multi-series bars use the bar color', () => {
+    const config = chartConfig({ type: 'column', labels: ['Oct', 'Nov'], datasets: [{ label: 'Requests', data: [4, 5] }, { label: 'Completed', data: [3, 4] }] });
+    const chart = { constructor: { defaults: { plugins: { legend: { labels: { generateLabels: () => [{ text: 'Requests', fillStyle: '#078749', strokeStyle: '#ffffff' }] } } } } } };
+    assert.equal(config.options.plugins.legend.labels.generateLabels(chart)[0].fillStyle, '#078749');
+});

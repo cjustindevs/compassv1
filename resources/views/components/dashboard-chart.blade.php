@@ -8,11 +8,13 @@
     $isScore = in_array($chart['unit'] ?? '', ['Rating / 5', 'Scale 1–5'], true) || str_contains($lower, 'competency');
     $isDistribution = str_contains($lower, 'status') || str_contains($lower, 'role') || str_contains($lower, 'severity') || str_contains($lower, 'risk');
     $type = match (true) { $isTrend => 'area', $isDistribution => 'donut', default => 'bar' };
-    $series = $isScore ? 'Average score (1–5)' : 'Records';
+    $isWorkload = str_contains($lower, 'workload');
+    $series = match (true) { $isScore => 'Average score (1–5)', $isWorkload => 'Completed sessions', default => 'Records' };
     $caption = match (true) {
         $isTrend && $isScore => 'Monthly average · Scale 1–5',
         $isTrend => 'Selected period · Philippine Time',
         $isScore => 'Average score · Scale 1–5',
+        $isWorkload => 'Sessions completed in the selected period',
         str_contains($lower, 'categor') => 'Selected period',
         default => 'Current recorded status',
     };

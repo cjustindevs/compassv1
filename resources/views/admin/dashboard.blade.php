@@ -8,7 +8,7 @@
     <x-performance-cards :cards="$primaryStats" />
     <p class="analytics-period-caption">Backups: {{ $technical['backup'] }} | Recorded failed Admin logins: {{ $technical['failed_admin_logins'] }} in the selected period. These are integration states, not uptime or backup-success measurements.</p>
     <section class="analytics-section" aria-labelledby="admin-analytics-heading">
-        <div class="analytics-section-heading"><div><h2 id="admin-analytics-heading">Platform activity</h2><p>Account registrations, audit events and current account distribution.</p></div></div>
+        <div class="analytics-section-heading"><div><h2 id="admin-analytics-heading">Platform activity</h2><p>Account registrations, audit events and current account distribution.</p></div><a class="analytics-button" href="{{ route('performance.analytics', $analyticsDates) }}">Open Performance Analytics</a></div>
 
         @if($analytics)
             <div class="analytics-chart-grid">
