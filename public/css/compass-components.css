@@ -354,6 +354,7 @@ summary.ui-icon-btn::-webkit-details-marker { display: none; }
   html.compass-ui:not(.compass-ui-admin) table.compass-stack-table td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 12px; font-weight: 600; color: #566170; text-transform: none; letter-spacing: 0; }
   /* The first column (usually the case or name) and long text columns take the full card width. */
   html.compass-ui:not(.compass-ui-admin) table.compass-stack-table td:first-child { grid-column: 1 / -1; }
+  html.compass-ui:not(.compass-ui-admin) table.compass-stack-table tbody th { display: block; height: auto !important; grid-column: 1 / -1; padding: 0 !important; border: 0 !important; background: none !important; font-size: 14px; text-align: left; white-space: normal; }
   html.compass-ui:not(.compass-ui-admin) table.compass-stack-table :is(td.compass-stack-full, td.compass-stack-actions, td.compass-stack-wide) { grid-column: 1 / -1; }
   html.compass-ui:not(.compass-ui-admin) table.compass-stack-table td.compass-stack-full { text-align: center !important; }
   html.compass-ui:not(.compass-ui-admin) table.compass-stack-table tr:has(> td.compass-stack-full:only-child) { display: block; border-style: dashed; background: #fbfdfc; }

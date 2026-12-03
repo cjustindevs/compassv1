@@ -43,7 +43,7 @@ html.compass-ui :is(.workspace-content, .main-content, .admin-content) table:not
     font-weight: 600 !important;
     text-transform: none !important;
     letter-spacing: 0 !important;
-    color: #475569 !important;
+    color: var(--cs-head-text, #475569) !important;
     white-space: nowrap;
 }
 html.compass-ui :is(.workspace-content, .main-content, .admin-content) table:not([class*="calendar"]):not([class*="cal-"]) td {
@@ -227,8 +227,6 @@ html.compass-ui .hf-score .hf-overall > :last-child { margin-bottom: auto; }
 html.compass-ui .hf-score .hf-overall { align-items: center; text-align: center; }
 html.compass-ui .hf-score .hf-overall > h3 { align-self: stretch; text-align: left; }
 
-/* Moderator dashboard: chart cards keep their own height (an empty workload chart no longer stretches). */
-html.compass-ui .mo-report-charts .analytics-chart-grid { align-items: start; }
 
 /* ---------- Zoom and narrow screens (QA Nov 24: no sideways scrolling at 125% zoom or on phones) ---------- */
 html.compass-ui :is(.workspace-content, .main-content, .admin-content) input[type="date"] { max-width: 100%; min-width: 0; box-sizing: border-box; }

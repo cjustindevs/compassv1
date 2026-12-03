@@ -1,0 +1,50 @@
+/* Performance Analytics: the same pattern in every section (indicators first, then their charts). */
+.pa-page { --pa-line: var(--admin-border, #e1e8e4); --pa-card: var(--admin-card, #fff); --pa-ink: var(--admin-text, var(--compass-text, #163b2d)); --pa-muted: var(--admin-muted, var(--compass-muted, #5b6b62)); color: var(--pa-ink); min-width: 0; }
+.pa-page [hidden] { display: none !important; }
+.pa-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 16px; border: 1px solid var(--pa-line); border-radius: 16px; background: var(--pa-card); }
+.pa-filters label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; }
+.pa-filters :is(select, input) { box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--pa-line); border-radius: 10px; background: var(--pa-card); color: inherit; font: inherit; font-size: 14px; font-weight: 400; }
+.pa-filter-buttons { display: flex; gap: 8px; }
+.pa-notice { display: flex; gap: 10px; align-items: center; margin: 14px 0 0; padding: 12px 16px; border-radius: 12px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a5f; font-size: 14px; }
+.pa-notice .compass-icon { flex: none; }
+.pa-notice a { color: inherit; font-weight: 600; text-decoration: underline; }
+.pa-jump { display: flex; gap: 4px 18px; flex-wrap: wrap; margin: 18px 0 0; font-size: 14px; }
+.pa-jump a { padding: 6px 0; color: #087341; font-weight: 600; text-decoration: none; }
+.pa-jump a:hover { text-decoration: underline; }
+.pa-section { margin-top: 32px; scroll-margin-top: 16px; min-width: 0; }
+.pa-section > header { margin-bottom: 14px; }
+.pa-section > header :is(h2, p) { margin: 0; }
+.pa-section > header p { margin-top: 4px; font-size: 14px; color: var(--pa-muted); }
+.pa-tiles { display: flex; flex-wrap: wrap; gap: 1px; margin: 0 0 16px; overflow: hidden; border: 1px solid var(--pa-line); border-radius: 16px; background: var(--pa-line); }
+.pa-tile { display: flex; flex: 1 1 230px; flex-direction: column; box-sizing: border-box; justify-content: space-between; gap: 8px; min-width: 0; padding: 16px; background: var(--pa-card); }
+.pa-tile dt { font-size: 13px; font-weight: 500; color: var(--pa-muted); }
+.pa-tile dd { margin: 0; }
+.pa-tile strong { display: block; font-size: 24px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-delta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 12px; color: var(--pa-muted); }
+.pa-page .analytics-chart-grid, .pa-overview { gap: 16px; }
+.pa-overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.pa-changes { padding: 20px; border: 1px solid var(--pa-line); border-radius: 16px; background: var(--pa-card); }
+.pa-changes h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.pa-changes p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: var(--pa-muted); }
+.pa-changes ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.pa-change { display: grid; gap: 2px; padding: 12px 0; border-top: 1px solid var(--pa-line); font-size: 14px; }
+.pa-change span { font-size: 13px; color: var(--pa-muted); }
+.pa-change--up strong { color: #087341; }
+.pa-change--down strong { color: #b42318; }
+.pa-table { overflow-x: auto; border: 1px solid var(--pa-line); border-radius: 16px; background: var(--pa-card); }
+.pa-table table { width: 100%; min-width: 860px; border-collapse: collapse; font-size: 13px; text-align: left; }
+.pa-table :is(th, td) { padding: 12px 14px; border-bottom: 1px solid var(--pa-line); vertical-align: top; }
+.pa-table tbody tr:last-child > * { border-bottom: 0; }
+.pa-table td:nth-child(n+3) { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pa-policy { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--pa-muted); }
+[data-admin-theme="dark"] .pa-page { --compass-text: var(--pa-ink); --cs-ink: var(--pa-ink); --cs-text: var(--pa-ink); --cs-head-bg: rgba(255, 255, 255, .05); --cs-head-text: var(--pa-muted); }
+[data-admin-theme="dark"] .pa-notice { background: rgba(57, 135, 229, .14); border-color: rgba(57, 135, 229, .4); color: #cfe2fb; }
+[data-admin-theme="dark"] .pa-jump a, [data-admin-theme="dark"] .pa-change--up strong { color: #7fd6a4; }
+[data-admin-theme="dark"] .pa-change--down strong { color: #f3a587; }
+@media (max-width: 1100px) { .pa-overview { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 540px) { .pa-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pa-filter-buttons { grid-column: 1 / -1; } .pa-tile { flex-basis: 140px; padding: 14px; } .pa-tile strong { font-size: 20px; } }
+@media (max-width: 640px) {
+  html:not(.compass-ui-admin) .pa-table { overflow: visible; border: 0; background: none; }
+  .pa-table table.compass-stack-table td:nth-child(2) { grid-column: 1 / -1; }
+}
+@media print { .pa-filters, .pa-jump { display: none; } .pa-section { break-inside: avoid; } }

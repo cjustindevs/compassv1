@@ -55,6 +55,9 @@
         </a>
 
         <div class="nav-section">Records</div>
+        <a href="{{ route('performance.analytics') }}" class="nav-item {{ request()->routeIs('performance.analytics') ? 'active' : '' }}" title="Performance Analytics">
+            <x-ui-icon name="chart-line"  /><span class="nav-text">Performance Analytics</span>
+        </a>
         <a href="{{ route('adviser.reports') }}" class="nav-item {{ request()->routeIs('adviser.reports*') ? 'active' : '' }}" title="Reports">
             <x-ui-icon name="bar-chart"  /><span class="nav-text">Reports</span>
         </a>

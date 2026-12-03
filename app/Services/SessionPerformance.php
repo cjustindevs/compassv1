@@ -22,10 +22,12 @@ class SessionPerformance
         $rows = $rows->reject(fn ($s) => $s->is_test_record || $s->duplicate_of_id)->unique('id')->values();
         $rows->loadMissing(['queue', 'helper', 'referrals', 'report']);
         $inPeriod = fn ($at) => $at && $at->gte($period->start) && $at->lt($period->end) && $at->lte(now());
-        $messages = Message::whereIn('session_id', $rows->pluck('id'))->whereNotNull('sender_id')
+        // Response times only use sessions that started in the period, so only their messages and calls are read.
+        $startedIds = $rows->filter(fn ($s) => $inPeriod($s->start_time))->pluck('id');
+        $messages = Message::whereIn('session_id', $startedIds)->whereNotNull('sender_id')
             ->whereNotNull('sent_datetime')->where('sent_datetime', '<=', now())->whereNull('audio_url')
             ->whereRaw("TRIM(message_text) <> ''")->select(['session_id', 'sender_id', 'sent_datetime'])->orderBy('sent_datetime')->get()->groupBy('session_id');
-        $calls = \App\Models\VoiceCall::whereIn('session_id', $rows->pluck('id'))->whereNotNull('connected_at')
+        $calls = \App\Models\VoiceCall::whereIn('session_id', $startedIds)->whereNotNull('connected_at')
             ->where('connected_at', '<=', now())->orderBy('connected_at')->get()->groupBy('session_id');
         $wait = $response = $duration = [];
         foreach ($rows as $row) {
@@ -97,20 +99,27 @@ class SessionPerformance
      */
     public function attendedHours(Collection $helperIds, AnalyticsPeriod $period): float
     {
+        return round($this->attendedHoursByHelper($helperIds, $period)->sum(), 2);
+    }
+
+    /** Attended duty hours per Helper id; Helpers without attended hours are left out. */
+    public function attendedHoursByHelper(Collection $helperIds, AnalyticsPeriod $period): Collection
+    {
+        $hours = collect();
         if ($helperIds->isEmpty()) {
-            return 0.0;
+            return $hours;
         }
         $end = $period->end->min(\Carbon\CarbonImmutable::now('UTC'));
-        $hours = 0;
         $shifts = HelperSchedule::whereIn('helper_id', $helperIds)->where('is_active', true)
             ->whereDate('date', '>=', $period->start->timezone('Asia/Manila')->toDateString())
             ->whereDate('date', '<', $period->end->timezone('Asia/Manila')->toDateString())->get()->groupBy('helper_id');
+        $allLogs = \App\Models\HelperAvailabilityLog::whereIn('helper_id', $shifts->keys())->where('changed_at', '<', $end)
+            ->orderBy('changed_at')->orderBy('id')->get()->groupBy('helper_id');
         foreach ($shifts as $helperId => $helperShifts) {
             // Available intervals: from each switch to "available" until the next change.
-            $logs = \App\Models\HelperAvailabilityLog::where('helper_id', $helperId)->where('changed_at', '<', $end)->orderBy('changed_at')->orderBy('id')->get();
             $intervals = [];
             $openedAt = null;
-            foreach ($logs as $log) {
+            foreach ($allLogs[$helperId] ?? [] as $log) {
                 if ($log->new_status === 'available' && ! $openedAt) {
                     $openedAt = Carbon::parse($log->changed_at);
                 } elseif ($log->new_status !== 'available' && $openedAt) {
@@ -121,33 +130,50 @@ class SessionPerformance
             if ($openedAt) {
                 $intervals[] = [$openedAt, Carbon::instance($end)];
             }
+            $total = 0;
             foreach ($helperShifts as $shift) {
-                $a = Carbon::parse($shift->date->toDateString().' '.($shift->shift_start ?? HelperSchedule::OPERATING_START), 'Asia/Manila')->utc()->max($period->start);
-                $b = Carbon::parse($shift->date->toDateString().' '.($shift->shift_end ?? HelperSchedule::OPERATING_END), 'Asia/Manila')->utc()->min($end);
+                [$a, $b] = $this->shiftBounds($shift, $period->start, $end);
                 foreach ($intervals as [$from, $to]) {
                     $start = $from->copy()->max($a);
                     $stop = $to->copy()->min($b);
                     if ($stop->gt($start)) {
-                        $hours += $start->diffInSeconds($stop) / 3600;
+                        $total += $start->diffInSeconds($stop) / 3600;
                     }
                 }
             }
+            if ($total > 0) {
+                $hours[$helperId] = $total;
+            }
         }
 
-        return round($hours, 2);
+        return $hours;
     }
 
     public function scheduledHours(Collection $helperIds, AnalyticsPeriod $period): float
     {
-        $hours = 0;
-        foreach (HelperSchedule::whereIn('helper_id', $helperIds)->where('is_active', true)
+        return round($this->scheduledHoursByHelper($helperIds, $period)->sum(), 2);
+    }
+
+    /** Scheduled duty hours per Helper id. */
+    public function scheduledHoursByHelper(Collection $helperIds, AnalyticsPeriod $period): Collection
+    {
+        return HelperSchedule::whereIn('helper_id', $helperIds)->where('is_active', true)
             ->whereDate('date', '>=', $period->start->timezone('Asia/Manila')->toDateString())
-            ->whereDate('date', '<', $period->end->timezone('Asia/Manila')->toDateString())->get() as $shift) {
-            $a = Carbon::parse($shift->date->toDateString().' '.($shift->shift_start ?? HelperSchedule::OPERATING_START), 'Asia/Manila')->utc()->max($period->start);
-            $b = Carbon::parse($shift->date->toDateString().' '.($shift->shift_end ?? HelperSchedule::OPERATING_END), 'Asia/Manila')->utc()->min($period->end);
-            if ($b->gt($a)) $hours += $a->diffInSeconds($b) / 3600;
-        }
-        return round($hours, 2);
+            ->whereDate('date', '<', $period->end->timezone('Asia/Manila')->toDateString())->get()
+            ->groupBy('helper_id')->map(fn ($shifts) => $shifts->sum(function ($shift) use ($period) {
+                [$a, $b] = $this->shiftBounds($shift, $period->start, $period->end);
+
+                return $b->gt($a) ? $a->diffInSeconds($b) / 3600 : 0;
+            }));
+    }
+
+    /** A shift's start and end, cut to the given limits. */
+    private function shiftBounds(HelperSchedule $shift, \DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        return [
+            Carbon::parse($shift->date->toDateString().' '.($shift->shift_start ?? HelperSchedule::OPERATING_START), 'Asia/Manila')->utc()->max($from),
+            Carbon::parse($shift->date->toDateString().' '.($shift->shift_end ?? HelperSchedule::OPERATING_END), 'Asia/Manila')->utc()->min($to),
+        ];
     }
 
     public function operations(AnalyticsPeriod $period, ?Builder $query = null): array
@@ -176,7 +202,11 @@ class SessionPerformance
         if ($value === null) return '—';
         if ($unit === ' min') {
             $seconds = max(0, (int) round($value * 60));
-            return $seconds < 60 ? $seconds.'s' : intdiv($seconds, 60).'m '.($seconds % 60).'s';
+            return match (true) {
+                $seconds < 60 => $seconds.'s',
+                $seconds < 3600 => intdiv($seconds, 60).'m '.($seconds % 60).'s',
+                default => intdiv($seconds, 3600).'h '.intdiv($seconds % 3600, 60).'m',
+            };
         }
         return self::display($value, $unit);
     }

@@ -46,6 +46,9 @@
         </a>
 
         <div class="nav-section">Records</div>
+        <a href="{{ route('performance.analytics') }}" class="nav-item {{ request()->routeIs('performance.analytics') ? 'active' : '' }}" title="Performance Analytics">
+            <x-ui-icon name="chart-line"  /><span class="nav-text">Performance Analytics</span>
+        </a>
         <a href="{{ route('moderator.reports') }}" class="nav-item {{ request()->routeIs('moderator.reports*') ? 'active' : '' }}" title="Reports">
             <x-ui-icon name="file-text"  /><span class="nav-text">Reports</span>
         </a>

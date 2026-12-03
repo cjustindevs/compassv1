@@ -819,6 +819,7 @@ Route::get('/emergency-notice', [EmergencyNoticeController::class, 'next'])->mid
 Route::post('/emergency-notice/dismiss', [EmergencyNoticeController::class, 'dismiss'])->middleware('auth')->name('emergency-notice.dismiss');
 
 Route::get('/notification-archive', [NotificationArchiveController::class, 'index'])->middleware('auth')->name('notifications.archive');
+Route::get('/performance-analytics', \App\Http\Controllers\PerformanceAnalyticsController::class)->middleware(['auth', 'role:adviser,moderator,admin'])->name('performance.analytics');
 Route::middleware(['auth','role:moderator,adviser'])->group(function () {
     Route::get('/queue-performance', [\App\Http\Controllers\QueuePerformanceController::class, 'index'])->name('queue.performance');
     Route::get('/queue-performance/export', [\App\Http\Controllers\QueuePerformanceController::class, 'export'])->name('queue.performance.export');

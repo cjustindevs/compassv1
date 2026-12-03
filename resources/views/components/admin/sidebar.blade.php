@@ -26,7 +26,8 @@
             ['key' => 'audit-logs', 'label' => 'Audit Logs', 'icon' => 'file-text', 'href' => route('admin.audit-logs')],
             ['key' => 'backup-restore', 'label' => 'Backup & Restore', 'icon' => 'backup', 'href' => route('admin.backup-restore')],
             ['key' => 'system-health', 'label' => 'System Health', 'icon' => 'activity', 'href' => route('admin.system-health')],
-            ['key' => 'reports', 'label' => 'Reports', 'icon' => 'chart-line', 'href' => route('admin.reports')],
+            ['key' => 'performance-analytics', 'label' => 'Performance Analytics', 'icon' => 'chart-line', 'href' => route('performance.analytics')],
+            ['key' => 'reports', 'label' => 'Reports', 'icon' => 'clipboard', 'href' => route('admin.reports')],
         ],
         'Account' => [
             ['key' => 'notifications', 'label' => 'Notifications', 'icon' => 'bell', 'href' => route('notifications')],
