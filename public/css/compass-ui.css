@@ -100,6 +100,8 @@
 .compass-ui:not(.compass-ui-admin) .main-content { margin-left: var(--sidebar-w, 264px); background-color: var(--compass-background); }
 .compass-ui:not(.compass-ui-admin) .sidebar.collapsed ~ .main-content { margin-left: var(--sidebar-w-collapsed, 76px); }
 @media (min-width: 769px) {
+    /* Settings, Notifications, Self-Help and Profile place the sidebar after the content, where ~ cannot reach. */
+    .compass-ui:not(.compass-ui-admin) body:has(> .sidebar.collapsed) .main-content { margin-left: var(--sidebar-w-collapsed, 76px); }
     .compass-ui.sidebar-collapsed-preload:not(.compass-ui-admin) .main-content { margin-left: var(--sidebar-w-collapsed, 76px); }
 }
 .compass-ui:not(.compass-ui-admin) .main-content:not(:has(> main)) { padding-inline: 32px; }
