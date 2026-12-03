@@ -32,6 +32,7 @@ class AboutPdafTest extends TestCase
             ->assertSee('now managed by the DWCC Psychology Society')
             ->assertSee('href="https://www.facebook.com/project.dialafriend"', false)
             ->assertSee('href="https://www.tiktok.com/@proj.dialafriend"', false)
+            ->assertSee('href="https://www.instagram.com/project.dialafriend"', false)
             ->assertSee('href="mailto:qa.projectdialafriend@gmail.com"', false)
             ->assertSee('rel="noopener noreferrer"', false);
     }

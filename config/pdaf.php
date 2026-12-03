@@ -22,6 +22,7 @@ return [
     'links' => [
         ['name' => 'Facebook', 'handle' => 'project.dialafriend', 'url' => 'https://www.facebook.com/project.dialafriend', 'icon' => 'facebook', 'tone' => 'blue', 'external' => true],
         ['name' => 'TikTok', 'handle' => '@proj.dialafriend', 'url' => 'https://www.tiktok.com/@proj.dialafriend', 'icon' => 'tiktok', 'tone' => 'purple', 'external' => true],
+        ['name' => 'Instagram', 'handle' => '@project.dialafriend', 'url' => 'https://www.instagram.com/project.dialafriend', 'icon' => 'instagram', 'tone' => 'purple', 'external' => true],
         ['name' => 'Email', 'handle' => 'qa.projectdialafriend@gmail.com', 'url' => 'mailto:qa.projectdialafriend@gmail.com', 'icon' => 'mail', 'tone' => 'teal', 'external' => false],
     ],
 

@@ -53,7 +53,7 @@
     .pdaf-contact a:focus-visible { outline: 2px solid #087341; outline-offset: 2px; }
     .pdaf-chip { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #fff; }
     .pdaf-chip svg { width: 18px; height: 18px; }
-    .pdaf-chip--facebook { background: #1877F2; } .pdaf-chip--tiktok { background: #111827; } .pdaf-chip--mail { background: #087341; }
+    .pdaf-chip--facebook { background: #1877F2; } .pdaf-chip--tiktok { background: #111827; } .pdaf-chip--instagram { background: #C13584; } .pdaf-chip--mail { background: #087341; }
     .pdaf-contact strong { display: block; font-size: 14px; font-weight: 600; }
     .pdaf-contact small { display: block; font-size: 12px; color: #6b7280; overflow-wrap: anywhere; }
     .pdaf-contact .pdaf-go { width: 16px; height: 16px; color: #9ca3af; }
