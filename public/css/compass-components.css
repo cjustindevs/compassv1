@@ -375,3 +375,17 @@ html.compass-ui .co-overview .co-kpi > strong, html.compass-ui .analytics-measur
 /* "Needs your attention" uses the same three columns as the number cards below it on desktop, so a
    single card no longer stretches across the whole row (phone rules above stay as they are). */
 @media (min-width: 769px) { .ui-attention-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Top-right notification bell: a slim bar at the top of the main content, bell on the right. */
+.ui-bellbar { display: flex; justify-content: flex-end; margin: -6px 0 6px; min-height: 0; }
+.ui-bellbar[hidden] { display: none; }
+.ui-bell { position: relative; display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid #e2e8e4; background: #fff; color: #374151; text-decoration: none; flex: none; }
+.ui-bell:hover { border-color: #087341; color: #087341; }
+.ui-bell:focus-visible { outline: 2px solid #087341; outline-offset: 2px; }
+.ui-bell .compass-icon { width: 20px; height: 20px; transform-origin: 50% 12%; }
+.ui-bell.has-unread { color: #087341; }
+.ui-bell-count { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #c62828; color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; box-shadow: 0 0 0 2px #fff; font-variant-numeric: tabular-nums; }
+.ui-bell-count[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) { .ui-bell.has-unread .compass-icon { animation: ui-bell-nudge 1.2s ease-in-out 1; } }
+@keyframes ui-bell-nudge { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } }
+html.dark .ui-bell, [data-admin-theme="dark"] .ui-bell { background: transparent; border-color: rgba(255,255,255,.18); color: #e7efe9; }

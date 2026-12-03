@@ -31,6 +31,17 @@
         <script src="{{ asset('js/notification-presentation.js') }}?v={{ filemtime(public_path('js/notification-presentation.js')) }}" defer></script>
         <script src="{{ asset('js/important-notice.js') }}?v={{ filemtime(public_path('js/important-notice.js')) }}" defer></script>
         <script src="{{ asset('js/live-notifications.js') }}?v={{ filemtime(public_path('js/live-notifications.js')) }}" defer></script>
+        {{-- Top-right notification bell (Admin pages render it in their header). --}}
+        @php
+            $bellRole = auth()->user()->role;
+            $bellMeta = [
+                'url' => match ($bellRole) { 'helper' => route('helper.notifications'), 'adviser' => route('adviser.notifications'), 'moderator' => route('moderator.notifications'), default => route('notifications') },
+                'countUrl' => route('notifications.unread-count'),
+                'count' => \App\Models\Notification::where('user_account_id', auth()->id())->unread()->count(),
+            ];
+        @endphp
+        <meta name="compass-bell" content="{{ json_encode($bellMeta) }}">
+        <script src="{{ asset('js/notification-bell.js') }}?v={{ filemtime(public_path('js/notification-bell.js')) }}" defer></script>
         @endunless
     @endauth
 @endonce
