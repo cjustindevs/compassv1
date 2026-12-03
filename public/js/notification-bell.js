@@ -67,6 +67,6 @@
     window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(placeBar, 150); });
     setInterval(refresh, 45000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-    window.addEventListener('compass:notifications-changed', refresh);
+    window.addEventListener('compass:notifications-changed', (event) => render(Number(event.detail?.count) || 0));
     window.addEventListener('focus', refresh);
 })();

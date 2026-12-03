@@ -16,9 +16,9 @@
     const inbox=el('section');inbox.id='compass-notice-inbox';inbox.className='compass-notice-dropdown';inbox.hidden=true;inbox.setAttribute('aria-label','Recent notifications');
     const workLink=el('a');workLink.className='compass-notice-pending';workLink.href=config.center;workLink.hidden=true;
     root.append(bell,inbox);
-    // The header bell was removed (Nov 2026): every role reaches notifications from the sidebar tab, whose
-    // unread badge this script keeps current. The bell and its dropdown are built but never placed on the page;
-    // toasts, important notices and emergency pop-ups below work exactly as before.
+    // This dropdown bell is built but never placed on the page. The visible top-right bell is
+    // notification-bell.js; this script keeps its count and the sidebar badge current, and shows
+    // toasts, important notices and emergency pop-ups.
     const toasts=el('div');toasts.className='compass-notice-toasts';toasts.setAttribute('aria-live','polite');document.body.append(toasts);
     const close=()=>{inbox.hidden=true;bell.setAttribute('aria-expanded','false');};
     bell.addEventListener('click',()=>{inbox.hidden=!inbox.hidden;bell.setAttribute('aria-expanded',String(!inbox.hidden));if(!inbox.hidden)refresh();});
@@ -56,6 +56,8 @@
             if(emergencyBadge&&data.workflow?.emergency_count!==undefined){emergencyBadge.textContent=data.workflow.emergency_count;emergencyBadge.hidden=!data.workflow.emergency_count;emergencyBadge.style.display=data.workflow.emergency_count?'inline-flex':'none';}
             document.querySelectorAll('#emergencyCount,#statEmergency,[data-active-emergency-count]').forEach(node=>{if(data.workflow?.emergency_count!==undefined)node.textContent=data.workflow.emergency_count;});
             document.querySelectorAll('#notifBadge,#notificationBadge').forEach(badge=>{badge.textContent=data.count;badge.style.display=data.count?'inline-flex':'none';});
+            // The top-right bell (notification-bell.js) shows the same count.
+            if(typeof CustomEvent==='function')window.dispatchEvent?.(new CustomEvent('compass:notifications-changed',{detail:{count:data.count}}));
             inbox.replaceChildren(el('h2','Notifications'));
             if(pendingCount)inbox.append(workLink);
             for(const notice of data.recent){const link=el('a');link.className='compass-notice-item'+(!notice.read?' is-unread':'');link.href=safe(notice.link);link.append(el('strong',notice.title),el('small',notice.message));inbox.append(link);}
