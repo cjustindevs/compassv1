@@ -67,6 +67,17 @@ class SeekerExperienceTest extends TestCase
         $this->assertStringContainsString('<span class="nav-text">Settings</span>', $html);
     }
 
+    public function test_seeker_menu_names_home_and_my_progress_and_home_tiles_look_like_links(): void
+    {
+        $html = $this->actingAs($this->seeker())->get(route('seeker.dashboard'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span class="nav-text">Home</span>', $html);
+        $this->assertStringContainsString('<span class="nav-text">My progress</span>', $html);
+        $this->assertStringNotContainsString('<span class="nav-text">Dashboard</span>', $html, 'Two menu items must not both mean "start page".');
+        $this->assertSame(3, substr_count($html, 'class="seeker-quick-icon"'));
+        $this->assertSame(3, substr_count($html, 'class="compass-icon seeker-quick-arrow"'));
+    }
+
     private function seeker(bool $consent = true): User
     {
         $user = User::factory()->create(['role' => 'seeker', 'is_active' => true]);

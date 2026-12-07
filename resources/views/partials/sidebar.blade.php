@@ -54,7 +54,7 @@
         <a href="{{ route('seeker.dashboard') }}#dashboard"
            class="nav-item nav-item-dashboard {{ $isActive('seeker.dashboard') ? 'active' : '' }}"
            @if($dashboardTabs) data-tab="dashboard" @endif>
-            <x-ui-icon name="pie-chart"  /><span class="nav-text">Dashboard</span>
+            <x-ui-icon name="pie-chart"  /><span class="nav-text">My progress</span>
         </a>
 
         <div class="nav-section">Support</div>
@@ -198,7 +198,7 @@
                 item.classList.toggle('active', item.dataset.tab === tabId);
             });
             const titleEl = document.getElementById('pageTitle');
-            if (titleEl) titleEl.textContent = tabId === 'dashboard' ? 'Dashboard' : 'Home';
+            if (titleEl) titleEl.textContent = tabId === 'dashboard' ? 'My progress' : 'Home';
         }
 
         function applyHash() {

@@ -473,6 +473,17 @@
             transform: translateY(-3px);
             box-shadow: 0 8px 40px rgba(0, 0, 0, 0.04);
         }
+        /* Home shortcut tiles: an icon and an arrow so they read as links, not static text. */
+        .seeker-quick-link { border-color: #d1fae5; }
+        .seeker-quick-icon { display: grid; place-items: center; flex: 0 0 40px; width: 40px; height: 40px; border-radius: 12px; background: #ecfdf5; color: #087341; }
+        .seeker-quick-link--crisis .seeker-quick-icon { background: #fef2f2; color: #b91c1c; }
+        .seeker-quick-arrow { flex: 0 0 auto; color: #087341; transition: transform .15s ease; }
+        .seeker-quick-link:hover .seeker-quick-arrow, .seeker-quick-link:focus-visible .seeker-quick-arrow { transform: translateX(3px); }
+        html.dark .seeker-quick-link { border-color: #1f3b2f; }
+        html.dark .seeker-quick-icon { background: #12302a; color: #6ee7b7; }
+        html.dark .seeker-quick-link--crisis .seeker-quick-icon { background: #3b1414; color: #fca5a5; }
+        html.dark .seeker-quick-arrow { color: #6ee7b7; }
+        @media (prefers-reduced-motion: reduce) { .seeker-quick-arrow { transition: none; } }
 
         /* ─── Stats Cards ─── */
         .stat-card {
@@ -844,23 +855,29 @@
 
             <!-- ═══════ QUICK LINKS ═══════ -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <a href="{{ route('selfhelp') }}" class="glass-card p-5 flex items-center gap-4 cursor-pointer hover:border-[#04A052] transition-all" style="text-decoration: none;">
-                    <div>
+                <a href="{{ route('selfhelp') }}" class="glass-card seeker-quick-link p-5 flex items-center gap-4 cursor-pointer hover:border-[#04A052] transition-all" style="text-decoration: none;">
+                    <span class="seeker-quick-icon"><x-ui-icon name="book-open" :size="20" /></span>
+                    <div class="flex-1 min-w-0">
                         <h4 class="font-semibold text-gray-800">Resources</h4>
                         <p class="text-xs text-gray-500">Articles &amp; guides</p>
                     </div>
+                    <x-ui-icon name="arrow-right" :size="18" class="seeker-quick-arrow" />
                 </a>
-                <a href="{{ route('selfhelp') }}" class="glass-card p-5 flex items-center gap-4 cursor-pointer hover:border-[#04A052] transition-all" style="text-decoration: none;">
-                    <div>
+                <a href="{{ route('selfhelp') }}" class="glass-card seeker-quick-link p-5 flex items-center gap-4 cursor-pointer hover:border-[#04A052] transition-all" style="text-decoration: none;">
+                    <span class="seeker-quick-icon"><x-ui-icon name="spa" :size="20" /></span>
+                    <div class="flex-1 min-w-0">
                         <h4 class="font-semibold text-gray-800">Meditation</h4>
                         <p class="text-xs text-gray-500">Guided sessions</p>
                     </div>
+                    <x-ui-icon name="arrow-right" :size="18" class="seeker-quick-arrow" />
                 </a>
-                <a href="{{ route('emergency') }}" class="glass-card p-5 flex items-center gap-4 cursor-pointer hover:border-[#04A052] transition-all" style="text-decoration: none;">
-                    <div>
+                <a href="{{ route('emergency') }}" class="glass-card seeker-quick-link seeker-quick-link--crisis p-5 flex items-center gap-4 cursor-pointer hover:border-[#04A052] transition-all" style="text-decoration: none;">
+                    <span class="seeker-quick-icon"><x-ui-icon name="life-ring" :size="20" /></span>
+                    <div class="flex-1 min-w-0">
                         <h4 class="font-semibold text-gray-800">Crisis Support</h4>
                         <p class="text-xs text-gray-500">Immediate help</p>
                     </div>
+                    <x-ui-icon name="arrow-right" :size="18" class="seeker-quick-arrow" />
                 </a>
             </div>
 
