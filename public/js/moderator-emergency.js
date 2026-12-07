@@ -20,7 +20,7 @@
                     const node = document.getElementById(id);
                     if (node && value !== undefined) {
                         node.textContent = value;
-                        node.closest('[data-attention]')?.classList.toggle('is-attention', Number(value) > 0);
+                        node.closest?.('[data-attention]')?.classList.toggle('is-attention', Number(value) > 0);
                     }
                 }
                 for (const [id, value] of Object.entries({queueBadge: data.queue_waiting, sessionBadge: data.active_sessions, emergencyBadge: data.emergency_open})) {

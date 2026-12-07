@@ -6,7 +6,8 @@ const vm = require('node:vm');
 function page(kind = null) {
     const requests = [], intervals = [], handlers = {}, content = {outerHTML: 'initial'}, document = {hidden: false, activeElement: null};
     let signature = 'one', html = '<section>updated</section>', fail = false, dialog = null;
-    const nodes = {statEmergency: {textContent: '1'}, emergencyBadge: {style: {}}, 'dashboard-analytics': {innerHTML: 'initial'}};
+    const queueCard = {tinted: true, classList: {toggle: (name, on) => { if (name === 'is-attention') queueCard.tinted = on; }}};
+    const nodes = {statEmergency: {textContent: '1'}, statQueue: {textContent: '3', closest: selector => selector === '[data-attention]' ? queueCard : null}, emergencyBadge: {style: {}}, 'dashboard-analytics': {innerHTML: 'initial'}};
     document.getElementById = id => id === 'moderatorEmergencyConfig' ? {content: JSON.stringify({kind, signature: 'one', stats: '/moderator/emergency/stats'})} : kind === 'dashboard' ? nodes[id] : content;
     document.querySelectorAll = selector => selector === 'dialog[open]' && dialog ? [dialog] : [];
     document.addEventListener = (name, fn) => { handlers[name] = fn; };
@@ -14,9 +15,9 @@ function page(kind = null) {
     vm.runInNewContext(fs.readFileSync('public/js/moderator-emergency.js', 'utf8'), {
         document, navigator, location: {href: '/moderator/emergency?page=2'}, window: {addEventListener: (name, fn) => { handlers[name] = fn; }},
         setInterval: (fn, ms) => intervals.push({fn, ms}),
-        fetch: async (url, options) => { requests.push({url, options}); return {ok: !fail, json: async () => ({signature, html, overview_signature: signature, overview_html: html, emergency_open: signature === 'one' ? 1 : 0})}; },
+        fetch: async (url, options) => { requests.push({url, options}); return {ok: !fail, json: async () => ({signature, html, overview_signature: signature, overview_html: html, emergency_open: signature === 'one' ? 1 : 0, queue_waiting: signature === 'one' ? 3 : 0})}; },
     });
-    return {requests, intervals, document, navigator, content, nodes, handlers, state: (next, body) => { signature = next; if (body) html = body; },
+    return {requests, intervals, document, navigator, content, nodes, handlers, queueCard, state: (next, body) => { signature = next; if (body) html = body; },
         fail: value => { fail = value; }, dialog: value => { dialog = value; }, poll: () => intervals[0].fn(), flush: () => new Promise(resolve => setImmediate(resolve))};
 }
 
@@ -49,4 +50,12 @@ test('dashboard emergency counts and charts update together without a page reloa
     assert.equal(r.nodes.emergencyBadge.hidden, true);
     assert.equal(r.nodes['dashboard-analytics'].innerHTML, '<section>Resolved emergency summary</section>');
     assert.equal(r.requests.at(-1).url, '/moderator/emergency/stats');
+});
+
+test('a live count dropping to zero removes the Needs action tint from its card', async () => {
+    const r = page('dashboard'); await r.flush();
+    assert.equal(r.queueCard.tinted, true);
+    r.state('two'); await r.poll();
+    assert.equal(r.nodes.statQueue.textContent, 0);
+    assert.equal(r.queueCard.tinted, false);
 });

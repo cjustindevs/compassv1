@@ -213,7 +213,7 @@ class UiComponentsTest extends TestCase
         $css = file_get_contents(public_path('css/interface-refinement.css'));
         $this->assertStringContainsString('.co-kpis .co-kpi,.performance-kpi{border-top:1px solid #dce6df!important', $css, 'No green top line on every card.');
         $this->assertStringContainsString('.kpi-attention-tag{display:none}', $css);
-        $this->assertStringContainsString("closest('[data-attention]')", file_get_contents(public_path('js/moderator-emergency.js')));
+        $this->assertStringContainsString("closest?.('[data-attention]')", file_get_contents(public_path('js/moderator-emergency.js')));
     }
 
     public function test_case_categories_chart_is_all_green_and_kpi_numbers_are_green(): void
