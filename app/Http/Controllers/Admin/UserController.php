@@ -317,7 +317,15 @@ class UserController extends Controller
         } else {
             $rules += ['first_name' => 'required|string|max:100', 'last_name' => 'required|string|max:100', 'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)]];
         }
-        $data = $request->validate($rules);
+        $helper = $user->role === 'helper' ? Helper::where('user_account_id', $user->id)->first() : null;
+        if ($helper) {
+            // Helpers made before Student IDs were required may still have none.
+            $rules['student_id'] = [$helper->student_id ? 'required' : 'nullable', 'string', 'max:40', 'regex:/^[A-Za-z0-9][A-Za-z0-9 \-\/]*$/'];
+        }
+        $data = $request->validate($rules, ['student_id.required' => "Enter the Helper's Student ID."]);
+        if ($helper && filled($data['student_id'] ?? null) && Helper::studentIdTaken((string) $data['student_id'], $helper->id)) {
+            throw ValidationException::withMessages(['student_id' => 'This Student ID already has a Helper account.']);
+        }
         DB::transaction(function () use ($user, $data, $request, $auditLogger) {
             $user = User::lockForUpdate()->findOrFail($user->id);
             if ($user->role === 'seeker') {
@@ -326,7 +334,8 @@ class UserController extends Controller
                 $email = mb_strtolower(trim($data['email']));
                 $user->update(['name' => trim($data['first_name']).' '.trim($data['last_name']), 'email' => $email,
                     'email_verified_at' => $email === $user->email ? $user->email_verified_at : null]);
-                DB::table($this->profileTable($user))->where('user_account_id', $user->id)->update(['first_name' => trim($data['first_name']), 'last_name' => trim($data['last_name']), 'email' => $email]);
+                DB::table($this->profileTable($user))->where('user_account_id', $user->id)->update(['first_name' => trim($data['first_name']), 'last_name' => trim($data['last_name']), 'email' => $email]
+                    + (array_key_exists('student_id', $data) ? ['student_id' => filled($data['student_id']) ? Helper::normalizeStudentId((string) $data['student_id']) : null] : []));
             }
             $auditLogger->record($request->user(), 'account_profile_updated', 'users', 'Profile updated; role and account status unchanged.', $request, $user);
         });

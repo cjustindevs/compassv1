@@ -42,12 +42,23 @@ class StoreUserRequest extends FormRequest
         ];
     }
 
+    public function messages(): array
+    {
+        return [
+            'role.required' => 'Choose a role for this account.',
+            'student_id.required_if' => "Enter the Helper's Student ID.",
+            'student_id.regex' => 'Use letters, numbers, spaces, dashes or slashes for the Student ID.',
+        ];
+    }
+
     protected function prepareForValidation(): void
     {
         $this->merge([
             'first_name' => trim((string) $this->input('first_name')),
             'last_name' => trim((string) $this->input('last_name')),
             'email' => mb_strtolower(trim((string) $this->input('email'))),
+            // Only Helpers have a Student ID; a value left in the hidden field for other roles is dropped.
+            'student_id' => $this->input('role') === 'helper' ? $this->input('student_id') : null,
         ]);
     }
 }

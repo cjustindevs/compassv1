@@ -1383,3 +1383,25 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .settings-number:focus-visible { outline: 2px solid #087341; outline-offset: 2px; }
 .settings-unit { font-size: 13px; color: var(--admin-muted); }
 .settings-field-error { display: block; margin-top: 4px; font-size: 13px; color: #b91c1c; }
+
+/* Users > Edit profile: same fields as Create user, password reset in its own card. */
+.admin-app .profile-edit-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+.admin-app .profile-edit-card { padding: 0; overflow: hidden; }
+.admin-app .profile-edit-card > .directory-header { margin: 0; padding: 20px 22px 0; }
+.admin-app .profile-edit-card > .directory-header h2 { font-size: 18px; }
+.admin-app .profile-edit-card .selection-summary { margin: 4px 0 0; font-size: 13px; line-height: 1.5; }
+.admin-app .profile-edit-body { display: grid; gap: 20px; padding: 20px 22px 22px; }
+.admin-app .profile-edit-card .admin-dialog-footer { position: static; border-radius: 0; }
+.admin-app .profile-reset-form { display: grid; gap: 14px; justify-items: start; }
+.admin-app .profile-reset-form p { margin: 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-app .profile-reset-confirm { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.admin-app .profile-reset-confirm input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: var(--admin-accent, #078749); }
+@media (max-width: 1100px) { .admin-app .profile-edit-layout { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+    .admin-app .profile-edit-card .admin-dialog-footer { flex-direction: column-reverse; align-items: stretch; }
+    .admin-app .profile-edit-card .admin-dialog-footer .admin-button, .admin-app .profile-reset-form .admin-button { width: 100%; justify-content: center; }
+    .admin-app .profile-reset-form { justify-items: stretch; }
+}
+:root[data-admin-theme="dark"] .admin-app .profile-edit-card .admin-dialog-footer { background: transparent; }
+.admin-app .dialog-fieldset legend { font-size: 13px; }
+.admin-app .profile-edit-card .field-note { font-size: 14px; color: #475569; }

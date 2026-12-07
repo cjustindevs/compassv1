@@ -354,22 +354,11 @@
         </form>
     </x-admin.dialog>
 
-    <script>
-        document.querySelector('[data-copy-invitation]')?.addEventListener('click', async (event) => {
-            const field = document.getElementById('invitation-link-value');
-            const button = event.currentTarget;
-            try { await navigator.clipboard.writeText(field.value); button.lastChild.textContent = ' Copied'; }
-            catch { field.select(); button.lastChild.textContent = ' Press Ctrl+C to copy'; }
-        });
-        document.querySelectorAll('form[data-confirm-revoke]').forEach((form) => form.addEventListener('submit', (event) => {
-            if (!window.confirm(form.dataset.confirmRevoke)) { event.preventDefault(); event.stopImmediatePropagation(); }
-        }, true));
-    </script>
 
     <x-admin.dialog
         id="create-user-dialog"
         title="Create user"
-        description="Add a universal COMPASS account. Role-specific profile details can be completed later."
+        description="Create an account and set its first password. Advisers, Psychology Professionals and Administrators can instead get an invitation and set their own."
         :open-on-load="old('_dialog') === 'create-user-dialog' && $errors->any()"
     >
         <form method="POST" action="{{ route('admin.users.store') }}" data-dialog-form data-single-submit>
@@ -377,7 +366,43 @@
             <input type="hidden" name="creation_token" value="{{ old('creation_token', (string)\Illuminate\Support\Str::uuid()) }}">
             <input type="hidden" name="_dialog" value="create-user-dialog">
 
+            @php
+                $createRole = old('_dialog') === 'create-user-dialog' ? old('role') : null;
+                $roleNotes = [
+                    'helper' => 'Helpers confirm their email with a code at first sign-in. A Moderator then assigns their Adviser, who verifies them before they take sessions.',
+                    'moderator' => 'Moderators can sign in right away to manage the queue and Helper assignments.',
+                    'adviser' => 'Advisers supervise Helpers and review referrals. Invite staff is the easier way: they choose their own password.',
+                    'professional' => 'Psychology Professionals receive referrals. Invite staff is the easier way: they choose their own password.',
+                    'admin' => 'Administrators have full system access and set up two-factor sign-in at first sign-in. Invite staff is safer: they choose their own password.',
+                ];
+            @endphp
             <div class="admin-dialog-body">
+                <fieldset class="dialog-fieldset">
+                    <legend>Role and access</legend>
+                    <div class="form-grid form-grid-two">
+                        <label class="admin-field">
+                            <span>Role</span>
+                            <select name="role" required data-create-role>
+                                <option value="" disabled @selected($createRole === null)>Select role</option>
+                                @foreach ($roleOptions as $role => $label)
+                                    @continue($role === 'seeker')
+                                    <option value="{{ $role }}" @selected($createRole === $role)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            @error('role') <small class="field-validation">{{ $message }}</small> @enderror
+                        </label>
+                        <label class="admin-field">
+                            <span>Account status</span>
+                            <select name="account_status" required>
+                                <option value="active" @selected(old('account_status', 'active') === 'active')>Active</option>
+                                <option value="pending" @selected(old('account_status') === 'pending')>Pending (cannot sign in yet)</option>
+                            </select>
+                            @error('account_status') <small class="field-validation">{{ $message }}</small> @enderror
+                        </label>
+                    </div>
+                    <p class="field-note" data-role-note data-notes='@json($roleNotes)'>{{ $roleNotes[$createRole] ?? 'Choose a role to see what this account needs. Help Seekers register themselves.' }}</p>
+                </fieldset>
+
                 <fieldset class="dialog-fieldset">
                     <legend>Basic information</legend>
                     <div class="form-grid form-grid-two">
@@ -394,39 +419,18 @@
                     </div>
                     <label class="admin-field">
                         <span>Email address</span>
-                        <input name="email" type="email" value="{{ old('email') }}" maxlength="255" autocomplete="email" required>
+                        <input name="email" type="email" value="{{ old('_dialog') === 'create-user-dialog' ? old('email') : '' }}" maxlength="255" autocomplete="email" required>
                         @error('email') <small class="field-validation">{{ $message }}</small> @enderror
                     </label>
-                    <label class="admin-field">
-                        <span>Student ID (required for Helpers)</span>
-                        <input name="student_id" value="{{ old('student_id') }}" maxlength="40" autocomplete="off">
+                    <label class="admin-field" data-helper-only @if ($createRole !== 'helper') hidden @endif>
+                        <span>Student ID</span>
+                        <input name="student_id" value="{{ old('student_id') }}" maxlength="40" autocomplete="off" placeholder="e.g. 2023-00123" @if ($createRole === 'helper') required @else disabled @endif>
                         @error('student_id') <small class="field-validation">{{ $message }}</small> @enderror
                     </label>
                 </fieldset>
 
                 <fieldset class="dialog-fieldset">
-                    <legend>Account</legend>
-                    <div class="form-grid form-grid-two">
-                        <label class="admin-field">
-                            <span>Role</span>
-                            <select name="role" required>
-                                <option value="" disabled @selected(old('role') === null)>Select role</option>
-                                @foreach ($roleOptions as $role => $label)
-                                    @continue($role === 'seeker')
-                                    <option value="{{ $role }}" @selected(old('role') === $role)>{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            @error('role') <small class="field-validation">{{ $message }}</small> @enderror
-                        </label>
-                        <label class="admin-field">
-                            <span>Account status</span>
-                            <select name="account_status" required>
-                                <option value="active" @selected(old('account_status', 'active') === 'active')>Active</option>
-                                <option value="pending" @selected(old('account_status') === 'pending')>Pending</option>
-                            </select>
-                            @error('account_status') <small class="field-validation">{{ $message }}</small> @enderror
-                        </label>
-                    </div>
+                    <legend>Initial password</legend>
                     <div class="form-grid form-grid-two">
                         <label class="admin-field">
                             <span>Initial password</span>
@@ -484,4 +488,30 @@
             <footer class="admin-dialog-footer"><button class="admin-button admin-button-secondary" type="button" data-dialog-close>Cancel</button><button class="admin-button admin-button-primary" type="submit">Confirm reactivation</button></footer>
         </form>
     </x-admin.dialog>
+    <script>
+        document.querySelector('[data-copy-invitation]')?.addEventListener('click', async (event) => {
+            const field = document.getElementById('invitation-link-value');
+            const button = event.currentTarget;
+            try { await navigator.clipboard.writeText(field.value); button.lastChild.textContent = ' Copied'; }
+            catch { field.select(); button.lastChild.textContent = ' Press Ctrl+C to copy'; }
+        });
+        (() => {
+            const role = document.querySelector('[data-create-role]');
+            const note = document.querySelector('[data-role-note]');
+            const studentField = document.querySelector('[data-helper-only]');
+            if (!role || !note || !studentField) return;
+            const notes = JSON.parse(note.dataset.notes || '{}');
+            const input = studentField.querySelector('input');
+            role.addEventListener('change', () => {
+                const helper = role.value === 'helper';
+                studentField.hidden = !helper;
+                input.disabled = !helper;
+                input.required = helper;
+                note.textContent = notes[role.value] || note.textContent;
+            });
+        })();
+        document.querySelectorAll('form[data-confirm-revoke]').forEach((form) => form.addEventListener('submit', (event) => {
+            if (!window.confirm(form.dataset.confirmRevoke)) { event.preventDefault(); event.stopImmediatePropagation(); }
+        }, true));
+    </script>
 </x-admin.layout>
