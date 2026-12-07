@@ -12,92 +12,33 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Staff self sign-up (Adviser, Psychology Professional, Administrator) with Administrator approval. */
+/** Old public staff sign-up: turned off, but requests already waiting can still be approved or rejected. */
 class StaffSignupTest extends TestCase
 {
     use RefreshDatabase;
 
     private const PASSWORD = 'StrongPass!2026';
 
-    private function confirmed(string $email): array
-    {
-        return ['registration_verified_email' => $email, 'registration_verified_until' => now()->addMinutes(10)->timestamp];
-    }
-
-    private function request(string $role = 'adviser', string $email = 'staff.person@gmail.com'): \Illuminate\Testing\TestResponse
-    {
-        return $this->withSession($this->confirmed($email))->post(route('staff.register.store'), [
-            'role' => $role, 'first_name' => 'Staff', 'last_name' => 'Person', 'email' => $email,
-            'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD,
-        ]);
-    }
-
+    /** A request sent through the old public sign-up page before it was turned off. */
     private function pendingUser(string $role = 'adviser', string $email = 'staff.person@gmail.com'): User
     {
-        $this->request($role, $email)->assertRedirect(route('staff.register.sent'));
-        auth()->logout();
+        $user = User::factory()->create(['role' => $role, 'email' => strtolower($email), 'password' => self::PASSWORD,
+            'is_active' => false, 'email_verified_at' => now(), 'approval_status' => 'pending']);
+        $model = ['adviser' => Adviser::class, 'professional' => PsychologyProfessional::class, 'admin' => SystemAdministrator::class][$role];
+        $model::create(['user_account_id' => $user->id, 'first_name' => 'Staff', 'last_name' => 'Person', 'email' => $user->email]);
 
-        return User::where('email', strtolower($email))->firstOrFail();
+        return $user;
     }
 
-    public function test_sign_up_page_offers_only_adviser_and_professional_and_login_links_to_it(): void
+    public function test_public_staff_sign_up_is_off_and_the_login_page_no_longer_links_to_it(): void
     {
-        $this->get(route('staff.register'))->assertOk()
-            ->assertSee('Request a staff account')->assertSee('value="adviser"', false)->assertSee('value="professional"', false)
-            ->assertDontSee('value="admin"', false)->assertDontSee('value="helper"', false)->assertDontSee('value="moderator"', false)->assertDontSee('value="seeker"', false);
-        $this->get(route('login'))->assertOk()->assertSee(route('staff.register'), false);
-    }
-
-    public function test_request_needs_a_confirmed_email(): void
-    {
-        $this->post(route('staff.register.store'), ['role' => 'adviser', 'first_name' => 'No', 'last_name' => 'Code', 'email' => 'nocode@gmail.com',
-            'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])->assertSessionHasErrors('email');
-        $this->withSession(['registration_verified_email' => 'late@gmail.com', 'registration_verified_until' => now()->subMinute()->timestamp])
-            ->post(route('staff.register.store'), ['role' => 'adviser', 'first_name' => 'Late', 'last_name' => 'Code', 'email' => 'late@gmail.com',
-                'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])->assertSessionHasErrors('email');
+        $this->get('/staff/register')->assertRedirect(route('login'))
+            ->assertSessionHas('status', 'Staff accounts are created by invitation. Ask a COMPASS Administrator to invite you.');
+        $this->get(route('login'))->assertOk()->assertSee('Staff accounts are created by invitation.')
+            ->assertDontSee('Request a staff account')->assertDontSee('/staff/register', false);
+        $this->post('/staff/register', ['role' => 'adviser', 'first_name' => 'No', 'last_name' => 'Form', 'email' => 'noform@gmail.com',
+            'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD])->assertRedirect(route('login'));
         $this->assertDatabaseCount('users', 0);
-    }
-
-    public function test_request_must_use_the_email_that_was_confirmed(): void
-    {
-        $this->withSession($this->confirmed('confirmed@gmail.com'))->post(route('staff.register.store'), [
-            'role' => 'adviser', 'first_name' => 'Other', 'last_name' => 'Email', 'email' => 'other@gmail.com',
-            'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD,
-        ])->assertSessionHasErrors('email');
-        $this->assertDatabaseMissing('users', ['email' => 'other@gmail.com']);
-    }
-
-    public function test_each_staff_role_request_is_pending_inactive_with_its_profile_and_admins_are_told(): void
-    {
-        $admin = User::factory()->create(['role' => 'admin']);
-        foreach (['adviser' => Adviser::class, 'professional' => PsychologyProfessional::class] as $role => $model) {
-            $user = $this->pendingUser($role, $role.'.request@Gmail.com');
-            $this->assertSame($role.'.request@gmail.com', $user->email);
-            $this->assertSame('pending', $user->approval_status);
-            $this->assertFalse($user->is_active);
-            $this->assertNotNull($user->email_verified_at);
-            $this->assertTrue($model::where('user_account_id', $user->id)->where('first_name', 'Staff')->exists());
-            $this->assertDatabaseHas('audit_logs', ['action' => 'staff_signup_requested', 'target_id' => $user->id]);
-        }
-        $this->assertSame(2, Notification::where('user_account_id', $admin->id)->where('link', '/admin/users?status=pending')->count());
-        $this->get(route('staff.register.sent'))->assertOk();
-    }
-
-    public function test_other_roles_cannot_be_requested(): void
-    {
-        // New Administrators are only added by an existing Administrator (Users > Create user).
-        foreach (['seeker', 'helper', 'moderator', 'admin', 'super-admin'] as $role) {
-            $this->request($role, $role.'@gmail.com')->assertSessionHasErrors('role');
-        }
-        $this->assertDatabaseCount('users', 0);
-    }
-
-    public function test_request_refuses_an_email_that_already_has_an_account(): void
-    {
-        User::factory()->create(['email' => 'taken@gmail.com', 'role' => 'helper']);
-        $this->request('adviser', 'taken@gmail.com')->assertSessionHasErrors('email');
-        $this->assertSame(1, User::where('email', 'taken@gmail.com')->count());
-        $this->assertDatabaseCount('advisers', 0);
     }
 
     public function test_pending_request_sees_the_waiting_message_only_with_the_right_password(): void

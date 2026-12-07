@@ -12,6 +12,7 @@ use App\Models\Moderator;
 use App\Models\Notification;
 use App\Models\PsychologyProfessional;
 use App\Models\Referral;
+use App\Models\StaffInvitation;
 use App\Models\SystemAdministrator;
 use App\Models\User;
 use App\Services\AuditLogger;
@@ -35,6 +36,7 @@ class UserController extends Controller
             'q' => 'nullable|string|max:120',
             'role' => 'nullable|in:'.implode(',', array_keys(User::ROLE_LABELS)),
             'status' => 'nullable|in:active,inactive,pending',
+            'tab' => 'nullable|in:directory,invitations',
         ]);
         $users = User::query()
             ->with(['staffMails' => fn ($q) => $q->where('event_key', 'like', 'account-created-%')->orderByDesc('id')])
@@ -55,7 +57,12 @@ class UserController extends Controller
             'filters' => $filters,
             // Choices for "who takes over" when an Adviser is deactivated.
             'activeAdvisers' => Adviser::whereHas('user', fn ($q) => $q->where('role', 'adviser')->where('is_active', true))->withCount('helpers')->orderBy('first_name')->get(),
+            // Requests sent through the old public sign-up page, kept until each is decided.
             'pendingRequests' => User::where('approval_status', 'pending')->oldest()->oldest('id')->get(),
+            'tab' => ($filters['tab'] ?? null) === 'invitations' ? 'invitations' : 'directory',
+            // Not yet used or revoked. Expired ones stay listed so they can be resent.
+            'invitations' => StaffInvitation::open()->with('inviter:id,name')->orderBy('expires_at')->get(),
+            'invitationRoles' => array_intersect_key(User::ROLE_LABELS, array_flip(StaffInvitation::ROLES)),
             'userSummary' => [
                 'registered' => User::count(),
                 'unverified' => User::whereNull('email_verified_at')->count(),

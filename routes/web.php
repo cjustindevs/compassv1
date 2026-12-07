@@ -187,12 +187,14 @@ require __DIR__.'/auth.php';
 // =============================================
 Route::get('/register', [SeekerOnboardingController::class, 'create'])->name('register');
 Route::get('/register-seeker', [SeekerOnboardingController::class, 'create'])->name('seeker.register');
-// Staff self sign-up (Adviser, Psychology Professional, Administrator): pending until an Admin approves.
-Route::middleware('guest')->group(function () {
-    Route::get('/staff/register', [\App\Http\Controllers\Auth\StaffSignupController::class, 'create'])->name('staff.register');
-    Route::post('/staff/register', [\App\Http\Controllers\Auth\StaffSignupController::class, 'store'])->middleware('throttle:registration-actions')->name('staff.register.store');
-    Route::get('/staff/register/sent', [\App\Http\Controllers\Auth\StaffSignupController::class, 'sent'])->name('staff.register.sent');
-});
+// Staff (Adviser, Psychology Professional, Administrator) join by invitation from an Administrator.
+// The old public sign-up address only points people to the sign-in page.
+Route::match(['get', 'post'], '/staff/register', fn () => redirect()->route('login')
+    ->with('status', 'Staff accounts are created by invitation. Ask a COMPASS Administrator to invite you.'))->name('staff.register');
+Route::get('/invitation/{token}', [\App\Http\Controllers\Auth\StaffInvitationController::class, 'show'])
+    ->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:30,1')->name('staff.invitation.show');
+Route::post('/invitation/{token}', [\App\Http\Controllers\Auth\StaffInvitationController::class, 'accept'])
+    ->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:registration-actions')->name('staff.invitation.accept');
 
 // =============================================
 // REQUEST SUPPORT ROUTES (3-Step Process)
@@ -783,6 +785,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::post('/users/{user}/password-reset', [UserController::class, 'resetPassword'])->middleware('throttle:6,1')->name('users.password-reset');
     Route::post('/users/{user}/welcome-email/retry', [UserController::class, 'retryWelcomeEmail'])->middleware('throttle:6,1')->name('users.welcome-email.retry');
+    Route::post('/invitations', [App\Http\Controllers\Admin\StaffInvitationController::class, 'store'])->middleware('throttle:10,1')->name('invitations.store');
+    Route::post('/invitations/{invitation}/resend', [App\Http\Controllers\Admin\StaffInvitationController::class, 'resend'])->middleware('throttle:10,1')->name('invitations.resend');
+    Route::post('/invitations/{invitation}/revoke', [App\Http\Controllers\Admin\StaffInvitationController::class, 'revoke'])->name('invitations.revoke');
     Route::get('/roles-permissions', RolePermissionController::class)->name('roles-permissions');
     Route::get('/audit-logs', AuditLogController::class)->name('audit-logs');
     Route::get('/backup-restore', BackupRestoreController::class)->name('backup-restore');

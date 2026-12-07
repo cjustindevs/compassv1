@@ -14,10 +14,6 @@ class User extends Authenticatable
 {
     public const ROLE_LABELS = ['seeker'=>'Help Seeker','helper'=>'Helper','moderator'=>'Moderator','adviser'=>'Adviser','professional'=>'Psychology Professional','admin'=>'Administrator'];
 
-    /** Roles that may request their own account; an Administrator approves each request. New
-     *  Administrators are only added by an existing Administrator (Users > Create user). */
-    public const SELF_SIGNUP_ROLES = ['adviser', 'professional'];
-
     protected $attributes = ['is_active' => true];
 
     /** @use HasFactory<UserFactory> */

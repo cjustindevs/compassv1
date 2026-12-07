@@ -7,6 +7,12 @@
                 <h1 class="auth-title">Welcome back</h1>
                 <p class="auth-intro">Sign in with your email or your COMPASS nickname.</p>
 
+                @if (session('status'))
+                    <div role="status" class="mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm">
+                        {{ session('status') }}
+                    </div>
+                @endif
+
                 @if ($errors->any())
                     <div id="login-error" role="alert" class="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
                         {{ $errors->first() }}
@@ -51,9 +57,5 @@
                 <p class="text-center text-sm text-gray-500">
                     Don't have an account?
                     <a href="{{ route('register') }}" class="text-green-700 font-medium underline underline-offset-2">Get Started</a>
-                </p>
-                <p class="text-center text-sm text-gray-500 mt-2">
-                    Adviser or Psychology Professional?
-                    <a href="{{ route('staff.register') }}" class="text-green-700 font-medium underline underline-offset-2">Request a staff account</a>
                 </p>
 @endsection

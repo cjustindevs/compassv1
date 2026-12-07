@@ -24,10 +24,13 @@
                 <span aria-hidden="true">·</span>
                 {{ number_format($userSummary['unverified']) }} {{ Str::plural('account', $userSummary['unverified']) }} awaiting email verification
             </p>
-            <p class="users-page-note">Advisers and Psychology Professionals can also request their own account at <a href="{{ route('staff.register') }}">{{ route('staff.register') }}</a>. Their requests appear here for approval.</p>
         </div>
 
         <div class="users-page-actions">
+            <button class="admin-button admin-button-secondary" type="button" data-dialog-open="invite-staff-dialog">
+                <x-admin.icon name="send" :size="18" />
+                Invite staff
+            </button>
             <button class="admin-button admin-button-primary" type="button" data-dialog-open="create-user-dialog">
                 <x-admin.icon name="user-plus" :size="18" />
                 Create user
@@ -43,6 +46,29 @@
         <div class="admin-flash admin-flash-success" role="status">
 
             {{ session('success') }}
+        </div>
+    @endif
+
+    @if (is_array($oneTime = session('invitation_link')))
+        @php
+            $why = match ($oneTime['reason'] ?? '') {
+                'demo_mode' => 'Demo mode is on, so no email was sent.',
+                'non_deliverable_address' => 'This address uses a test domain that cannot receive email.',
+                'configuration_missing' => 'Email sending is not set up on this server.',
+                default => 'The email service did not accept the message.',
+            };
+        @endphp
+        <div class="admin-flash admin-flash-info invitation-link-notice" role="status">
+            <div>
+                <strong>{{ $why }}</strong>
+                <p>Give this one-time link to {{ $oneTime['email'] }} yourself. It is shown only now. You can also try Resend later.</p>
+                <div class="invitation-link-copy">
+                    <input id="invitation-link-value" type="text" value="{{ $oneTime['link'] }}" readonly aria-label="One-time invitation link">
+                    <button class="admin-button admin-button-secondary" type="button" data-copy-invitation>
+                        <x-admin.icon name="copy" :size="16" /> Copy link
+                    </button>
+                </div>
+            </div>
         </div>
     @endif
 
@@ -82,6 +108,88 @@
     </section>
     @endif
 
+    <nav class="admin-role-tabs users-tabs" aria-label="User management views">
+        <a href="{{ route('admin.users') }}" @if ($tab === 'directory') aria-current="page" @endif>User directory</a>
+        <a href="{{ route('admin.users', ['tab' => 'invitations']) }}" @if ($tab === 'invitations') aria-current="page" @endif>
+            Pending invitations <span class="users-tab-count">{{ $invitations->count() }}</span>
+        </a>
+    </nav>
+
+    @if ($tab === 'invitations')
+    <section class="directory-card" aria-labelledby="invitations-title" data-invitations>
+        <header class="directory-header">
+            <div>
+                <h2 id="invitations-title">Pending invitations</h2>
+                <p class="selection-summary">Invitations not used yet. Each link works once. Resending makes a new link and stops the old one.</p>
+            </div>
+        </header>
+        @if ($invitations->isEmpty())
+            <div class="directory-empty-state invitation-empty">
+                <span aria-hidden="true"><x-admin.icon name="send" :size="20" /></span>
+                <strong>No pending invitations</strong>
+                <p>Use Invite staff to send an Adviser, Psychology Professional or Administrator a registration link.</p>
+            </div>
+        @else
+        <div class="user-table-shell" tabindex="0" role="region" aria-label="Pending invitations">
+            <table class="user-directory-table invitation-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Email</th>
+                        <th scope="col">Role</th>
+                        <th scope="col">Email status</th>
+                        <th scope="col">Expires</th>
+                        <th class="actions-column" scope="col">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($invitations as $invitation)
+                        @php $expired = $invitation->status() === 'expired'; @endphp
+                        <tr data-invitation-row>
+                            <td>
+                                <span class="directory-user-copy">
+                                    <strong>{{ $invitation->email }}</strong>
+                                    <small>Invited by {{ $invitation->inviter?->name ?? 'a former Administrator' }}</small>
+                                </span>
+                            </td>
+                            <td><x-admin.user-role-badge :label="$invitation->roleLabel()" /></td>
+                            <td>
+                                @if ($invitation->sent_at)
+                                    <span class="invitation-state is-sent">Sent {{ $invitation->sent_at->timezone('Asia/Manila')->format('M j, g:i A') }}</span>
+                                @elseif ($invitation->delivery_failure === 'demo_mode')
+                                    <span class="invitation-state is-failed">Link shown on screen (demo)</span>
+                                @else
+                                    <span class="invitation-state is-failed">Not delivered</span>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($expired)
+                                    <span class="invitation-state is-expired">Expired</span>
+                                @else
+                                    {{ $invitation->expires_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}
+                                @endif
+                            </td>
+                            <td class="actions-column">
+                                <div class="directory-row-actions">
+                                    <form method="POST" action="{{ route('admin.invitations.resend', $invitation) }}" data-single-submit>
+                                        @csrf
+                                        <button class="admin-button admin-button-secondary" type="submit" aria-label="Resend invitation to {{ $invitation->email }}">
+                                            <x-admin.icon name="refresh" :size="16" /> Resend
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ route('admin.invitations.revoke', $invitation) }}" data-single-submit data-confirm-revoke="Revoke the invitation for {{ $invitation->email }}? The link stops working.">
+                                        @csrf
+                                        <button class="admin-button admin-button-danger-outline" type="submit" aria-label="Revoke invitation for {{ $invitation->email }}">Revoke</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @endif
+    </section>
+    @else
     <section class="directory-card" aria-labelledby="directory-title" data-user-directory data-server-directory>
         <header class="directory-header">
             <div>
@@ -197,6 +305,66 @@
         </div>
         <footer class="admin-directory-pagination">{{ $users->links() }}</footer>
     </section>
+    @endif
+
+    <x-admin.dialog
+        id="invite-staff-dialog"
+        title="Invite staff"
+        description="We email a secure, single-use registration link. The person adds their own name and password."
+        :open-on-load="$errors->invite->any()"
+    >
+        <form method="POST" action="{{ route('admin.invitations.store') }}" data-dialog-form data-single-submit>
+            @csrf
+            <div class="admin-dialog-body">
+                @error('invitation', 'invite') <p class="field-validation" role="alert">{{ $message }}</p> @enderror
+                <label class="admin-field">
+                    <span>Email address</span>
+                    <input name="email" type="email" value="{{ $errors->invite->any() ? old('email') : '' }}" maxlength="255" autocomplete="off" required>
+                    @error('email', 'invite') <small class="field-validation">{{ $message }}</small> @enderror
+                </label>
+                <div class="form-grid form-grid-two">
+                    <label class="admin-field">
+                        <span>Assigned role</span>
+                        <select name="role" required>
+                            <option value="" disabled @selected(! $errors->invite->any() || old('role') === null)>Select role</option>
+                            @foreach ($invitationRoles as $role => $label)
+                                <option value="{{ $role }}" @selected($errors->invite->any() && old('role') === $role)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('role', 'invite') <small class="field-validation">{{ $message }}</small> @enderror
+                    </label>
+                    <label class="admin-field">
+                        <span>Invitation expires after</span>
+                        <select name="expires_in" required>
+                            @foreach (\App\Models\StaffInvitation::EXPIRY_OPTIONS as $hours => $label)
+                                <option value="{{ $hours }}" @selected((int) ($errors->invite->any() ? old('expires_in', \App\Models\StaffInvitation::DEFAULT_EXPIRY_HOURS) : \App\Models\StaffInvitation::DEFAULT_EXPIRY_HOURS) === $hours)>{{ $label }}{{ $hours === \App\Models\StaffInvitation::DEFAULT_EXPIRY_HOURS ? ' (default)' : '' }}</option>
+                            @endforeach
+                        </select>
+                        @error('expires_in', 'invite') <small class="field-validation">{{ $message }}</small> @enderror
+                    </label>
+                </div>
+                <p class="field-note">The link works once and stops when it expires. Administrator invitations give full system access, so check the address carefully. Helpers and Moderators are added with Create user.</p>
+            </div>
+            <footer class="admin-dialog-footer">
+                <button class="admin-button admin-button-secondary" type="button" data-dialog-close>Cancel</button>
+                <button class="admin-button admin-button-primary" type="submit">
+                    <x-admin.icon name="send" :size="17" /> Send invitation
+                </button>
+            </footer>
+        </form>
+    </x-admin.dialog>
+
+    <script>
+        document.querySelector('[data-copy-invitation]')?.addEventListener('click', async (event) => {
+            const field = document.getElementById('invitation-link-value');
+            const button = event.currentTarget;
+            try { await navigator.clipboard.writeText(field.value); button.lastChild.textContent = ' Copied'; }
+            catch { field.select(); button.lastChild.textContent = ' Press Ctrl+C to copy'; }
+        });
+        document.querySelectorAll('form[data-confirm-revoke]').forEach((form) => form.addEventListener('submit', (event) => {
+            if (!window.confirm(form.dataset.confirmRevoke)) { event.preventDefault(); event.stopImmediatePropagation(); }
+        }, true));
+    </script>
 
     <x-admin.dialog
         id="create-user-dialog"
