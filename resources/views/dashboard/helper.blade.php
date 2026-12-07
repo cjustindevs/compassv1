@@ -71,7 +71,7 @@
     $performanceCards = [
         ['label'=>'Completed sessions','value'=>$m['completed'],'detail'=>null,'link'=>$reportLink,'icon'=>'check-circle'],
         ['label'=>'Competency score','value'=>$m['competency'] === null ? 'N/A' : $metricValue('competency'),'detail'=>null,'samples'=>$n['competency'],'link'=>route('helper.competency'),'icon'=>'star'],
-        ['label'=>'Assigned sessions','value'=>$helper->sessions()->whereIn('session_status',['active','helper_assigned'])->count(),'detail'=>'Open now','link'=>route('helper.cases'),'icon'=>'clipboard'],
+        ['label'=>'Assigned sessions','value'=>$helper->sessions()->whereIn('session_status',['active','helper_assigned'])->count(),'detail'=>'Open now','link'=>route('helper.cases'),'icon'=>'clipboard','attention'=>true],
     ];
 @endphp
 <x-performance-cards :cards="$performanceCards" />

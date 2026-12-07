@@ -62,7 +62,7 @@ class DashboardIndicators
         $upcoming = ReferralAppointment::whereIn('referral_id', (clone $base)->whereNotIn('status', ['declined','closed','completed','cancelled'])->select('id'))
             ->where('status', 'scheduled')->where('starts_at', '>=', now())->count();
         return [
-            $this->card('Pending Referrals', $analytics['pending_now'] ?? null, 'Live · awaiting your decision', link: route('professional.referrals'), id: 'statPending'),
+            $this->card('Pending Referrals', $analytics['pending_now'] ?? null, 'Live · awaiting your decision', link: route('professional.referrals'), id: 'statPending') + ['attention'=>true],
             $this->card('Active cases', $analytics['active_now'] ?? null, 'Live · accepted or ongoing', link: route('professional.cases'), id: 'statActive'),
             $this->card('Upcoming appointments', $upcoming, 'Live · scheduled appointments'),
             $this->card('Awaiting Adviser Review', $analytics['awaiting_review_now'] ?? null, 'Live · completion submitted; not yet confirmed', id: 'statAwaitingReview'),

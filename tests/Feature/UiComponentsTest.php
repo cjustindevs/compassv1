@@ -197,6 +197,25 @@ class UiComponentsTest extends TestCase
         $this->assertStringContainsString('<span class="dot" role="img" aria-label="Unread">', file_get_contents(resource_path('views/moderator/notifications.blade.php')));
     }
 
+    public function test_only_cards_with_work_waiting_are_tinted_and_say_needs_action(): void
+    {
+        $cards = [
+            ['label' => 'Pending Referrals', 'raw' => 2.0, 'value' => '2', 'attention' => true],
+            ['label' => 'Assigned sessions', 'value' => 0, 'attention' => true],
+            ['label' => 'Active cases', 'raw' => 5.0, 'value' => '5'],
+        ];
+        $html = (string) $this->blade('<x-performance-cards :cards="$cards" />', ['cards' => $cards]);
+        $this->assertSame(1, substr_count($html, 'is-attention'), 'Only an attention card above zero is tinted.');
+        $this->assertSame(2, substr_count($html, 'data-attention'), 'Live updates can re-tint attention cards.');
+        $this->assertSame(2, substr_count($html, '<span class="kpi-attention-tag">Needs action</span>'));
+        $this->assertMatchesRegularExpression('/class="performance-kpi is-attention"\s+data-attention\s*>/', $html);
+
+        $css = file_get_contents(public_path('css/interface-refinement.css'));
+        $this->assertStringContainsString('.co-kpis .co-kpi,.performance-kpi{border-top:1px solid #dce6df!important', $css, 'No green top line on every card.');
+        $this->assertStringContainsString('.kpi-attention-tag{display:none}', $css);
+        $this->assertStringContainsString("closest('[data-attention]')", file_get_contents(public_path('js/moderator-emergency.js')));
+    }
+
     public function test_case_categories_chart_is_all_green_and_kpi_numbers_are_green(): void
     {
         $html = (string) $this->blade('<x-dashboard-chart :chart="$chart" />', ['chart' => ['title' => 'Case categories', 'values' => ['Academic Stress' => 3, 'Emergency' => 1, 'Family' => 2]]]);

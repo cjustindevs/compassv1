@@ -2,7 +2,10 @@
 {{-- Cards marked 'task' are not KPIs; the page shows them separately (see the Seeker dashboard). --}}
 <div class="performance-kpis" aria-label="Role dashboard indicators">
 @foreach(collect($cards)->reject(fn ($card) => !empty($card['task'])) as $card)
-<article class="performance-kpi{{ !empty($card['icon']) ? ' performance-kpi--icon' : '' }}">
+{{-- 'attention' cards (work waiting for this person) are tinted amber only while their number is above zero. --}}
+@php $count = $card['raw'] ?? $card['value']; $needsAction = !empty($card['attention']) && is_numeric($count) && $count > 0; @endphp
+<article class="performance-kpi{{ !empty($card['icon']) ? ' performance-kpi--icon' : '' }}{{ $needsAction ? ' is-attention' : '' }}" @if(!empty($card['attention'])) data-attention @endif>
+    @if(!empty($card['attention']))<span class="kpi-attention-tag">Needs action</span>@endif
     @if(!empty($card['icon']))<span class="performance-kpi-icon" aria-hidden="true"><x-ui-icon :name="$card['icon']" /></span>@endif
     <h3>{{ $card['label'] }}</h3><strong @if(!empty($card['id'])) id="{{ $card['id'] }}" @endif>{{ $card['value'] }}</strong>
     @if(!empty($card['detail']) && !empty($card['icon']))<small>{{ $card['detail'] }}</small>@endif

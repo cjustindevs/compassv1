@@ -4,3 +4,13 @@
 .queue-review{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 24px;padding:16px 18px;margin-bottom:24px;border:1px solid #d5e7dc;border-radius:12px;background:#f3faf6;text-align:left}.queue-review h2{font-size:14px;font-weight:700;color:#1c5237;margin:0 0 4px}.queue-review p,.queue-review span{font-size:13px;color:#536c5d;line-height:1.6}.queue-review strong{display:block;font-size:14px;color:#234b36;margin-top:4px}.queue-review .queue-review-note{grid-column:1/-1;padding-top:10px;border-top:1px solid #dcebe1}@media(max-width:600px){.queue-review{grid-template-columns:1fr;padding:14px;gap:10px;margin-bottom:18px}}
 
 #matchingLiveState:not(.hidden){margin-bottom:16px;padding:10px 14px;border:1px solid #d5e7dc;border-radius:8px;background:#f3faf6;color:#27563c;font-size:13px}
+
+/* Number cards: plain by default; amber only on cards whose number is work waiting for you
+   (data-attention + is-attention when above zero), with a "Needs action" tag so colour is not the only cue. */
+.co-kpis .co-kpi,.performance-kpi{border-top:1px solid #dce6df!important;position:relative}
+.kpi-attention-tag{display:none}
+.co-kpis .co-kpi.is-attention,.performance-kpi.is-attention,#dashboard-analytics .co-overview .co-kpi.is-attention{border-color:#f5d08a!important;background:#fffbeb!important;box-shadow:inset 0 3px 0 #d97706!important}
+.co-kpis .co-kpi.is-attention>strong,.performance-kpi.is-attention>strong{color:#b45309!important}
+.is-attention>.kpi-attention-tag{display:inline-flex;position:absolute;top:10px;right:10px;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;line-height:1.5}
+[data-admin-theme="dark"] .performance-kpi{border-top-color:var(--admin-border,#334155)!important}
+.is-attention :is(.co-kpi-icon,.performance-kpi-icon){background:#fef3c7!important;color:#b45309!important}

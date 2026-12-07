@@ -409,6 +409,7 @@
                     .then(res => res.json())
                     .then(data => {
                         document.getElementById('statPending').textContent = data.pending;
+                        document.getElementById('statPending').closest('[data-attention]')?.classList.toggle('is-attention', Number(data.pending) > 0);
                         document.getElementById('statActive').textContent = data.active;
                         document.getElementById('statAwaitingReview').textContent = data.awaiting_review;
                         document.getElementById('sidePending').textContent = data.pending;

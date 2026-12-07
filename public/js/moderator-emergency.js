@@ -18,7 +18,10 @@
                     statEmergency: data.emergency_open, liveCount: data.active_sessions, queueCount: data.queue_waiting, emergencyCount: data.emergency_open};
                 for (const [id, value] of Object.entries(values)) {
                     const node = document.getElementById(id);
-                    if (node && value !== undefined) node.textContent = value;
+                    if (node && value !== undefined) {
+                        node.textContent = value;
+                        node.closest('[data-attention]')?.classList.toggle('is-attention', Number(value) > 0);
+                    }
                 }
                 for (const [id, value] of Object.entries({queueBadge: data.queue_waiting, sessionBadge: data.active_sessions, emergencyBadge: data.emergency_open})) {
                     const badge = document.getElementById(id);
