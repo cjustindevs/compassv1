@@ -529,7 +529,7 @@
 .hf-blockers, .compass-ui:not(.compass-ui-admin) .card.hf-blockers { margin: 14px 0; border: 1px solid #f2d29b; border-left: 4px solid #d97706; background: #fffaf0; }
 .hf-blockers-head { display: flex; gap: 12px; align-items: flex-start; }
 .hf-blockers-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fdecc8; color: #b45309; }
-.hf-blockers h3 { margin: 0; font-size: 17px; color: #7c3d06; }
+.hf-blockers h3 { margin: 0; font-size: 18px; color: #7c3d06; }
 .hf-blockers-head p { margin: 2px 0 0; font-size: 14px; color: #6b4a1f; }
 .hf-blockers-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
 .hf-blockers-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #f3e2c0; font-size: 14px; color: #3f2a10; }
