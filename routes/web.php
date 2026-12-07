@@ -159,6 +159,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/dashboard', DashboardController::class)->middleware('role:admin')->name('admin.dashboard');
 });
 
+// Screenshot, print and copy attempts on pages with mental-health information.
+Route::post('/sensitive-guard/events', \App\Http\Controllers\SensitiveGuardController::class)
+    ->middleware(['auth', 'throttle:30,1'])->name('sensitive-guard.event');
+
 // =============================================
 // PROFILE ROUTES (profile view + Breeze edit)
 // =============================================

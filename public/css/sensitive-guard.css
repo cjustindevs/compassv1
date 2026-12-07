@@ -1,0 +1,28 @@
+/* Pages with mental-health information: no text selection, blur when capture is likely, blank when printed. */
+[data-sensitive-region] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+[data-sensitive-region] :is(input, textarea, select, [contenteditable=""], [contenteditable="true"]) { -webkit-user-select: text; user-select: text; }
+
+[data-sensitive-region] > :not(.sensitive-print-notice):not(.sensitive-guard-notice):not(.sensitive-watermark) { transition: filter .12s ease; }
+[data-sensitive-region].is-sensitive-hidden > :not(.sensitive-print-notice):not(.sensitive-guard-notice):not(.sensitive-watermark) { filter: blur(18px); }
+
+.sensitive-watermark { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background-repeat: repeat; }
+
+.sensitive-guard-notice {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2147483001;
+    width: max-content; max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 12px;
+    background: #14532d; color: #fff; font: 500 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .25);
+}
+.sensitive-guard-notice[hidden] { display: none; }
+
+.sensitive-print-notice { display: none; }
+
+@media print {
+    [data-sensitive-region] > :not(.sensitive-print-notice) { display: none !important; }
+    .sensitive-print-notice { display: block !important; padding: 48px 24px; color: #111; font: 600 16px/1.5 system-ui, sans-serif; text-align: center; }
+    .sensitive-watermark, .sensitive-guard-notice { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-sensitive-region] > * { transition: none !important; }
+}
