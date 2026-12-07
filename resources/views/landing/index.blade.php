@@ -13,7 +13,7 @@
 <body class="landing-page">
     <header id="navbar" class="landing-header">
         <div class="landing-container landing-nav">
-            <x-pdaf-lockup class="landing-brand" />
+            <x-pdaf-lockup :compass-icon="true" class="landing-brand" />
             <nav class="landing-desktop-nav" aria-label="Main navigation">
                 <a href="#home">Home</a>
                 <a href="#features">Features</a>
@@ -125,7 +125,7 @@
     <footer id="contact" class="landing-footer">
         <div class="landing-container">
             <div class="landing-footer-grid">
-                <div class="landing-footer-brand"><x-pdaf-lockup /><p>Making a difference,<br>one conversation at a time.</p><p>Project Dial-A-Friend provides supervised student peer support and wellness resources.</p></div>
+                <div class="landing-footer-brand"><x-pdaf-lockup :compass-icon="true" /><p>Making a difference,<br>one conversation at a time.</p><p>Project Dial-A-Friend provides supervised student peer support and wellness resources.</p></div>
                 <nav aria-label="Explore COMPASS"><h3>Explore</h3><a href="#features">Features</a><a href="#about">About P-DAF</a><a href="#how-it-works">How it works</a><a href="{{ route('login') }}">Log in</a><a href="{{ route('register') }}">Create an account</a></nav>
                 <div class="landing-policies"><h3>Privacy &amp; terms</h3><p>Read the same documents used during registration.</p><details><summary>Privacy Notice</summary><div class="landing-policy-text">@include('partials.privacy-text')</div></details><details><summary>Terms and Condition</summary><div class="landing-policy-text">@include('partials.terms-text')</div></details></div>
             </div>

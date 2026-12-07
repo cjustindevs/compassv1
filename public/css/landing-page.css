@@ -132,7 +132,7 @@
     .compass-ui .landing-page .landing-container { width: calc(100% - 32px); }
     .compass-ui .landing-page .landing-nav { min-height: 72px; gap: 8px; }
     .compass-ui .landing-page .landing-brand .pdaf-lockup-divider, .compass-ui .landing-page .landing-brand .pdaf-lockup-words small { display: none; }
-    .compass-ui .landing-page .landing-brand .pdaf-lockup-seal img { width: 36px; height: 36px; }
+    .compass-ui .landing-page .landing-brand .pdaf-lockup-seal img, .compass-ui .landing-page .landing-brand .pdaf-lockup-compass { width: 36px; height: 36px; }
     .compass-ui .landing-page .landing-brand .pdaf-lockup-words img { width: 112px; }
     .compass-ui .landing-page .landing-sign-in { display: none; }
     .compass-ui .landing-page .landing-nav-actions { gap: 8px; }
@@ -212,7 +212,7 @@
     /* Smallest phones: logo, Get started and menu fit on one line. */
     .compass-ui .landing-page .landing-nav { gap: 6px; }
     .compass-ui .landing-page .landing-brand .pdaf-lockup { gap: 7px; }
-    .compass-ui .landing-page .landing-brand .pdaf-lockup-seal img { width: 32px; height: 32px; }
+    .compass-ui .landing-page .landing-brand .pdaf-lockup-seal img, .compass-ui .landing-page .landing-brand .pdaf-lockup-compass { width: 32px; height: 32px; }
     .compass-ui .landing-page .landing-brand .pdaf-lockup-words img { width: 96px; }
     .compass-ui .landing-page .landing-nav-actions { gap: 6px; }
     .compass-ui .landing-page .landing-nav .btn-primary { padding: 9px 10px; }
