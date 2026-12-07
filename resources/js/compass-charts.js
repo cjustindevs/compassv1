@@ -1,8 +1,9 @@
 import '../css/dashboard-analytics.css';
 import { chartConfig } from './compass-chart-options.mjs';
+import { keyboardTooltips } from './chart-keyboard.mjs';
 
-// Renders every [data-analytics-chart] card. The exact-values table is server-rendered,
-// so the data stays readable if Chart.js cannot load.
+// Renders every [data-analytics-chart] card. The values table is server-rendered and read by
+// screen readers; it is shown on screen only if Chart.js cannot load.
 const instances = new Map();
 let ChartLib = null;
 let loading = null;
@@ -29,8 +30,10 @@ function fail(card) {
     const state = card.querySelector('[data-chart-state]');
     const frame = card.querySelector('[data-chart-frame]');
     if (frame) frame.hidden = true;
-    if (state) { state.hidden = false; state.textContent = 'Chart unavailable. Open "View exact values" below.'; }
+    card.querySelector('[data-chart-table]')?.classList.add('is-visible');
+    if (state) { state.hidden = false; state.textContent = 'Chart unavailable. The values are shown in the table below.'; }
 }
+
 
 function draw(card, palette) {
     const source = card.querySelector('[data-chart-data]');
@@ -39,8 +42,11 @@ function draw(card, palette) {
     try {
         instances.get(card)?.destroy();
         frame.hidden = false;
-        const chart = new ChartLib(frame.querySelector('canvas'), chartConfig(JSON.parse(source.textContent), palette, reducedMotion()));
+        const canvas = frame.querySelector('canvas');
+        const chart = new ChartLib(canvas, chartConfig(JSON.parse(source.textContent), palette, reducedMotion()));
         instances.set(card, chart);
+        delete canvas.dataset.keyboardTooltips;
+        keyboardTooltips(chart, canvas);
         const state = card.querySelector('[data-chart-state]');
         if (state) state.hidden = true;
     } catch {

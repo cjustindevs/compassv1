@@ -51,7 +51,7 @@ class ModeratorReferenceLayoutTest extends TestCase
         $this->get(route('moderator.reports'))->assertOk()->assertSee('Activity Log')
             ->assertViewHas('roleReport', fn ($r) => $r['summary']['Cases in period'] === 7 && $r['summary']['Pending requests'] === 1 && $r['summary']['Completed cases'] === 2 && array_sum($r['charts']['status']['values']) === 7 && $r['charts']['status']['values']['Scheduled'] === 1);
         // The case overview charts now live on the Dashboard (QA: Reports are tables).
-        $this->get(route('moderator.dashboard'))->assertOk()->assertSee('Case overview')->assertSee('data-analytics-chart', false)->assertSee('View exact values')
+        $this->get(route('moderator.dashboard'))->assertOk()->assertSee('Case overview')->assertSee('data-analytics-chart', false)->assertDontSee('View exact values')->assertSee('data-chart-table', false)
             ->assertViewHas('caseCharts', fn ($c) => array_sum($c['status']['values']) === 7 && $c['status']['values']['Scheduled'] === 1);
     }
 

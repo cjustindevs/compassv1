@@ -6,8 +6,10 @@
             rolling (bool: dashed 3-month rolling average on monthly trends),
             headline {value, label, change (percent or null = Not Applicable), compare} for the
             period-versus-previous-period figure (COMPASS paper, Performance Analytics).
-    Hierarchy: title, then the headline number, then the chart, then the exact-values table.
-    No data shows an empty state instead of drawing zeros; an exact-values table is always rendered.
+    Hierarchy: title, then the headline number, then the chart. The values table is always rendered
+    for screen readers but hidden on screen (admin revisions: no "View exact values" toggle); it is
+    shown if the chart cannot load. Keyboard users move through the tooltips with the arrow keys.
+    No data shows an empty state instead of drawing zeros.
 --}}
 @php
     $id = $id ?: 'chart-'.\Illuminate\Support\Str::slug($title).'-'.substr(md5(json_encode($chart)), 0, 6);
@@ -23,7 +25,8 @@
         return $text.($unit === '%' ? '%' : $unit);
     };
     $firstColumn = in_array($type, ['line', 'area', 'stacked'], true) ? 'Period' : 'Category';
-    $height = match ($type) { 'gauge' => 200, 'donut' => 220, 'radar' => 280, 'bar' => max(180, min(420, (count($chart['datasets']) > 1 ? 34 : 28) * count($chart['labels']) + 40)), default => 240 };
+    // One standard plot height (240px) so charts side by side line up; only long bar lists grow (up to 420px).
+    $height = match ($type) { 'gauge' => 200, 'radar' => 280, 'bar' => max(240, min(420, (count($chart['datasets']) > 1 ? 34 : 28) * count($chart['labels']) + 40)), default => 240 };
     $totals = collect($chart['datasets'])->map(fn ($d) => ['label' => strtolower($d['label']), 'value' => array_sum(array_map('floatval', array_filter($d['data'], fn ($v) => $v !== null)))]);
     $headline = $chart['headline'] ?? null;
     $showTotals = $hasData && ! $measured && ! in_array($type, ['donut', 'radar'], true);
@@ -48,14 +51,15 @@
         <p class="analytics-chart-summary analytics-chart-caption">{{ $caption }}</p>
     @endif
     @if($hasData)
-        <div class="analytics-chart-frame" data-chart-frame style="height:{{ $height }}px"><canvas id="{{ $id }}" role="img" aria-label="{{ $title }}. Exact values are in the table below."></canvas></div>
+        <div class="analytics-chart-frame" data-chart-frame style="height:{{ $height }}px"><canvas id="{{ $id }}" role="img" aria-label="{{ $title }}. The values are listed in the table that follows."></canvas></div>
         <p class="analytics-chart-state" data-chart-state role="status">Loading chart…</p>
         <script type="application/json" data-chart-data>@json(\Illuminate\Support\Arr::except($chart, ['headline']))</script>
     @else
         <div class="analytics-chart-empty"><span class="analytics-chart-empty-icon" aria-hidden="true"><x-ui-icon name="bar-chart" :size="20" /></span><strong>No data for this period</strong><p>{{ $definition ?: 'Nothing was recorded for the selected filters.' }}</p></div>
     @endif
     @if($hasData)
-    <details class="analytics-chart-data"><summary>View exact values</summary>@if($definition)<p class="analytics-chart-definition">{{ $definition }}</p>@endif<div class="analytics-table-scroll" tabindex="0" role="region" aria-label="{{ $title }} values"><table><thead><tr><th scope="col">{{ $firstColumn }}</th>@foreach($chart['datasets'] as $dataset)<th scope="col">{{ $dataset['label'] }}</th>@endforeach @if(! empty($chart['samples']))<th scope="col">Records measured</th>@endif</tr></thead><tbody>@foreach($chart['labels'] as $index => $label)<tr><th scope="row">{{ $label }}</th>@foreach($chart['datasets'] as $dataset)<td>{{ $fmt($dataset['data'][$index] ?? null) }}</td>@endforeach @if(! empty($chart['samples']))<td>{{ $chart['samples'][$index] ?? '—' }}</td>@endif</tr>@endforeach</tbody></table></div></details>
+    @if($definition)<p class="analytics-chart-definition">{{ $definition }}</p>@endif
+    <div class="analytics-chart-data" data-chart-table><div class="analytics-table-scroll" role="region" aria-label="{{ $title }} values"><table><thead><tr><th scope="col">{{ $firstColumn }}</th>@foreach($chart['datasets'] as $dataset)<th scope="col">{{ $dataset['label'] }}</th>@endforeach @if(! empty($chart['samples']))<th scope="col">Records measured</th>@endif</tr></thead><tbody>@foreach($chart['labels'] as $index => $label)<tr><th scope="row">{{ $label }}</th>@foreach($chart['datasets'] as $dataset)<td>{{ $fmt($dataset['data'][$index] ?? null) }}</td>@endforeach @if(! empty($chart['samples']))<td>{{ $chart['samples'][$index] ?? '—' }}</td>@endif</tr>@endforeach</tbody></table></div></div>
     @endif
 </section>
 @once

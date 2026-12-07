@@ -22,8 +22,11 @@
 .analytics-card-heading .analytics-button { min-height: 34px; padding: 5px 10px; font-size: 12px; }
 .analytics-chart-summary { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0; font-size: 13px; font-weight: 600; }
 .analytics-chart-frame { position: relative; height: 220px; min-width: 0; }
-.analytics-chart-data { border-top: 1px solid var(--admin-border, #e5e7eb); margin-top: 12px; padding-top: 10px; font-size: 12px; }
-.analytics-chart-data summary { cursor: pointer; color: var(--admin-muted, #64748b); }
+/* Values table: read by screen readers, hidden on screen unless the chart fails to load. */
+.analytics-chart-data:not(.is-visible) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.analytics-chart-data.is-visible { border-top: 1px solid var(--admin-border, #e5e7eb); margin-top: 12px; padding-top: 10px; font-size: 13px; }
+.analytics-chart-definition { margin: 10px 0 0; color: var(--admin-muted, #475569); font-size: 13px; line-height: 1.5; }
+.analytics-chart-frame canvas:focus-visible { outline: 2px solid var(--admin-accent, #078749); outline-offset: 4px; border-radius: 8px; }
 .analytics-table-scroll { overflow-x: auto; max-width: 100%; margin-top: 10px; }
 .analytics-table-scroll table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
 .analytics-table-scroll :is(th,td) { padding: 10px 12px; border-bottom: 1px solid var(--admin-border, #e5e7eb); vertical-align: top; }
@@ -85,3 +88,4 @@ html.dark .analytics-change--flat, [data-admin-theme="dark"] .analytics-change--
 .analytics-chart-empty-icon { grid-row: span 2; align-self: center; margin: 0; }
 .analytics-chart-empty p { margin: 0; }
 .analytics-chart-empty strong { align-self: end; }
+.analytics-chart-card { position: relative; }
