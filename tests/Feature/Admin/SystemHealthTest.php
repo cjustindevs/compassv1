@@ -46,6 +46,7 @@ class SystemHealthTest extends TestCase
             ->assertSee('Cache and sessions')
             ->assertSee('Security and configuration')
             ->assertSee('Debug mode')
+            ->assertSee('Administrator two-factor')
             ->assertSee('Recent errors &amp; warnings', false)
             ->assertSee('aria-current="page"', false)
             ->assertDontSee('Preview metrics')
