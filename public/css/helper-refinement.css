@@ -536,3 +536,6 @@
 html.dark .hf-blockers, html.compass-ui.dark:not(.compass-ui-admin) .card.hf-blockers { background: #2a2214; border-color: #6b4a1f; border-left-color: #f59e0b; }
 html.dark .hf-blockers h3, html.dark .hf-blockers-head p, html.dark .hf-blockers-list li { color: #fde7c2; }
 html.dark .hf-blockers-list li { background: #1f1a10; border-color: #4a3818; }
+
+/* Pills with long text (e.g. "Assigned peer support") wrap as one rounded box, not ragged line pieces. */
+.compass-ui:not(.compass-ui-admin) span.pill { display: inline-block; max-width: 100%; }
