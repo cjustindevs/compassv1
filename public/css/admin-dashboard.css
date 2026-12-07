@@ -1405,3 +1405,6 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 :root[data-admin-theme="dark"] .admin-app .profile-edit-card .admin-dialog-footer { background: transparent; }
 .admin-app .dialog-fieldset legend { font-size: 13px; }
 .admin-app .profile-edit-card .field-note { font-size: 14px; color: #475569; }
+/* Reports: period totals use the same KPI cards as the dashboards. */
+.admin-app .admin-report-period-cards .performance-kpis { margin: 0 0 20px; }
+.admin-app .admin-report-period { margin: 16px 0 12px; font-size: 14px; color: var(--admin-muted); }

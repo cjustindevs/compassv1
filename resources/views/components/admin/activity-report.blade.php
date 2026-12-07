@@ -33,10 +33,15 @@
             </div>
         </form>
         @if($errors->any())<div class="admin-flash" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-        <p class="admin-report-period">Period overview · {{ $report['from'] }} to {{ $report['to'] }} (Philippine Time). These totals cover the whole period; record filters apply below.</p>
-        <dl class="admin-report-headlines admin-report-period-totals">
-            @foreach($periodLabels as $label)<div><dt>{{ $label }}</dt><dd>{{ number_format($report['summary'][$label]) }}</dd></div>@endforeach
-        </dl>
+        @php
+            $fromDate = \Illuminate\Support\Carbon::parse($report['from']);
+            $toDate = \Illuminate\Support\Carbon::parse($report['to']);
+            $periodIcons = ['Registrations in period' => 'user-plus', 'Requests submitted in period' => 'inbox', 'Sessions completed in period' => 'check-circle'];
+            $periodCards = collect($periodLabels)->map(fn ($label) => ['label' => \Illuminate\Support\Str::before($label, ' in period'), 'value' => number_format($report['summary'][$label]),
+                'icon' => $periodIcons[$label], 'detail' => 'Selected dates'])->all();
+        @endphp
+        <p class="admin-report-period">Totals for {{ $fromDate->format($fromDate->year === $toDate->year ? 'M j' : 'M j, Y') }} – {{ $toDate->format('M j, Y') }} (Philippine Time). The filters further down change only the records list.</p>
+        <div class="admin-report-period-cards"><x-performance-cards :cards="$periodCards" /></div>
     </div>
 
     <nav class="admin-report-navigation" aria-label="Report categories">

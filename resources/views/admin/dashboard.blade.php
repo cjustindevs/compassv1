@@ -1,14 +1,12 @@
 <x-admin.layout title="System Overview" :admin="$admin" :search-query="$searchQuery" :search-action="route('admin.users')" search-placeholder="Search user accounts...">
     @vite('resources/js/compass-charts.js')
     <header class="page-heading admin-section-heading">
-        <div><h1>System Overview</h1><p>Account administration and recent platform activity.</p></div>
-        <a class="admin-button admin-button-secondary" href="{{ route('admin.users') }}">Manage users</a>
+        <div><h1>System Overview</h1><p>Accounts, system status and recent platform activity.</p></div>
     </header>
-        <x-analytics-period :action="route('admin.dashboard')" :dates="$analyticsDates" :report-url="route('admin.reports', $analyticsDates)" />
+    <x-analytics-period :action="route('admin.dashboard')" :dates="$analyticsDates" :report-url="route('admin.reports', $analyticsDates)" />
     <x-performance-cards :cards="$primaryStats" />
-    <p class="analytics-period-caption">Backups: {{ $technical['backup'] }} | Recorded failed Admin logins: {{ $technical['failed_admin_logins'] }} in the selected period. These are integration states, not uptime or backup-success measurements.</p>
     <section class="analytics-section" aria-labelledby="admin-analytics-heading">
-        <div class="analytics-section-heading"><div><h2 id="admin-analytics-heading">Platform activity</h2><p>Account registrations, audit events and current account distribution.</p></div><a class="analytics-button" href="{{ route('performance.analytics', $analyticsDates) }}">Open Performance Analytics</a></div>
+        <div class="analytics-section-heading"><div><h2 id="admin-analytics-heading">Platform activity</h2><p>Account registrations, audit events and current account distribution.</p></div></div>
 
         @if($analytics)
             <div class="analytics-chart-grid">

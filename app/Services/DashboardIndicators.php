@@ -25,7 +25,9 @@ class DashboardIndicators
             $this->card('Total users', User::count(), 'Registered accounts, all roles', link: route('admin.users')) + ['icon'=>'users'],
             $this->card('Active accounts', User::where('is_active', true)->count(), 'Enabled accounts; not online users', link: route('admin.users', ['status'=>'active'])) + ['icon'=>'user-check'],
             $this->card('Inactive accounts', User::where('is_active', false)->count(), 'Disabled accounts', link: route('admin.users', ['status'=>'inactive'])) + ['icon'=>'user-minus'],
-            $this->textCard('System status', $technical['health'], 'From the monitoring integration; not an uptime measurement') + ['icon'=>'activity'],
+            // Critical or Degraded is tinted like other cards that need action; Operational stays plain.
+            $this->textCard('System status', $technical['health'], 'Latest System Health check', route('admin.system-health'))
+                + ['icon'=>'activity', 'alert'=>in_array($technical['health'], ['Critical', 'Degraded'], true)],
         ];
     }
 

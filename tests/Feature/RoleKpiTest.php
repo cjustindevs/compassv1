@@ -135,7 +135,7 @@ class RoleKpiTest extends TestCase
         $this->assertContains($technical['health'], ['Operational', 'Degraded', 'Critical', 'Unknown']);
         $this->assertSame('Not configured', $technical['backup']);
         $admin = User::factory()->create(['role'=>'admin']);
-        $this->actingAs($admin)->get(route('admin.dashboard', ['period'=>'today']))->assertOk()->assertSee($technical['health'])->assertSee('Not configured')->assertDontSee('99.98')->assertDontSee('Not monitored');
+        $this->actingAs($admin)->get(route('admin.dashboard', ['period'=>'today']))->assertOk()->assertSee($technical['health'])->assertSee('Latest System Health check')->assertDontSee('99.98')->assertDontSee('Manage users')->assertDontSee('Open Performance Analytics')->assertDontSee('Not monitored');
     }
 
     public function test_seeker_dashboard_shows_only_own_status_and_no_staff_performance(): void
