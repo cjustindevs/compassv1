@@ -199,6 +199,33 @@ html.reduced-motion :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { 
     mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
 
+/* "More" button over the fade while menu items are hidden below (sidebar-rail.js). */
+.compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more {
+    position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    align-self: center; width: fit-content; min-height: 28px; margin: -30px auto 2px; padding: 4px 12px;
+    border: 1px solid #cfe3d6; border-radius: 999px; background: #fff; color: #087341;
+    font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
+}
+.compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more[hidden] { display: none; }
+.compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more:hover { background: #f0fdf4; }
+.compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more:focus-visible { outline: 2px solid #087341; outline-offset: 2px; }
+html.dark .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more, html.dark :is(.sidebar, .admin-sidebar) .sidebar-more,
+:root[data-admin-theme="dark"] .admin-sidebar .sidebar-more { background: #1f2a24; border-color: rgba(255, 255, 255, .16); color: #8fd3a8; }
+@media (min-width: 769px) {
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-more { padding: 4px 6px; margin-top: -30px; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-more span { display: none; }
+}
+
+/* Short laptop screens (1366x768 and similar): tighter rows and a compact footer so the whole menu
+   fits or nearly fits (QA Dec 7). The Helper keeps the stats row because it shows their duty status. */
+@media (min-width: 769px) and (max-height: 860px) {
+    .compass-ui .sidebar .nav-item { min-height: 36px; padding-top: 7px; padding-bottom: 7px; }
+    .compass-ui .sidebar .user-stats:not([data-helper-sidebar-stats]) { display: none; }
+    .compass-ui .sidebar .sidebar-footer { padding-top: 6px; margin-top: 4px; }
+    .compass-ui .sidebar .sidebar-footer form { margin-top: 6px; }
+    .compass-ui .sidebar .logout-btn { min-height: 36px; padding: 6px 12px; }
+}
+
 /* Sidebar logo laid out like the landing page: P-DAF seal | divider | COMPASS wordmark over the
    partnership line. The rail (collapsed) keeps only the app icon. */
 .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-brand { gap: 10px; align-items: center; }

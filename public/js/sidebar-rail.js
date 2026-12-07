@@ -88,7 +88,20 @@
             // The menu has no visible scrollbar; fade its bottom edge while more items are below.
             const nav = rail.querySelector('.sidebar-nav');
             if (nav) {
-                const more = () => nav.toggleAttribute('data-more', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2);
+                // A visible "More" button as well, because the fade alone was easy to miss (QA Dec 7).
+                const moreBtn = document.createElement('button');
+                moreBtn.type = 'button';
+                moreBtn.className = 'sidebar-more';
+                moreBtn.hidden = true;
+                moreBtn.innerHTML = '<span>More</span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                moreBtn.setAttribute('aria-label', 'Show more menu items');
+                moreBtn.addEventListener('click', () => nav.scrollBy({ top: nav.clientHeight * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+                nav.after(moreBtn);
+                const more = () => {
+                    const below = nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2;
+                    nav.toggleAttribute('data-more', below);
+                    moreBtn.hidden = !below;
+                };
                 nav.addEventListener('scroll', () => { hide(); more(); }, { passive: true });
                 window.addEventListener('resize', more);
                 new MutationObserver(more).observe(rail, { attributes: true, attributeFilter: ['class'] });
