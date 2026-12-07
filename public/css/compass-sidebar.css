@@ -199,10 +199,11 @@ html.reduced-motion :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { 
     mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
 }
 
-/* "More" button over the fade while menu items are hidden below (sidebar-rail.js). */
+/* "More" button in its own row under the menu while items are hidden below (sidebar-rail.js).
+   It never overlaps a link, so the last visible item stays readable and clickable. */
 .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more {
     position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-    align-self: center; width: fit-content; min-height: 28px; margin: -30px auto 2px; padding: 4px 12px;
+    align-self: center; width: fit-content; min-height: 28px; margin: 4px auto 2px; padding: 4px 12px;
     border: 1px solid #cfe3d6; border-radius: 999px; background: #fff; color: #087341;
     font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(15, 23, 42, .08);
 }
@@ -212,7 +213,7 @@ html.reduced-motion :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { 
 html.dark .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more, html.dark :is(.sidebar, .admin-sidebar) .sidebar-more,
 :root[data-admin-theme="dark"] .admin-sidebar .sidebar-more { background: #1f2a24; border-color: rgba(255, 255, 255, .16); color: #8fd3a8; }
 @media (min-width: 769px) {
-    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-more { padding: 4px 6px; margin-top: -30px; }
+    :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-more { padding: 4px 6px; }
     :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-more span { display: none; }
 }
 
