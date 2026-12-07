@@ -12,7 +12,7 @@
         try{const response=await fetch(root.dataset.dutyUrl,{headers:{Accept:'application/json'},cache:'no-store'});if(!response.ok)return;
             const {duties}=await response.json();if(!duties)return;
             render(root.querySelector('[data-duty-today]'),duties.today,'No duty scheduled today. Contact your Moderator.',true);
-            render(root.querySelector('[data-duty-upcoming]'),duties.upcoming,'No upcoming duty scheduled.',false);
+            render(document.querySelector('[data-duty-upcoming]'),duties.upcoming,'No upcoming duty scheduled.',false);
             root.querySelector('[data-duty-note]').textContent='Complete readiness before your shift. Availability depends on your duty, readiness, and current assignment.';
         }catch{}finally{pending=false;}
     }

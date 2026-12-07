@@ -59,31 +59,16 @@
 <style>.hf-glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;margin:14px 0}.hf-glance>div{display:grid;gap:4px;align-content:start;min-width:0}.hf-glance-label{font-size:12px;color:#64748b}.hf-glance strong{font-size:16px;color:#163b2d}.hf-glance small{font-size:12px;color:#64748b}@media(max-width:700px){.hf-glance{grid-template-columns:1fr}}.helper-performance-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}.helper-performance-details dt{font-size:12px;color:#64748b}.helper-performance-details dd{font-size:14px;margin:4px 0}@media(max-width:560px){.helper-performance-details{grid-template-columns:1fr}}</style>
 <link rel="stylesheet" href="{{ asset('css/dashboard-overview.css') }}">
 
-<div class="hf-grid" style="margin-bottom:20px">
-    <section class="card hf-availability">
+<section class="card" style="margin-bottom:20px">
 <header class="card-header">
-<h3>Availability</h3>
+<h3>Upcoming duties</h3>
 <a href="{{ route('helper.calendar') }}" class="link">Duty schedule</a>
 </header>
-<strong data-dashboard-availability style="color:{{ $sidebarStats['availabilityStatus']==='available' ? 'var(--green-500)' : 'var(--yellow-500)' }}">{{ $sidebarStats['availabilityLabel'] }}</strong>
-<p class="hf-muted" data-dashboard-availability-reason>{{ $sidebarStats['availabilityReason'] }}</p>
-<div class="hf-actions" style="margin-top:12px">
-<a class="btn btn-secondary btn-sm" href="{{ route('helper.availability') }}">View availability</a>
+<div class="helper-upcoming-list" data-duty-upcoming>
+@forelse($dutySummary['upcoming'] as $duty)<article class="helper-duty-item"><strong>{{ $duty['date'] }}</strong><p>{{ $duty['time'] }}</p>@if($duty['notes'])<small>{{ $duty['notes'] }}</small>@endif</article>
+@empty<p class="hf-muted">No upcoming duty scheduled.</p>@endforelse
 </div>
 </section>
-    <section class="card">
-<header class="card-header">
-<h3>Readiness</h3>
-<strong data-dashboard-readiness class="hf-status {{ $helper->isReady() ? '' : 'hf-status-warning' }}">{{ $helper->getReadinessStatus()==='ready' ? 'Ready' : ($helper->getReadinessStatus()==='not_ready' ? 'Not ready' : 'Readiness required') }}</strong>
-</header>
-<p class="hf-muted" data-dashboard-readiness-until>
-@if($currentReadiness?->assessment_result==='ready')Valid until {{ $currentReadiness->valid_until?->copy()->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT.@else Complete a current readiness check before accepting cases.@endif</p>
-<div class="hf-actions" style="margin-top:12px">
-<a class="btn btn-secondary btn-sm" href="{{ route('helper.readiness') }}">Review readiness</a>
-<a class="btn btn-secondary btn-sm" href="{{ route('helper.readiness.history') }}">Readiness history</a>
-</div>
-</section>
-</div>
 <div class="hf-grid" style="margin-bottom:20px">
     <div>
 <section class="card">
