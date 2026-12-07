@@ -28,25 +28,9 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
-        $user = $request->user();
-
-        // Two-factor on: the password alone does not sign in. Hold the sign-in for 5 minutes while
-        // the person enters the code from their authenticator app.
-        if ($user->hasTwoFactor()) {
-            Auth::guard('web')->logout();
-            $request->session()->regenerate();
-            $request->session()->put('login.two_factor', [
-                'id' => $user->id,
-                'remember' => $request->boolean('remember'),
-                'expires' => now()->addMinutes(5)->timestamp,
-            ]);
-
-            return redirect()->route('two-factor.challenge');
-        }
-
         $request->session()->regenerate();
 
-        return app(LoginCompletion::class)->complete($request, $user);
+        return app(LoginCompletion::class)->complete($request, $request->user());
     }
 
     /**

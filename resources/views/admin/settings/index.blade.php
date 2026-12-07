@@ -207,18 +207,6 @@
 
                     <div class="settings-row">
                         <div class="settings-row-copy">
-                            <strong>Two-factor sign-in</strong>
-                            <span>After your password, enter a 6-digit code from a free authenticator app on your phone.</span>
-                            <small>{{ $twoFactorEnabled ? 'On since '.$admin->two_factor_confirmed_at->timezone('Asia/Manila')->format('M j, Y') : ($twoFactorRequired ? 'Required for Administrator accounts.' : 'Not set up.') }}</small>
-                        </div>
-                        <div class="settings-row-action">
-                            <span class="{{ $twoFactorEnabled ? 'settings-on-badge' : 'settings-unavailable-badge' }}">{{ $twoFactorEnabled ? 'On' : 'Not set up' }}</span>
-                            <a class="admin-button admin-button-secondary" href="{{ route('admin.two-factor') }}">{{ $twoFactorEnabled ? 'Manage' : 'Set up' }}</a>
-                        </div>
-                    </div>
-
-                    <div class="settings-row">
-                        <div class="settings-row-copy">
                             <strong>Active sessions</strong>
                             <span>
                                 You are signed in on {{ $activeSessions->count() }}

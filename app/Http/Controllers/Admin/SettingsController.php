@@ -49,8 +49,6 @@ class SettingsController extends Controller
             'passwordChangedLabel' => $passwordChangedAt
                 ? 'Last changed '.CarbonImmutable::parse($passwordChangedAt)->diffForHumans()
                 : 'Last change date unavailable',
-            'twoFactorEnabled' => $request->user()->hasTwoFactor(),
-            'twoFactorRequired' => app(\App\Services\TwoFactorService::class)->requiredFor($request->user()),
             'emergencySmsAvailable' => false,
             'referralTurnaroundDays' => app(\App\Services\ReferralAging::class)->turnaroundDays(),
             'interfaceLanguage' => 'English',

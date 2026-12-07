@@ -129,11 +129,6 @@ services:
         value: COMPASS Support
       - key: RUN_SCHEDULER
         value: "true"
-      # Administrators must set up an authenticator app (two-factor sign-in) and enter its code at
-      # every sign-in. Set to "false" only for a supervised demo. ADMIN_IDLE_MINUTES (default 30)
-      # signs Administrators out after inactivity.
-      - key: ADMIN_TWO_FACTOR_REQUIRED
-        value: "true"
       # Demo account seeding does not provide email verification.
       # OTP demos are limited to local/testing; production always sends mail.
       - key: RUN_SEED_DEMO
