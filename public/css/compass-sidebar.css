@@ -220,6 +220,7 @@ html.dark .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more, html.dark :is
    fits or nearly fits (QA Dec 7). The Helper keeps the stats row because it shows their duty status. */
 @media (min-width: 769px) and (max-height: 860px) {
     .compass-ui .sidebar .nav-item { min-height: 36px; padding-top: 7px; padding-bottom: 7px; }
+    .compass-ui .sidebar .nav-section { padding-top: 12px; padding-bottom: 4px; line-height: 16px; }
     .compass-ui .sidebar .user-stats:not([data-helper-sidebar-stats]) { display: none; }
     .compass-ui .sidebar .sidebar-footer { padding-top: 6px; margin-top: 4px; }
     .compass-ui .sidebar .sidebar-footer form { margin-top: 6px; }

@@ -185,6 +185,9 @@ class UiComponentsTest extends TestCase
         $this->assertGreaterThan(strpos($assets, 'css/compass-layout.css'), strpos($assets, 'css/accessibility-contrast.css'), 'Contrast fixes load last.');
         $css = file_get_contents(public_path('css/accessibility-contrast.css'));
         foreach (['.sr-only', '--green-600: #087341', '--compass-danger: #b91c1c', '.text-gray-400', 'compass-badge-ring', 'prefers-reduced-motion'] as $needle) $this->assertStringContainsString($needle, $css);
+        // Small labels (menu section titles, "Selected period") are a step darker and a pixel larger.
+        $this->assertStringContainsString('.sidebar .nav-section { font-size: 12px; letter-spacing: .08em; color: #475569; }', $css);
+        $this->assertStringContainsString('.co-kpi-period { font-size: 12px; color: #475569; }', $css);
         $this->assertDoesNotMatchRegularExpression('/<span aria-disabled="true" aria-label=/', file_get_contents(resource_path('views/vendor/pagination/tailwind.blade.php')));
         foreach (['professional/profile', 'helper/profile', 'helper/settings', 'moderator/settings'] as $view) {
             $html = file_get_contents(resource_path("views/$view.blade.php"));
