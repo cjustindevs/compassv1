@@ -64,7 +64,7 @@
                 @csrf
                 <input type="hidden" name="_chat_action" value="emergency">
                 <div class="emergency-fields">
-                <label class="form-label" for="emergencyDesc">What is happening?</label>
+                <label class="form-label" for="emergencyDesc">Describe the emergency</label>
                 <textarea id="emergencyDesc" name="description" rows="4" required maxlength="1000" placeholder="Describe the situation and any immediate risk...">{{ old('description') }}</textarea>
                 <label class="form-label" style="margin-top:14px;" for="emergencyAction">Immediate action taken (optional)</label>
                 <textarea id="emergencyAction" name="immediate_action" rows="2" maxlength="500" placeholder="Record the immediate support or escalation steps you took...">{{ old('immediate_action') }}</textarea>
