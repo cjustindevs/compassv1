@@ -2,7 +2,14 @@
 @once
 <style>.analytics-period-form [hidden]{display:none!important}.analytics-period-form label{display:grid;gap:4px;font-size:12px}.analytics-period-form :is(select,input){border:1px solid #d5e0d9;border-radius:8px;padding:8px 10px;background:#fff;font:inherit}.analytics-period-form .analytics-button{padding:8px 12px;border:1px solid #d5e0d9;border-radius:8px;text-decoration:none;color:#087341}.analytics-period-form .analytics-button-primary{background:#078749;color:#fff}.analytics-period-caption{font-size:12px;color:#64748b;margin:8px 0 14px}.co-kpi>small{display:block;margin-top:8px;color:#64748b;font-size:12px}</style>
 @endonce
+@php
+    $shownPeriod = request()->filled('from') ? 'custom' : request('period', 'monthly');
+    $shownLabel = ['today' => 'Today', 'weekly' => 'Last 7 days', 'monthly' => 'Last 30 days', 'semester' => 'Semester', 'all' => 'All time', 'custom' => 'Custom dates'][$shownPeriod] ?? 'Last 30 days';
+    $shownFrom = filled($dates['from'] ?? null) ? \Illuminate\Support\Carbon::parse($dates['from']) : null;
+    $shownTo = filled($dates['to'] ?? null) ? \Illuminate\Support\Carbon::parse($dates['to']) : null;
+@endphp
 <div class="analytics-toolbar" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0">
+    <p class="analytics-period-showing" data-period-showing>Showing <strong>{{ $shownLabel }}</strong>@if($shownFrom && $shownTo && $shownPeriod !== 'all') · {{ $shownFrom->format($shownFrom->year === $shownTo->year ? 'M j' : 'M j, Y') }} – {{ $shownTo->format('M j, Y') }}@endif</p>
     <form method="GET" action="{{ $action }}" class="analytics-period-form" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
         @foreach($filters as $key => $value)<input type="hidden" name="{{ $key }}" value="{{ $value }}">@endforeach
         @php($selectedPeriod = request()->filled('from') ? 'custom' : request('period', 'monthly'))

@@ -116,7 +116,9 @@ html.compass-ui .analytics-period-form {
     align-items: center !important;
     gap: 8px !important;
 }
-html.compass-ui .analytics-period-form label {
+/* From/To stay hidden unless "Custom" is chosen (QA Dec 7: they showed as greyed-out boxes). */
+html.compass-ui .analytics-period-form label[hidden] { display: none !important; }
+html.compass-ui .analytics-period-form label:not([hidden]) {
     display: flex !important;
     align-items: center;
     gap: 8px !important;
@@ -138,6 +140,11 @@ html.compass-ui .analytics-toolbar > .analytics-button {
     min-height: var(--cs-control);
     padding: 0 14px !important;
 }
+/* Which dates the numbers below cover, beside the filter. */
+html.compass-ui .analytics-period-showing { margin: 0 auto 0 0; font-size: var(--cs-small); color: #475569; }
+html.compass-ui .analytics-period-showing strong { color: #163b2d; }
+html.compass-ui.dark .analytics-period-showing { color: #cbd5e1; }
+html.compass-ui.dark .analytics-period-showing strong { color: #e2f3e8; }
 @media (max-width: 640px) {
     html.compass-ui .analytics-toolbar { justify-content: stretch; }
     html.compass-ui .analytics-period-form { width: 100%; }
