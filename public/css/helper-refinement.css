@@ -522,6 +522,17 @@
 .skill-chips .skill-chip:has(input:checked) svg.skill-chip-check { display: inline-block; }
 
 /* Helper dashboard: the "why not eligible" checklist folds into one line. */
-.hf-eligibility-note { margin: 14px 0; }
-.hf-eligibility-note > summary { cursor: pointer; font-weight: 600; color: #b45309; }
-.hf-eligibility-note[open] > summary { margin-bottom: 12px; }
+.hf-eligibility-note { margin: 12px 0 0; }
+.hf-eligibility-note > summary { cursor: pointer; font-weight: 600; color: #05683a; font-size: 14px; }
+.hf-eligibility-note[open] > summary { margin-bottom: 4px; }
+/* QA Dec 7: why the Helper cannot take sessions is shown openly, with a button for what they can fix. */
+.hf-blockers, .compass-ui:not(.compass-ui-admin) .card.hf-blockers { margin: 14px 0; border: 1px solid #f2d29b; border-left: 4px solid #d97706; background: #fffaf0; }
+.hf-blockers-head { display: flex; gap: 12px; align-items: flex-start; }
+.hf-blockers-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #fdecc8; color: #b45309; }
+.hf-blockers h3 { margin: 0; font-size: 17px; color: #7c3d06; }
+.hf-blockers-head p { margin: 2px 0 0; font-size: 14px; color: #6b4a1f; }
+.hf-blockers-list { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.hf-blockers-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #f3e2c0; font-size: 14px; color: #3f2a10; }
+html.dark .hf-blockers, html.compass-ui.dark:not(.compass-ui-admin) .card.hf-blockers { background: #2a2214; border-color: #6b4a1f; border-left-color: #f59e0b; }
+html.dark .hf-blockers h3, html.dark .hf-blockers-head p, html.dark .hf-blockers-list li { color: #fde7c2; }
+html.dark .hf-blockers-list li { background: #1f1a10; border-color: #4a3818; }

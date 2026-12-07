@@ -36,7 +36,31 @@
 @endif
 @if($helper)
 @php $helperBlockers = app(\App\Services\HelperEligibilityService::class)->reasons($helper); @endphp
-@if($helperBlockers !== [])<details class="card hf-eligibility-note"><summary>You can't take sessions right now ({{ count($helperBlockers) }} {{ \Illuminate\Support\Str::plural('reason', count($helperBlockers)) }}). See why</summary><x-eligibility-check :helper="$helper" /></details>@endif @endif
+@if($helperBlockers !== [])
+@php
+    // What the Helper can do about each reason themselves (the rest are for their Adviser or Moderator).
+    $blockerActions = [
+        'A current passed readiness check is required.' => ['Take the readiness check', route('helper.readiness')],
+        'You are not on an official duty shift.' => ['See duty calendar', route('helper.calendar')],
+        'Availability is not set to Available.' => ['Set availability', route('helper.availability')],
+    ];
+@endphp
+<section class="card hf-blockers" role="status" aria-labelledby="hfBlockersTitle">
+    <header class="hf-blockers-head">
+        <span class="hf-blockers-icon" aria-hidden="true"><x-ui-icon name="warning" /></span>
+        <div>
+            <h3 id="hfBlockersTitle">You can't take sessions yet</h3>
+            <p>{{ count($helperBlockers) === 1 ? 'One thing needs to change' : count($helperBlockers).' things need to change' }} before new sessions can reach you.</p>
+        </div>
+    </header>
+    <ul class="hf-blockers-list">
+        @foreach($helperBlockers as $reason)
+            <li><span>{{ $reason }}</span>@if(isset($blockerActions[$reason]))<a class="btn btn-primary btn-sm" href="{{ $blockerActions[$reason][1] }}">{{ $blockerActions[$reason][0] }}</a>@endif</li>
+        @endforeach
+    </ul>
+    <details class="hf-eligibility-note"><summary>See the full checklist</summary><x-eligibility-check :helper="$helper" /></details>
+</section>
+@endif @endif
 @include('helper.partials.duty-summary')
 @php
     $m = $performance['metrics']; $n = $performance['samples'];

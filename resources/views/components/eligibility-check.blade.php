@@ -15,7 +15,7 @@
         ['Service hours open', 'Service is closed for new assignments.', 'New sessions start again during service hours.'],
         ['On a duty shift', 'You are not on an official duty shift.', $self ? 'Duty shifts are set by your Moderator. See Calendar.' : 'Schedule a duty shift.'],
         ['Readiness check passed', 'A current passed readiness check is required.', $self ? 'Take the readiness check.' : 'The Helper must pass a readiness check.'],
-        ['Availability set to Available', 'Availability is not set to Available.', $self ? 'Turn on availability from your dashboard.' : 'The Helper must set themselves Available.'],
+        ['Availability set to Available', 'Availability is not set to Available.', $self ? 'Turn on availability on the Readiness Check page.' : 'The Helper must set themselves Available.'],
         ['Capacity free', 'Another assignment or active session already occupies your capacity.', 'Finish or end the current session first.'],
         ['Under the shift session limit', 'The two-session duty-shift limit has been reached.', 'The limit resets on the next duty shift.'],
     ];
