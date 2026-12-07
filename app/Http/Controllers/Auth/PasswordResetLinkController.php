@@ -11,6 +11,11 @@ use Illuminate\View\View;
 
 class PasswordResetLinkController extends Controller
 {
+    public static function showsDemoLink(): bool
+    {
+        return app()->environment('local') && app(\App\Services\OtpMailConfiguration::class)->demoEnabled();
+    }
+
     /**
      * Display the password reset link request view.
      */
@@ -30,6 +35,19 @@ class PasswordResetLinkController extends Controller
             'email' => ['required', 'email'],
         ]);
 
+        $status = 'If an account matches that email, a password-reset link will be sent. Please check your inbox and spam folder.';
+
+        // Demo mode (APP_ENV=local with OTP_DEMO_MODE=true): no email is sent, so the reset link is
+        // shown on the page, the same way registration shows its code. The live site always emails.
+        if (self::showsDemoLink()) {
+            $email = app(\App\Services\AccountRecoveryService::class)->signInAddress($request->string('email')->toString());
+            $user = \App\Models\User::where('email', $email)->where('is_active', true)->first();
+
+            return back()->withInput($request->only('email'))->with('demo_reset', ['link' => $user
+                ? route('password.reset', ['token' => Password::broker()->createToken($user), 'email' => $user->email])
+                : null]);
+        }
+
         // Resolve a private address to the existing nickname identity. Keep the
         // public response identical for missing accounts and delivery failures.
         try {
@@ -43,6 +61,6 @@ class PasswordResetLinkController extends Controller
             Log::warning('Password reset delivery failed', ['exception_type' => get_class($exception)]);
         }
 
-        return back()->with('status', 'If an account matches that email, a password-reset link will be sent. Please check your inbox and spam folder.');
+        return back()->with('status', $status);
     }
 }

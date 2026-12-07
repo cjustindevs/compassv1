@@ -7,6 +7,22 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    @if(\App\Http\Controllers\Auth\PasswordResetLinkController::showsDemoLink())
+        <div class="mb-4 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-xl p-3" role="status">
+            @if(session()->has('demo_reset'))
+                @if(session('demo_reset.link'))
+                    <p class="font-semibold">Demo mode: emails are not sent on this computer.</p>
+                    <p class="mt-1">Open this link to choose a new password:</p>
+                    <a class="mt-2 inline-flex font-semibold text-emerald-800 underline break-all" href="{{ session('demo_reset.link') }}" data-demo-reset-link>Reset my password</a>
+                @else
+                    <p>Demo mode: no active account uses that email.</p>
+                @endif
+            @else
+                <p>Demo mode: the reset link will be shown here instead of being emailed.</p>
+            @endif
+        </div>
+    @endif
+
     <form method="POST" action="{{ route('password.email') }}">
         @csrf
 
