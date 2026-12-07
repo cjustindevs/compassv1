@@ -2,7 +2,7 @@
 @section('title','Adviser Dashboard - COMPASS')
 @section('content')
 <div class="adviser-page-content">
-    <x-ui.page-header title="Adviser dashboard" description="Your supervised Helpers and authorized case updates.">
+    <x-ui.page-header title="Dashboard" description="Your supervised Helpers and authorized case updates.">
         <x-slot:actions>
             <a class="btn-primary" href="{{ route('adviser.reports', \App\Services\AnalyticsPeriod::fromRequest(request())->dates()) }}">View reports</a>
         </x-slot:actions>

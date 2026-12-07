@@ -234,6 +234,19 @@ class RoleKpiTest extends TestCase
             ->assertSee('performance-kpi-icon', false);
     }
 
+    public function test_dashboard_titles_match_the_menu_item_and_the_helper_greeting_moves_below(): void
+    {
+        $helper = $this->helper();
+        $title = '/<h1[^>]*>\s*Dashboard\s*<\/h1>/';
+        $html = $this->actingAs($helper->user)->get(route('helper.dashboard'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression($title, $html);
+        $this->assertStringContainsString('Good evening, Measured. Here is what is happening with your sessions today.', $html);
+        $this->assertMatchesRegularExpression($title, $this->actingAs($helper->adviser->user)->get(route('adviser.dashboard'))->assertOk()->getContent());
+        $user = User::factory()->create(['role'=>'professional']);
+        \App\Models\PsychologyProfessional::create(['user_account_id'=>$user->id,'first_name'=>'Test','last_name'=>'Professional','email'=>$user->email]);
+        $this->assertMatchesRegularExpression($title, $this->actingAs($user)->get(route('professional.dashboard'))->assertOk()->getContent());
+    }
+
     public function test_professional_completion_submission_is_not_counted_as_completed(): void
     {
         $helper = $this->helper();

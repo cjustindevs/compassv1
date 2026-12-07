@@ -32,7 +32,7 @@
 
 @section('content')
     {{-- No separate Emergency button: the red banner and "Needs your attention" already link there (QA Dec 7). --}}
-    <x-ui.page-header title="Moderator Dashboard" description="Overview of the peer support program" />
+    <x-ui.page-header title="Dashboard" description="Overview of the peer support program" />
 
     @if(session('success'))
         <div class="dashboard-flash success">{{ session('success') }}</div>

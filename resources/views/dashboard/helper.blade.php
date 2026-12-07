@@ -1,7 +1,8 @@
 @extends('layouts.helper')
 @section('title','Dashboard')
-@section('heading','Good '.(now('Asia/Manila')->hour < 12 ? 'morning' : (now('Asia/Manila')->hour < 18 ? 'afternoon' : 'evening')).', '.(($helper ?? null)?->first_name ?? 'Helper'))
-@section('subheading','Here is what is happening with your sessions today.')
+{{-- Page titles match the menu item (Dashboard) on every role; the greeting moves to the line below. --}}
+@section('heading','Dashboard')
+@section('subheading','Good '.(now('Asia/Manila')->hour < 12 ? 'morning' : (now('Asia/Manila')->hour < 18 ? 'afternoon' : 'evening')).', '.(($helper ?? null)?->first_name ?? 'Helper').'. Here is what is happening with your sessions today.')
 @section('header-actions')<x-analytics-period :action="route('helper.dashboard')" :dates="$analyticsDates" />@endsection
 @section('content')
 <div class="hf-page">

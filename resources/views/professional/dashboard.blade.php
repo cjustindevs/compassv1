@@ -238,7 +238,7 @@
                     <x-ui-icon name="menu"  />
                 </button>
                 <div>
-                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">Professional Dashboard</h1>
+                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">Dashboard</h1>
                     <p class="text-sm text-gray-500 hidden sm:block">
                         Welcome back, {{ $professional->title ?? auth()->user()->name }}
                     </p>
