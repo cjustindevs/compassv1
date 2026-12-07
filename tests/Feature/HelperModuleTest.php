@@ -89,7 +89,7 @@ class HelperModuleTest extends TestCase
             ->assertOk()->assertSee('Session Documentation');
     }
 
-    public function test_helper_dashboard_is_simpler_and_only_flags_blockers_in_one_collapsed_line(): void
+    public function test_helper_dashboard_shows_blockers_in_one_warning_card_with_the_checklist_folded(): void
     {
         $html = $this->actingAs($this->helperUser)->get(route('helper.dashboard'))->assertOk()->getContent();
 
@@ -98,7 +98,13 @@ class HelperModuleTest extends TestCase
         if ($blockers === []) {
             $this->assertStringNotContainsString('eligibilityTitle', $html);
         } else {
-            $this->assertMatchesRegularExpression('/<details class="card hf-eligibility-note"><summary>You can.t take sessions right now/', $html);
+            // QA Dec 7: the reasons are shown openly (one warning card), the full checklist stays folded.
+            $this->assertStringContainsString('class="card hf-blockers"', $html);
+            $this->assertStringContainsString("You can't take sessions yet", $html);
+            foreach ($blockers as $reason) {
+                $this->assertStringContainsString(e($reason), $html);
+            }
+            $this->assertMatchesRegularExpression('/<details class="hf-eligibility-note"><summary>See the full checklist<\/summary>/', $html);
             $this->assertStringContainsString('eligibilityTitle', $html);
         }
     }
