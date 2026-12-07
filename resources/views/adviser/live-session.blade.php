@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Watching live session - COMPASS')
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Live session', 'target' => $session])
 <div class="adviser-page-content lw-page" data-live-feed="{{ route('adviser.live.feed', $session->id) }}" data-live-notes="{{ route('adviser.live.notes', $session->id) }}">
     @php($risk = $session->risk_level ?? 'low')
     <x-ui.page-header title="Live session" description="Read-only supervision, recorded in the audit log. Reading the chat is not shown to the participants; when you listen to a call, they see that an Adviser is listening." :back-href="route('adviser.live.index')" back-label="Back to Live sessions" />

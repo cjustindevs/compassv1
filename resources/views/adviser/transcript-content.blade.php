@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Authorized transcript - COMPASS')
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Session transcript', 'target' => $session])
 @php
     $helperName = $session->helper?->full_name ?: 'Helper';
     $sessionDate = ($session->created_date ?? $session->created_at)?->copy()->timezone('Asia/Manila');

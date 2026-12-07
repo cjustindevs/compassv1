@@ -6,6 +6,7 @@
 @section('subheading', 'Case ' . $session->reference_number . ' · ' . ($session->seeker->generated_alias ?? 'Seeker'))
 
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Session notes', 'target' => $session])
 
         <a href="{{ route('helper.cases.show', ['id' => $session->id]) }}" class="btn btn-secondary btn-sm mb-4"><x-ui-icon name="arrow-left"  /> Back to case</a>
 

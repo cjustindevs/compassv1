@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Emergency Review - COMPASS')
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Emergency details', 'target' => $alert])
 @php
     $terminal = in_array($alert->status, ['resolved', 'closed']);
     $risk = strtolower($alert->risk_level ?? '');

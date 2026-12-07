@@ -303,6 +303,7 @@
 @endsection
 
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Helper chat', 'target' => $session])
 @include('session.connection-status')
 
     <input type="hidden" id="sessionId" value="{{ $session->id }}">

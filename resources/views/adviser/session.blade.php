@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Session documentation - COMPASS')
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Session documentation', 'target' => $session])
 <div class="adviser-page-content">
     <x-ui.page-header title="Session documentation" description="Review the Helper's submitted summary, reflection, and correction history." :back-href="route('adviser.dashboard')" back-label="Back to Dashboard" />
     <x-ui.card>

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Session conversation - COMPASS')
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Screening conversation', 'target' => $session])
 <div class="adviser-page-content">
     <x-ui.page-header title="Session conversation"
         description="Read-only view for this screening review. Access is audited and uses aliases only."

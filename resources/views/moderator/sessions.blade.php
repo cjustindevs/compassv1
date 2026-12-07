@@ -49,6 +49,7 @@
 @endpush
 
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Session monitoring', 'target' => null])
     @php
         $riskTone = fn ($level) => match ($level) { 'emergency' => 'red', 'high' => 'orange', 'moderate' => 'amber', default => 'green' };
     @endphp

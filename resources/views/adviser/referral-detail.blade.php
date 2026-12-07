@@ -41,6 +41,7 @@
 @endpush
 
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Referral details', 'target' => $referral])
 @php
     $identityReady = app(\App\Services\IdentityVaultService::class)->hasCurrentSubmission($referral);
     $priorityTone = ['low' => 'neutral', 'moderate' => 'amber', 'high' => 'red', 'emergency' => 'red'];

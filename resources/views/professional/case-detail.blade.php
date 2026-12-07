@@ -265,6 +265,7 @@
     @include('partials.ui-assets')
 </head>
 <body class="compass-compact professional-referral-page">
+@include('partials.sensitive-guard', ['page' => 'Case details', 'target' => $case])
 
     @include('layouts.partials.professional-sidebar')
 

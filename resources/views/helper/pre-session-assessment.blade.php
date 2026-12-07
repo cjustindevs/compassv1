@@ -6,6 +6,7 @@
 @section('subheading', 'Review seeker info before starting the session.')
 
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Pre-session assessment', 'target' => $session])
 
     <a href="{{ route('helper.cases.show', ['id' => $session->id]) }}" class="btn btn-secondary btn-sm mb-4">
         <x-ui-icon name="arrow-left"  /> Back to case

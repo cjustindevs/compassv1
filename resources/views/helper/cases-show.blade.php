@@ -6,6 +6,7 @@
 @section('subheading', $session->seeker->generated_alias ?? 'Seeker')
 
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Case details', 'target' => $session])
 @php
     $returnedEmergency = $session->emergencyAlerts()->where('review_decision','rejected')->latest('id')->first();
 @endphp

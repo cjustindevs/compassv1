@@ -101,6 +101,7 @@
 @endpush
 
 @section('content')
+@include('partials.sensitive-guard', ['page' => 'Helper evaluation', 'target' => $report])
 <div class="adviser-page-content">
     <x-ui.page-header title="Evaluate Helper" description="Competency evaluation form" back-href="{{ route('adviser.evaluations') }}" back-label="Back to Pending Evaluations">
         <x-slot:actions>
