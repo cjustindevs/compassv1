@@ -35,6 +35,9 @@
         <a href="{{ route('adviser.helpers') }}" class="nav-item {{ request()->routeIs('adviser.helpers*', 'adviser.helper*') ? 'active' : '' }}" title="Manage Helpers">
             <x-ui-icon name="users"  /><span class="nav-text">Manage Helpers</span>
         </a>
+        <a href="{{ route('adviser.schedule') }}" class="nav-item {{ request()->routeIs('adviser.schedule*') ? 'active' : '' }}" title="Helper Schedules">
+            <x-ui-icon name="clock"  /><span class="nav-text">Helper Schedules</span>
+        </a>
         @php($liveCount = auth()->user()?->adviser ? \App\Models\Session::where('session_status', 'active')->where('session_type', 'chat')->where('is_test_record', false)->whereHas('helper', fn ($q) => $q->where('adviser_id', auth()->user()->adviser->id))->count() : 0)
         <a href="{{ route('adviser.live.index') }}" class="nav-item {{ request()->routeIs('adviser.live.*') ? 'active' : '' }}" title="Live Sessions">
             <x-ui-icon name="eye"  /><span class="nav-text">Live Sessions</span>@if($liveCount)<span class="nav-badge">{{ $liveCount }}</span>@endif
@@ -63,9 +66,6 @@
         </a>
         <a href="{{ route('adviser.calendar') }}" class="nav-item {{ request()->routeIs('adviser.calendar*') ? 'active' : '' }}" title="Calendar">
             <x-ui-icon name="calendar"  /><span class="nav-text">Calendar</span>
-        </a>
-        <a href="{{ route('adviser.schedule') }}" class="nav-item {{ request()->routeIs('adviser.schedule*') ? 'active' : '' }}" title="Helper Schedules">
-            <x-ui-icon name="clock"  /><span class="nav-text">Helper Schedules</span>
         </a>
         <a href="{{ route('adviser.transcripts') }}" class="nav-item {{ request()->routeIs('adviser.transcripts*', 'adviser.transcript*') ? 'active' : '' }}" title="Transcripts">
             <x-ui-icon name="file-text"  /><span class="nav-text">Transcripts</span>

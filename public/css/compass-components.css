@@ -375,7 +375,9 @@ html.compass-ui .co-overview .co-kpi > strong, html.compass-ui .analytics-measur
 
 /* "Needs your attention" uses the same three columns as the number cards below it on desktop, so a
    single card no longer stretches across the whole row (phone rules above stay as they are). */
-@media (min-width: 769px) { .ui-attention-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 769px) { .ui-attention-grid { grid-template-columns: repeat(var(--attention-columns, 3), minmax(0, 1fr)); } }
+/* Counts share one width, so "29" and "2" line their labels up. */
+.ui-attention-count { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Top-right notification bell: a slim bar at the top of the main content, bell on the right. */
 .ui-bellbar { display: flex; justify-content: flex-end; margin: -6px 0 6px; min-height: 0; }

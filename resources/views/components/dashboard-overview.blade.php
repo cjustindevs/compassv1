@@ -53,7 +53,7 @@
     @if(auth()->user()?->role === 'adviser')
         <header class="co-charts-heading"><h2>Performance at a glance</h2><a href="{{ route('performance.analytics', request()->only(['period', 'from', 'to'])) }}">Open Performance Analytics</a></header>
     @endif
-    <div class="co-charts">@foreach($orderedCharts as $chart)<x-dashboard-chart :chart="$chart" :smooth="$smoothLines" />@endforeach</div>
+    <div class="co-charts-wrap"><div class="co-charts">@foreach($orderedCharts as $chart)<x-dashboard-chart :chart="$chart" :smooth="$smoothLines" />@endforeach</div></div>
     @if($showRecent)<article class="card dashboard-card co-recent"><header class="card-header"><h3>{{ auth()->user()?->role === 'moderator' ? 'Recent emergency activity' : 'Recent case activity' }}</h3></header><ul>@forelse($overview['recent'] as $item)<li><span>{{ $item['label'] }}</span><time>{{ $item['at'] }}</time></li>@empty<li>No recorded case activity yet.</li>@endforelse</ul></article>@endif
     @endif
 </section>

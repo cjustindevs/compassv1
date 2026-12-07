@@ -13,6 +13,9 @@
 .co-kpi-period{display:block;font-size:11px;color:#64748b;margin-top:auto}
 
 /* Dashboard charts: the same two equal columns as every other chart grid. */
+/* QA Dec 6: always two charts per row (2 on top, 2 below) unless the content area itself is narrow
+   (a phone or a very zoomed-in window), measured on the content area rather than the whole screen. */
+.co-charts-wrap{container-type:inline-size}
 .co-charts{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
-@media(max-width:1000px){.co-charts{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:640px){.co-charts{grid-template-columns:minmax(0,1fr)}}
 .co-charts-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:24px 0 12px}.co-charts-heading h2{margin:0}.co-charts-heading a{color:#087341;font-size:14px;font-weight:600}

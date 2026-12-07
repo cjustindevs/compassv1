@@ -3,7 +3,8 @@
 @if($items->isNotEmpty())
     <section class="ui-attention" aria-label="{{ $title }}">
         <h2 class="ui-attention-title">{{ $title }}</h2>
-        <div class="ui-attention-grid">
+        {{-- One row on desktop: as many columns as there are items (up to 4), so a fourth card never wraps alone. --}}
+        <div class="ui-attention-grid" style="--attention-columns: {{ min(4, max(2, $items->count())) }}">
             @foreach($items as $item)
                 <a href="{{ $item['href'] }}" class="ui-attention-item ui-attention-item--{{ $item['tone'] ?? 'neutral' }}">
                     <strong class="ui-attention-count">{{ (int) $item['count'] }}</strong>
