@@ -84,7 +84,7 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--admin-text); font-size: 12px; }
 .admin-search input::placeholder { color: #7d899a; }
 .admin-search kbd { display: inline-flex; min-width: 28px; height: 25px; align-items: center; justify-content: center; border: 1px solid #dfe5ed; border-radius: 8px; background: #fff; color: #8b95a6; font-family: inherit; font-size: 11px; font-weight: 700; }
-.header-actions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; gap: 6px; }
+.header-actions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; gap: 14px; }
 .header-action { position: relative; }
 .notification-badge { position: absolute; top: 1px; right: 1px; display: grid; min-width: 16px; height: 16px; padding: 0 4px; place-items: center; border: 2px solid #fff; border-radius: 99px; background: #ef4b54; color: #fff; font-size: 11px; font-weight: 800; }
 .profile-menu { position: relative; min-width: 0; margin-left: 5px; }

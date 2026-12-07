@@ -332,7 +332,7 @@
             .chat-header .back-btn { font-size: 16px; }
         }
 
-        .chat-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-inline-start:auto;flex-shrink:0;max-width:100%}
+        .chat-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:16px;margin-inline-start:auto;flex-shrink:0;max-width:100%}
         .chat-header-actions .session-timer{white-space:nowrap}
         .chat-session-end{margin:0;flex-shrink:0}
         .chat-header .chat-session-end .end-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 12px;border:1px solid #b91c1c;border-radius:8px;background:#b91c1c;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
