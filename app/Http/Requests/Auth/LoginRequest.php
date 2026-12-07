@@ -67,7 +67,8 @@ class LoginRequest extends FormRequest
             ]);
         }
 
-        // The "Administrator signed in" audit entry is written by LoginCompletion.
+        // The "Administrator signed in" audit entry is written by LoginCompletion, after the
+        // authenticator code when two-factor is on.
         RateLimiter::clear($this->throttleKey());
     }
 

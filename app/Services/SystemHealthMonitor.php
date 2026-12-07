@@ -199,6 +199,7 @@ class SystemHealthMonitor
             ['label' => 'HTTPS address', 'ok' => str_starts_with((string) config('app.url'), 'https://') || ! $production, 'detail' => str_starts_with((string) config('app.url'), 'https://') ? 'Site address uses HTTPS' : ($production ? 'APP_URL does not start with https://' : 'Not required on this local copy')],
             $this->emailLinkCheck(),
             ['label' => 'Secure cookies', 'ok' => (bool) config('session.secure') || ! $production, 'detail' => config('session.secure') ? 'Sign-in cookies only travel over HTTPS' : ($production ? 'Set SESSION_SECURE_COOKIE=true' : 'Not required on this local copy')],
+            ['label' => 'Administrator two-factor', 'ok' => (bool) config('compass.admin_two_factor_required'), 'detail' => config('compass.admin_two_factor_required') ? 'Required for Administrators' : 'Not required. Set ADMIN_TWO_FACTOR_REQUIRED=true'],
             ['label' => 'Helper duty rules', 'ok' => ! config('app.relax_duty_hours'), 'detail' => config('app.relax_duty_hours') ? 'Testing mode: verification, duty and readiness checks are skipped (RELAX_DUTY_HOURS=true)' : 'Enforced'],
             ['label' => 'Demo accounts', 'ok' => ! config('compass.run_seed_demo'), 'detail' => config('compass.run_seed_demo') ? 'Demo accounts with known passwords are created on start (RUN_SEED_DEMO=true)' : 'Not created on start'],
         ];

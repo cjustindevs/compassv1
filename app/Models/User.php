@@ -139,6 +139,8 @@ class User extends Authenticatable
         return $this->email;
     }
 
+    public function hasTwoFactor(): bool { return $this->two_factor_confirmed_at !== null && $this->two_factor_secret !== null; }
+
     public function isAdmin(): bool { return $this->role === 'admin'; }
     public function isAdviser(): bool { return $this->role === 'adviser'; }
     public function isHelper(): bool { return $this->role === 'helper'; }

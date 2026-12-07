@@ -8,7 +8,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * The last part of every sign-in, after the password: one active device per account, the Administrator sign-in audit, and the
+ * The last part of every sign-in (after the password, and after the authenticator code when
+ * two-factor is on): one active device per account, the Administrator sign-in audit, and the
  * role's home page.
  */
 class LoginCompletion
