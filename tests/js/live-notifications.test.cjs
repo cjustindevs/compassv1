@@ -101,3 +101,11 @@ test('loading shared notifications twice creates only one toast stack and one po
 });
 
 
+
+test('the feed poll is marked as a background request so the server never treats the JSON feed as the last page visited',async()=>{
+    const r=notices(new Map(),5000,null,false,false);await r.flush();
+    const feed=r.requests.find(request=>request.url.startsWith('/notifications/feed'));
+    assert.ok(feed,'the feed was requested');
+    assert.equal(feed.options.headers['X-Requested-With'],'XMLHttpRequest');
+    assert.equal(feed.options.headers.Accept,'application/json');
+});

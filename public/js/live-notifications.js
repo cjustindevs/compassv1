@@ -43,7 +43,7 @@
         if(!subscribed&&window.Echo){try{window.Echo.private(`notifications.${config.user}`).listen('.NotificationsChanged',refresh);subscribed=true;}catch{}}
         if(pending||document.hidden||!navigator.onLine)return;pending=true;
         try{
-            const response=await fetch(config.feed+(seen===null?'':'?after='+seen),{headers:{Accept:'application/json'},cache:'no-store'});if(!response.ok)return;
+            const response=await fetch(config.feed+(seen===null?'':'?after='+seen),{headers:{Accept:'application/json','X-Requested-With':'XMLHttpRequest'},cache:'no-store'});if(!response.ok)return;
             const data=await response.json();count.textContent=data.count>99?'99+':String(data.count);count.hidden=!data.count;bell.setAttribute('aria-label',`${data.count} unread notifications`);
             const pendingCount=data.workflow?.pending_action_count||0;workLink.hidden=!pendingCount;workLink.textContent=`${pendingCount} unread action updates`;
             if (Array.isArray(data.workflow?.unread_important_notice_ids)) window.CompassImportantNotices?.reconcileUnread(data.workflow.unread_important_notice_ids);
