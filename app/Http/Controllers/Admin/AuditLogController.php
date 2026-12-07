@@ -37,6 +37,7 @@ class AuditLogController extends Controller
         'resources' => 'Resource Library',
         'backups' => 'Backups',
         'reports' => 'Reports',
+        'screen_capture' => 'Screenshot or copy attempt',
         'system' => 'System',
     ];
 
@@ -168,6 +169,7 @@ class AuditLogController extends Controller
             'resources' => ['resource', 'library'],
             'backups' => ['backup', 'restore'],
             'reports' => ['report', 'export'],
+            'screen_capture' => ['screen_capture'],
             default => ['system', 'configuration'],
         };
 
@@ -274,6 +276,7 @@ class AuditLogController extends Controller
         $terms = Str::lower(($module ?? '').' '.$action);
 
         return match (true) {
+            Str::contains($terms, ['screen_capture']) => 'screen_capture',
             Str::contains($terms, ['auth', 'login', 'password']) => 'authentication',
             Str::contains($terms, ['role', 'permission']) => 'permissions',
             Str::contains($terms, ['referral', 'assignment']) => 'referrals',
