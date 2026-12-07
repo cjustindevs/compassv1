@@ -380,7 +380,9 @@ html.compass-ui .co-overview .co-kpi > strong, html.compass-ui .analytics-measur
 .ui-attention-count { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; }
 
 /* Top-right notification bell: a slim bar at the top of the main content, bell on the right. */
-.ui-bellbar { display: flex; justify-content: flex-end; margin: -6px 0 6px; min-height: 0; }
+/* Its own strip with a thin divider, so the page's buttons below never crowd the bell (QA Dec 7). */
+.ui-bellbar { display: flex; justify-content: flex-end; margin: -6px 0 20px; padding-bottom: 12px; border-bottom: 1px solid #e3ebe6; min-height: 0; }
+html.dark .ui-bellbar { border-bottom-color: rgba(255,255,255,.12); }
 .ui-bellbar[hidden] { display: none; }
 .ui-bell { position: relative; display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; border: 1px solid #e2e8e4; background: #fff; color: #374151; text-decoration: none; flex: none; }
 .ui-bell:hover { border-color: #087341; color: #087341; }

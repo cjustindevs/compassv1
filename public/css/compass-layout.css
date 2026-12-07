@@ -119,10 +119,11 @@
    transparent action row instead of a sticky white bar with only a bell in it. */
 @media (min-width: 769px) {
     .compass-ui .mobile-appbar {
-        position: static; justify-content: flex-end; padding: 16px 28px 0;
-        background: transparent; border-bottom: 0; z-index: auto;
+        position: static; justify-content: flex-end; padding: 12px 28px 12px; margin: 0 0 8px;
+        background: transparent; border-bottom: 1px solid #e3ebe6; z-index: auto;
     }
-    .compass-ui .mobile-appbar + .workspace-content { padding-top: 4px; }
+    /* QA Dec 7: the bell sits in its own strip with a thin divider, so page buttons below never crowd it. */
+    .compass-ui .mobile-appbar + .workspace-content { padding-top: 16px; }
 }
 
 /* Tablet widths (769–1150px) keep the 264px rail, so two-column page grids would leave a
