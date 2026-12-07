@@ -28,6 +28,9 @@
 .tool-btn--quiet { background: none; border: 0; color: #64746b; padding: 10px 8px; }
 .tool-toggle[aria-pressed="true"] { border-color: var(--tool); background: var(--tool-soft); color: var(--tool); }
 .tool-note { margin: 0; font-size: 13px; color: #64746b; }
+.tool-voice-pick { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #374151; }
+.tool-voice-pick[hidden] { display: none; }
+.tool-voice-pick select { min-height: 42px; max-width: 100%; padding: 8px 12px; border: 1px solid #dfe6e2; border-radius: 12px; background: #fff; font: inherit; font-size: 14px; color: inherit; }
 .tool-bar { height: 6px; border-radius: 99px; background: #eef2ef; overflow: hidden; }
 .tool-bar > span { display: block; height: 100%; width: 0; background: var(--tool); border-radius: 99px; transition: width .6s linear; }
 .tool-meta { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #64746b; font-variant-numeric: tabular-nums; }

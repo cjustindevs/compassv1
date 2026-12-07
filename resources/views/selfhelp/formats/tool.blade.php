@@ -61,8 +61,13 @@
         <div class="tool-actions">
             <button type="button" class="tool-btn tool-btn--go" data-start><x-ui-icon name="play" /> Start</button>
             <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-voice aria-pressed="false"><x-ui-icon name="microphone" /> Voice guide</button>
+            <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-music aria-pressed="false" hidden><x-ui-icon name="play-circle" /> <span data-music-label>Calming music</span></button>
             @if($format === 'breathing')<button type="button" class="tool-btn tool-btn--soft tool-toggle" data-sound aria-pressed="false"><x-ui-icon name="bell" /> Soft tone</button>@endif
         </div>
+        <label class="tool-voice-pick" data-voice-picker hidden>
+            <span>Voice</span>
+            <select data-voice-choice aria-label="Voice for the voice guide"></select>
+        </label>
     </div>
 
     {{-- Run --}}
@@ -79,6 +84,7 @@
             <div class="tool-actions" style="justify-content:center">
                 <button type="button" class="tool-btn tool-btn--soft" data-pause>Pause</button>
                 <button type="button" class="tool-btn tool-btn--quiet" data-stop>Finish</button>
+                <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-music aria-pressed="false" hidden><x-ui-icon name="play-circle" /> <span data-music-label>Calming music</span></button>
             </div>
         @elseif($format === 'grounding')
             <ul class="gr-senses" data-senses aria-hidden="true"></ul>
@@ -92,6 +98,7 @@
                 <button type="button" class="tool-btn tool-btn--go" data-next>Next sense</button>
                 <button type="button" class="tool-btn tool-btn--quiet" data-stop>Finish early</button>
                 <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-voice aria-pressed="false"><x-ui-icon name="microphone" /> Voice guide</button>
+            <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-music aria-pressed="false" hidden><x-ui-icon name="play-circle" /> <span data-music-label>Calming music</span></button>
             </div>
         @elseif($format === 'relaxation')
             <div class="rx-now" data-focus aria-live="polite">
@@ -109,6 +116,7 @@
                 <button type="button" class="tool-btn tool-btn--soft" data-skip>Skip this group</button>
                 <button type="button" class="tool-btn tool-btn--quiet" data-stop>Finish</button>
                 <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-voice aria-pressed="false"><x-ui-icon name="microphone" /> Voice guide</button>
+            <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-music aria-pressed="false" hidden><x-ui-icon name="play-circle" /> <span data-music-label>Calming music</span></button>
             </div>
         @else
             <div class="gd-card" data-focus aria-live="polite">
@@ -122,6 +130,7 @@
                 <button type="button" class="tool-btn tool-btn--soft" data-skip>Next</button>
                 <button type="button" class="tool-btn tool-btn--quiet" data-stop>Finish</button>
                 <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-voice aria-pressed="false"><x-ui-icon name="microphone" /> Voice guide</button>
+            <button type="button" class="tool-btn tool-btn--soft tool-toggle" data-music aria-pressed="false" hidden><x-ui-icon name="play-circle" /> <span data-music-label>Calming music</span></button>
             </div>
         @endif
     </div>

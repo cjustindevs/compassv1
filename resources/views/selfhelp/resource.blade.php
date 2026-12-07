@@ -278,6 +278,7 @@
     @include('partials.viewer-sidebar', ['seekerSidebar' => ['active' => ['selfhelp*'], 'role' => 'Help Seeker']])
 
     <script src="{{ asset('js/calm-music.js') }}?v={{ filemtime(public_path('js/calm-music.js')) }}"></script>
+    <script src="{{ asset('js/calm-voice.js') }}?v={{ filemtime(public_path('js/calm-voice.js')) }}"></script>
     <script src="{{ asset('js/selfhelp-tools.js') }}?v={{ filemtime(public_path('js/selfhelp-tools.js')) }}" defer></script>
     <script>
         const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
@@ -416,7 +417,7 @@
             window.compassCurrentStepText = () => (stepping ? steps[current] : card).innerText;
         })();
 
-        // ── Listen: read the current step aloud with the device's built-in voice ──
+        // ── Listen: read the current step aloud with the most natural voice on the device (public/js/calm-voice.js) ──
         (() => {
             const btn = document.querySelector('[data-listen]');
             if (!btn || !('speechSynthesis' in window)) return;
@@ -425,12 +426,16 @@
             btn.addEventListener('click', () => {
                 if (btn.getAttribute('aria-pressed') === 'true') return stop();
                 const text = window.compassCurrentStepText ? window.compassCurrentStepText() : document.getElementById('resourceSteps').innerText;
-                const utterance = new SpeechSynthesisUtterance(text.replace(/\s+/g, ' ').trim());
-                utterance.rate = 0.92;
-                utterance.onend = stop;
-                utterance.onerror = stop;
-                speechSynthesis.cancel();
-                speechSynthesis.speak(utterance);
+                const spoken = text.replace(/\s+/g, ' ').trim();
+                if (window.CompassVoice) window.CompassVoice.speak(spoken, { rate: 0.92, onend: stop });
+                else {
+                    const utterance = new SpeechSynthesisUtterance(spoken);
+                    utterance.rate = 0.92;
+                    utterance.onend = stop;
+                    utterance.onerror = stop;
+                    speechSynthesis.cancel();
+                    speechSynthesis.speak(utterance);
+                }
                 btn.setAttribute('aria-pressed', 'true');
                 btn.textContent = 'Stop reading';
             });

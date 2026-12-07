@@ -10,11 +10,13 @@
     const FEEL = ['Very tense', 'Tense', 'Okay', 'Calm', 'Very calm'];
     const fmt = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.max(0, seconds) % 60).padStart(2, '0')}`;
 
-    // Spoken cues with the device's built-in voice (optional, per tool).
+    // Spoken cues (optional, per tool). public/js/calm-voice.js picks the most natural voice on the
+    // device and remembers the person's choice; without it, fall back to the default voice.
     const voice = {
         on: false,
         say(text) {
             if (!this.on || !('speechSynthesis' in window)) return;
+            if (window.CompassVoice) { window.CompassVoice.speak(text); return; }
             speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(text);
             u.rate = 0.9;
@@ -23,6 +25,15 @@
         stop() { if ('speechSynthesis' in window) speechSynthesis.cancel(); },
     };
     window.addEventListener('pagehide', () => voice.stop());
+
+    // Calming music (public/js/calm-music.js) can play together with the voice guide.
+    let music = null;
+    function musicPlayer() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!music && AudioCtx && window.CompassCalmMusic) music = window.CompassCalmMusic.createPlayer(AudioCtx);
+        return music;
+    }
+    window.addEventListener('pagehide', () => music?.stop());
 
     // A soft tone at each change, generated in the browser.
     let audio = null;
@@ -86,6 +97,22 @@
                 voice.on = !voice.on;
                 root.querySelectorAll('[data-voice]').forEach((b) => b.setAttribute('aria-pressed', String(voice.on)));
                 if (!voice.on) voice.stop();
+            });
+        });
+        if (!('speechSynthesis' in window)) root.querySelectorAll('[data-voice-picker]').forEach((el) => { el.hidden = true; });
+        else window.CompassVoice?.bindPickers(root);
+        root.querySelectorAll('[data-music]').forEach((button) => {
+            if (!musicPlayer()) { button.hidden = true; return; }
+            button.hidden = false;
+            button.addEventListener('click', () => {
+                const player = musicPlayer();
+                const on = !player.playing;
+                on ? player.start() : player.stop();
+                root.querySelectorAll('[data-music]').forEach((b) => {
+                    b.setAttribute('aria-pressed', String(on));
+                    const label = b.querySelector('[data-music-label]');
+                    if (label) label.textContent = on ? 'Stop music' : 'Calming music';
+                });
             });
         });
         return { show, finish, stages };
