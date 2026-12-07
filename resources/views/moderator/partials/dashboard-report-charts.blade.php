@@ -7,6 +7,7 @@
             @include('moderator.partials.distribution',['values'=>$caseCharts[$key]['values'],'chartTitle'=>$caseCharts[$key]['title']])
         @endif
     @endforeach
+    <x-chart-group-empty />
     </div>
 </x-ui.card>
 <x-ui.card title="Helpers and competency">
@@ -18,5 +19,6 @@
                 ->filter(fn ($row) => $row['value'] !== null)->sortBy('value')->values();
         @endphp
         <x-analytics-chart title="Competency by skill" description="Average of current-rubric evaluations in the selected period, on a 1–5 scale. Lowest first." :chart="['type'=>'bar','scale'=>[0,5],'unit'=>'','labels'=>$skillScores->pluck('label')->all(),'datasets'=>[['label'=>'Average score (1–5)','data'=>$skillScores->pluck('value')->all()]]]" />
+        <x-chart-group-empty>No open sessions right now and no competency evaluations in the selected period.</x-chart-group-empty>
     </div>
 </x-ui.card>

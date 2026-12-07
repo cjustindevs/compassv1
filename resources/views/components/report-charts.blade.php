@@ -44,6 +44,7 @@
         @foreach($cards as $card)
             <x-analytics-chart :title="$card['title']" :description="$card['description'] ?? null" :chart="$card['chart']" :definition="$card['definition'] ?? null" />
         @endforeach
+        <x-chart-group-empty />
     </div>
 </section>
 @once

@@ -282,3 +282,19 @@ html.compass-ui :is(.workspace-content, .main-content, .admin-content) input[typ
 @media (hover: none) and (pointer: coarse) {
     .compass-ui .ui-skip-link { display: none; }
 }
+
+/* Chart groups with no data at all: one short message (x-chart-group-empty) instead of a tall
+   "No data for this period" box per chart. Needs two or more charts and none drawn. */
+.chart-group-empty { display: none; }
+:is(.analytics-chart-grid, .co-charts):not(:has([data-chart-frame])):has(> .analytics-chart-card ~ .analytics-chart-card) > .analytics-chart-card { display: none; }
+:is(.analytics-chart-grid, .co-charts):not(:has([data-chart-frame])):has(> .analytics-chart-card ~ .analytics-chart-card) > .chart-group-empty {
+    display: flex; align-items: center; gap: 12px; grid-column: 1 / -1;
+    padding: 14px 16px; border: 1px dashed #cbd5e1; border-radius: 12px; background: #f8fafc; color: #334155;
+}
+.chart-group-empty-icon { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #64748b; }
+.chart-group-empty strong { display: block; font-size: 14px; color: #1f2937; }
+.chart-group-empty p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: #475569; }
+html.dark :is(.analytics-chart-grid, .co-charts) > .chart-group-empty { border-color: #334155; background: #0f172a; color: #cbd5e1; }
+html.dark .chart-group-empty-icon { background: #1e293b; color: #94a3b8; }
+html.dark .chart-group-empty strong { color: #e2e8f0; }
+html.dark .chart-group-empty p { color: #94a3b8; }

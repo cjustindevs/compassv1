@@ -140,7 +140,11 @@ class ModeratorReferenceLayoutTest extends TestCase
         EmergencyResource::create(['agency_name' => 'Private hotline', 'hotline' => '54321', 'status' => 'active'])->forceFill(['visibility' => 'private'])->save();
         $this->get(route('moderator.emergency'))->assertOk()->assertSee('No active emergency cases')->assertSee('Published hotline')->assertDontSee('Private hotline')->assertViewHas('stats', fn ($r) => $r['average_response'] === '0 min');
         $this->get(route('moderator.reports'))->assertOk()->assertSee('No activity matches these filters');
-        $this->get(route('moderator.dashboard'))->assertOk()->assertSee('No data for this period');
+        $this->get(route('moderator.dashboard'))->assertOk()->assertSee('No data for this period')
+            // When a whole chart group is empty, CSS swaps its empty cards for this one message.
+            ->assertSee('<div class="chart-group-empty">', false)->assertSee('No data for these dates yet');
+        $css = file_get_contents(public_path('css/compass-system.css'));
+        $this->assertStringContainsString(':not(:has([data-chart-frame])):has(> .analytics-chart-card ~ .analytics-chart-card) > .chart-group-empty', $css);
         $this->alert('acknowledged')->forceFill(['acknowledged_at' => now()->addHour()])->save();
         $this->alert('acknowledged')->forceFill(['acknowledged_at' => now()->subHour()])->save();
         $this->get(route('moderator.emergency'))->assertOk()->assertViewHas('stats', fn ($r) => $r['average_response'] === '0 min');

@@ -286,7 +286,8 @@ class ProfessionalModuleTest extends TestCase
         $this->assertStringNotContainsString('data-analytics-chart', $reports);
         $this->assertStringContainsString('Referral records', $reports);
         $this->assertStringContainsString('href="'.route('professional.dashboard').'"', $reports);
-        $this->get(route('professional.dashboard'))->assertOk()->assertSee('data-analytics-chart', false);
+        $this->get(route('professional.dashboard'))->assertOk()->assertSee('data-analytics-chart', false)
+            ->assertSee('No referrals were received or completed in the selected period.');
     }
 
     public function test_notifications_are_reached_from_each_roles_own_sidebar(): void
