@@ -11,6 +11,8 @@
 .kpi-attention-tag{display:none}
 .co-kpis .co-kpi.is-attention,.performance-kpi.is-attention,#dashboard-analytics .co-overview .co-kpi.is-attention{border-color:#f5d08a!important;background:#fffbeb!important;box-shadow:inset 0 3px 0 #d97706!important}
 .co-kpis .co-kpi.is-attention>strong,.performance-kpi.is-attention>strong{color:#b45309!important}
-.is-attention>.kpi-attention-tag{display:inline-flex;position:absolute;top:10px;right:10px;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;line-height:1.5}
+.is-attention>.kpi-attention-tag{display:inline-flex;align-self:flex-start;width:fit-content;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;line-height:1.5}
 [data-admin-theme="dark"] .performance-kpi{border-top-color:var(--admin-border,#334155)!important}
 .is-attention :is(.co-kpi-icon,.performance-kpi-icon){background:#fef3c7!important;color:#b45309!important}
+/* The tag sits in the card's flow (above the icon), so it never covers the icon or label on narrow phones. */
+#dashboard-analytics .co-overview .co-kpi.is-attention>.kpi-attention-tag{align-self:center}
