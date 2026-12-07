@@ -47,12 +47,12 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="observations">Observations</label>
+                        <label class="form-label" for="observations">Observations <span style="color:var(--red-600);">*</span></label>
                         <textarea id="observations" name="observations" required class="form-control" placeholder="Record objective observations, emotional cues, and relevant context" maxlength="2000">{{ old('observations', $report->observations ?? '') }}</textarea>
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="actions_taken">Actions taken</label>
+                        <label class="form-label" for="actions_taken">Actions taken <span style="color:var(--red-600);">*</span></label>
                         <textarea id="actions_taken" name="actions_taken" required class="form-control" placeholder="Document support actions, grounding exercises, resources shared, or escalation steps" maxlength="2000">{{ old('actions_taken', $report->actions_taken ?? '') }}</textarea>
                     </div>
 
@@ -68,7 +68,7 @@
                     </div>
                     </fieldset>
                     <div class="form-group">
-                        <label class="form-label" for="session_result">Session result</label>
+                        <label class="form-label" for="session_result">Session result <span style="color:var(--red-600);">*</span></label>
                         <select id="session_result" name="session_result" class="form-control" required>
                             <option value="">Choose a result</option>
                             @foreach(['stable'=>'Stable','needs_follow_up'=>'Needs follow-up','needs_referral'=>'Needs referral'] as $value=>$label)
@@ -76,7 +76,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-group"><label class="form-label" for="follow_up_plan">Follow-up or referral plan</label><textarea id="follow_up_plan" name="follow_up_plan" class="form-control" maxlength="2000">{{ old('follow_up_plan',$report?->follow_up_plan) }}</textarea><small>Required when follow-up or a referral is needed. Submit a referral from the case actions for adviser approval.</small></div>
+                    <div class="form-group"><label class="form-label" for="follow_up_plan">Follow-up or referral plan <span style="color:var(--red-600);" data-follow-up-star @unless(in_array(old('session_result',$report?->session_result), ['needs_follow_up','needs_referral'], true)) hidden @endunless>*</span></label><textarea id="follow_up_plan" name="follow_up_plan" class="form-control" maxlength="2000">{{ old('follow_up_plan',$report?->follow_up_plan) }}</textarea><small>Required when follow-up or a referral is needed. Submit a referral from the case actions for adviser approval.</small></div>
 
                     <fieldset class="form-section-compact">
                     <legend>Personal reflection</legend>
@@ -104,8 +104,14 @@
                     </fieldset>
 
                     @if($report?->session_summary || $report?->personal_reflection)
-                        <div class="form-group"><label class="form-label">Reason for correction</label><input name="correction_reason" class="form-control" maxlength="1000" required></div>
+                        <div class="form-group"><label class="form-label">Reason for correction <span style="color:var(--red-600);">*</span></label><input name="correction_reason" class="form-control" maxlength="1000" required></div>
                     @endif
+                    <script>
+                        (() => { const result = document.getElementById('session_result'), star = document.querySelector('[data-follow-up-star]'), plan = document.getElementById('follow_up_plan');
+                            const sync = () => { const needed = ['needs_follow_up', 'needs_referral'].includes(result.value); star.hidden = !needed; plan.required = needed; };
+                            result?.addEventListener('change', sync); if (result && star && plan) sync(); })();
+                    </script>
+                    <p style="margin:0 0 10px;font-size:13px;color:var(--gray-500)"><span style="color:var(--red-600);">*</span> Required</p>
                     <button type="submit" class="btn btn-primary"><x-ui-icon name="save"  /> Submit session documentation</button>
                 </form>
             </div>
