@@ -61,6 +61,13 @@ class QaDecemberSixRevisionTest extends TestCase
         $this->assertStringContainsString('.co-charts{grid-template-columns:repeat(2,minmax(0,1fr))', file_get_contents(public_path('css/dashboard-overview.css')));
     }
 
+    public function test_actions_heading_lines_up_with_its_buttons_and_tooltips_stay_inside_the_table(): void
+    {
+        $css = file_get_contents(public_path('css/compass-components.css'));
+        $this->assertStringContainsString('.compass-ui .ui-table table th.ui-actions, .compass-ui .ui-table table:has(tbody td.ui-actions:last-child) thead th:last-child { text-align: right; }', $css);
+        $this->assertStringContainsString('td.ui-actions .ui-icon-btn[data-tooltip]::after { left: auto; right: 0; transform: none; }', $css);
+    }
+
     public function test_needs_your_attention_uses_one_column_per_item(): void
     {
         $html = $this->blade('<x-ui.attention :items="$items" />', ['items' => [

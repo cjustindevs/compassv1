@@ -63,6 +63,10 @@ a.ui-kpi:hover { box-shadow: var(--shadow-2); }
 .compass-ui .ui-table table td { padding: var(--space-3) var(--space-4); height: var(--row-h); border-bottom: 1px solid var(--compass-divider); font-size: var(--text-base); color: var(--compass-text); vertical-align: middle; }
 .compass-ui .ui-table table td.ui-actions { display: table-cell; white-space: nowrap; text-align: right; }
 .compass-ui .ui-table table td.ui-actions > :not(dialog) { margin-left: var(--space-2); max-width: 100%; }
+/* The Actions heading lines up with its right-aligned buttons, and their tooltips open leftward so the table edge never cuts them off. */
+.compass-ui .ui-table table th.ui-actions, .compass-ui .ui-table table:has(tbody td.ui-actions:last-child) thead th:last-child { text-align: right; }
+.compass-ui .ui-table table td.ui-actions .ui-icon-btn[data-tooltip]::after { left: auto; right: 0; transform: none; }
+@media (max-width: 768px) { .compass-ui .ui-table.ui-table--stack table td.ui-actions .ui-icon-btn[data-tooltip]::after { left: 0; right: auto; } }
 @media (max-width: 768px) {
   .compass-ui .ui-table.ui-table--stack { overflow-x: visible; }
   .compass-ui .ui-table.ui-table--stack table, .compass-ui .ui-table.ui-table--stack tbody { display: block; }
