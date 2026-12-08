@@ -69,15 +69,15 @@ class Message extends Model
     public function getTimeFormattedAttribute(): string
     {
         return $this->sent_datetime
-            ? $this->sent_datetime->format('h:i A')
-            : now()->format('h:i A');
+            ? $this->sent_datetime->copy()->timezone('Asia/Manila')->format('h:i A')
+            : now('Asia/Manila')->format('h:i A');
     }
 
     public function getDateFormattedAttribute(): string
     {
         return $this->sent_datetime
-            ? $this->sent_datetime->format('M d, Y')
-            : now()->format('M d, Y');
+            ? $this->sent_datetime->copy()->timezone('Asia/Manila')->format('M d, Y')
+            : now('Asia/Manila')->format('M d, Y');
     }
 
     public function getIsHelperAttribute(): bool

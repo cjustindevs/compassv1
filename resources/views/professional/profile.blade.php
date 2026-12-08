@@ -338,7 +338,7 @@
                     </div>
                     <div class="info-row">
                         <span class="label">Member Since</span>
-                        <span class="value">{{ $user->created_at->format('M d, Y') }}</span>
+                        <span class="value">{{ $user->created_at->timezone('Asia/Manila')->format('M d, Y') }}</span>
                     </div>
                     <div class="info-row">
                         <span class="label">Email Verified</span>

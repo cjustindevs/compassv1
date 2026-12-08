@@ -283,7 +283,7 @@
                                         <span class="status-badge {{ $referral->status }}">{{ ucfirst(str_replace('_', ' ', $referral->status)) }}</span>
                                     </div>
                                     <div class="details">
-                                        Referral #{{ $referral->id }} · {{ $referral->created_at->format('M d, Y') }}
+                                        Referral #{{ $referral->id }} · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
                                     </div>
                                     <div class="reason">
                                         {{ \Illuminate\Support\Str::limit($referral->referral_reason, 60) }}

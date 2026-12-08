@@ -316,7 +316,7 @@
                                 <div class="details">
                                     Referral #{{ $referral->id }} · Helper: {{ optional($referral->helper)->first_name ?? 'Unknown' }}
                                     · Adviser: {{ optional($referral->adviser)->last_name ?? 'Unassigned' }}
-                                    · {{ $referral->created_at->format('M d, Y') }}
+                                    · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
                                 </div>
                                 <div class="reason">
                                     {{ \Illuminate\Support\Str::limit($referral->referral_reason, 70) }}
@@ -360,7 +360,7 @@
                                     <span class="status-badge accepted">Accepted</span>
                                 </div>
                                 <div class="details">
-                                    Referral #{{ $referral->id }} · {{ $referral->created_at->format('M d, Y') }}
+                                    Referral #{{ $referral->id }} · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
                                 </div>
                                 <div class="reason">
                                     {{ \Illuminate\Support\Str::limit($referral->referral_reason, 70) }}
@@ -406,7 +406,7 @@
                                     <span class="status-badge in_progress">In Progress</span>
                                 </div>
                                 <div class="details">
-                                    Case #{{ $referral->id }} · Started {{ $referral->updated_at->format('M d, Y') }}
+                                    Case #{{ $referral->id }} · Started {{ $referral->updated_at->timezone('Asia/Manila')->format('M d, Y') }}
                                 </div>
                                 <div class="reason">
                                     {{ \Illuminate\Support\Str::limit($referral->referral_reason, 70) }}
@@ -444,7 +444,7 @@
                                 </div>
                                 <div class="details">
                                     Referral #{{ $referral->id }} ·
-                                    Closed: {{ $referral->closed_date?->format('M d, Y') ?? $referral->updated_at->format('M d, Y') }}
+                                    Closed: {{ $referral->closed_date?->timezone('Asia/Manila')->format('M d, Y') ?? $referral->updated_at->timezone('Asia/Manila')->format('M d, Y') }}
                                 </div>
                                 <div class="reason">
                                     {{ \Illuminate\Support\Str::limit($referral->referral_reason, 70) }}
@@ -481,7 +481,7 @@
                                     <span class="status-badge declined">Declined</span>
                                 </div>
                                 <div class="details">
-                                    Referral #{{ $referral->id }} · {{ $referral->created_at->format('M d, Y') }}
+                                    Referral #{{ $referral->id }} · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
                                 </div>
                                 @if($referral->decline_reason)
                                     <div class="reason">

@@ -14,7 +14,7 @@
             <span class="risk-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-            <div><div class="text-xs text-gray-400 mb-1">Submitted</div><div class="font-semibold text-gray-800">{{ $referral->referral_date?->format('M d, Y h:i A') }}</div></div>
+            <div><div class="text-xs text-gray-400 mb-1">Submitted</div><div class="font-semibold text-gray-800">{{ $referral->referral_date?->timezone('Asia/Manila')->format('M d, Y h:i A') }}</div></div>
             <div><div class="text-xs text-gray-400 mb-1">Adviser</div><div class="font-semibold text-gray-800">{{ $referral->adviser?->full_name ?? 'Pending' }}</div></div>
             <div><div class="text-xs text-gray-400 mb-1">Professional</div><div class="font-semibold text-gray-800">{{ $referral->professional?->full_name ?? 'Pending' }}</div></div>
         </div>

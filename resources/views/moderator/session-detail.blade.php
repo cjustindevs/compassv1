@@ -60,8 +60,8 @@
             <div><dt>Seeker alias</dt><dd>{{ $session->seeker?->generated_alias ?? 'Anonymous' }}</dd></div>
             <div><dt>Mode</dt><dd>{{ $session->mode_label }}</dd></div>
             <div><dt>Elapsed</dt><dd>{{ $session->elapsed_label }}</dd></div>
-            <div><dt>Started</dt><dd>{{ $started?->format('M d, h:i A') ?? '—' }}</dd></div>
-            <div><dt>Ended</dt><dd>{{ $session->end_time?->format('M d, h:i A') ?? '—' }}</dd></div>
+            <div><dt>Started</dt><dd>{{ $started?->timezone('Asia/Manila')->format('M d, h:i A') ?? '—' }}</dd></div>
+            <div><dt>Ended</dt><dd>{{ $session->end_time?->timezone('Asia/Manila')->format('M d, h:i A') ?? '—' }}</dd></div>
         </dl>
     </x-ui.card>
 
@@ -88,7 +88,7 @@
                     <div><dt>Session ID</dt><dd>{{ $session->reference_number }}</dd></div>
                     <div><dt>Type</dt><dd class="capitalize">{{ $session->session_type }}</dd></div>
                     <div><dt>Voice Consent</dt><dd>{{ $session->voice_recording_consent ? 'Granted' : 'Not required' }}</dd></div>
-                    <div><dt>Scheduled</dt><dd>{{ $session->scheduled_start?->format('M d, h:i A') ?? '—' }}</dd></div>
+                    <div><dt>Scheduled</dt><dd>{{ $session->scheduled_start?->timezone('Asia/Manila')->format('M d, h:i A') ?? '—' }}</dd></div>
                     <div><dt>Duration</dt><dd>{{ $session->duration ? $session->duration . ' min' : '—' }}</dd></div>
                 </dl>
             </x-ui.card>

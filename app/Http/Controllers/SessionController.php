@@ -259,7 +259,7 @@ class SessionController extends Controller
         $duration = $session->duration
             ? $session->duration . 'm'
             : ($session->start_time && $session->end_time
-                ? $session->start_time->format('h:i A') . ' - ' . $session->end_time->format('h:i A')
+                ? $session->start_time->copy()->timezone('Asia/Manila')->format('h:i A') . ' - ' . $session->end_time->copy()->timezone('Asia/Manila')->format('h:i A')
                 : '—');
 
         return view('session.evaluation', compact(

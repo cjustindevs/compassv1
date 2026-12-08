@@ -134,7 +134,7 @@
             </div>
             <div>
                 <span class="text-gray-400 text-xs uppercase tracking-wider">Date</span>
-                <p class="font-medium text-gray-800">{{ $report->created_at->format('M d, Y') }}</p>
+                <p class="font-medium text-gray-800">{{ $report->created_at->timezone('Asia/Manila')->format('M d, Y') }}</p>
             </div>
             <div>
                 <span class="text-gray-400 text-xs uppercase tracking-wider">Concern</span>
@@ -206,7 +206,7 @@
                 @foreach($sessionReferrals as $r)
                     <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white border border-gray-200 px-3 py-2">
                         <span class="capitalize">{{ str_replace('_', ' ', $r->status) }}</span>
-                        <span class="text-xs text-gray-400">{{ $r->created_at->format('M d, Y g:i A') }} · {{ $r->priority ? ucfirst($r->priority) : 'Standard' }}</span>
+                        <span class="text-xs text-gray-400">{{ $r->created_at->timezone('Asia/Manila')->format('M d, Y g:i A') }} · {{ $r->priority ? ucfirst($r->priority) : 'Standard' }}</span>
                     </div>
                 @endforeach
             </div>
@@ -222,7 +222,7 @@
             <ul class="eval-checklist">
                 <li>Read report #{{ $report->id }}: summary, observations, actions taken, result and follow-up plan.</li>
                 @if($report->personal_reflection)
-                    <li>Read the Helper's reflection{{ $report->reflection_submitted_at ? ' ('.$report->reflection_submitted_at->format('M d, Y').')' : '' }}.</li>
+                    <li>Read the Helper's reflection{{ $report->reflection_submitted_at ? ' ('.$report->reflection_submitted_at->timezone('Asia/Manila')->format('M d, Y').')' : '' }}.</li>
                 @endif
                 @if(count($report->skills))
                     <li>Skills the Helper applied: {{ collect($report->skills)->map(fn($skill)=>ucwords(str_replace('_',' ',$skill)))->join(', ') }}.</li>

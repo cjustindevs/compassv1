@@ -39,7 +39,7 @@
             @forelse($entries as $entry)
                 <div class="p-3 mb-3 rounded-xl" style="background:var(--gray-50);border:1px solid var(--gray-200);">
                     <div class="flex items-center justify-between mb-1">
-                        <span class="text-xs text-gray-400">{{ $entry->created_at->format('M d, Y h:i A') }}</span>
+                        <span class="text-xs text-gray-400">{{ $entry->created_at->timezone('Asia/Manila')->format('M d, Y h:i A') }}</span>
                         @if($entry->mood)
                             <span class="pill">{{ $entry->mood }}</span>
                         @endif

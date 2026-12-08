@@ -143,9 +143,9 @@
                 </div>
                 <hr class="divider">
                 <div class="text-sm text-gray-500 mb-3">
-                    <div class="mb-2">{{ $session->created_at?->format('M d, Y') }}</div>
-                    <div class="mb-2">Started {{ $session->start_time?->format('h:i A') ?? '—' }}</div>
-                    <div>Ended {{ $session->end_time?->format('h:i A') ?? '—' }}</div>
+                    <div class="mb-2">{{ $session->created_at?->timezone('Asia/Manila')->format('M d, Y') }}</div>
+                    <div class="mb-2">Started {{ $session->start_time?->timezone('Asia/Manila')->format('h:i A') ?? '—' }}</div>
+                    <div>Ended {{ $session->end_time?->timezone('Asia/Manila')->format('h:i A') ?? '—' }}</div>
                 </div>
                 <hr class="divider">
                 @if($session->session_status === 'active')

@@ -26,7 +26,7 @@
                 <tbody>
                     @forelse($checks as $check)
                         <tr>
-                            <td>{{ $check->assessment_date?->format('M d, Y h:i A') }}</td>
+                            <td>{{ $check->assessment_date?->timezone('Asia/Manila')->format('M d, Y h:i A') }}</td>
                             <td><span class="status-badge {{ $check->assessment_result === 'ready' ? 'completed' : 'cancelled' }}">{{ $check->result_label }}</span></td>
                             <td>{{ ucfirst($check->availability_status ?? 'available') }}</td>
                             <td>{{ ucfirst($check->stress_level ?? 'low') }}</td>

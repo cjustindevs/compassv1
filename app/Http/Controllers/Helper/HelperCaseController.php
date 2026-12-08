@@ -72,7 +72,7 @@ class HelperCaseController extends Controller
                 'concern' => $session->concern_label ?? 'No concern specified',
                 'age' => $session->seeker?->age,
                 'gender' => $session->seeker?->genderLabel(),
-                'created' => $session->created_at?->format('M d, Y h:i A'),
+                'created' => $session->created_at?->timezone('Asia/Manila')->format('M d, Y h:i A'),
                 'waiting' => $session->created_at?->diffForHumans(),
                 'scheduled_start' => $session->scheduled_start,
                 'rating' => $session->evaluation && ($rating = \App\Services\AdviserAnalytics::rating((float) $session->evaluation->overall_score)) !== null

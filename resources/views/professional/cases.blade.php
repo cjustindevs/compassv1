@@ -262,13 +262,13 @@
                                         <span class="priority-badge {{ $case->priority_level }}">{{ ucfirst($case->priority_level) }}</span>
                                     </td>
                                     <td data-label="Referral">
-                                        <span class="text-xs text-gray-400">#{{ $case->id }} · {{ $case->created_at->format('M d') }}</span>
+                                        <span class="text-xs text-gray-400">#{{ $case->id }} · {{ $case->created_at->timezone('Asia/Manila')->format('M d') }}</span>
                                     </td>
                                     <td data-label="Status">
                                         <span class="status-badge {{ $case->status }}">{{ $case->status === 'accepted' ? 'Accepted' : 'In Progress' }}</span>
                                     </td>
                                     <td data-label="Last Session">
-                                        {{ optional($lastNote)->created_at?->format('M d, Y') ?? $case->updated_at->format('M d, Y') }}
+                                        {{ optional($lastNote)->created_at?->timezone('Asia/Manila')->format('M d, Y') ?? $case->updated_at->timezone('Asia/Manila')->format('M d, Y') }}
                                     </td>
                                     <td data-label="Next Follow-up">
                                         {{ $nextFollowUp ? \Carbon\Carbon::parse($nextFollowUp)->format('M d, Y') : '—' }}

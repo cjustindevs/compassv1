@@ -60,7 +60,7 @@ class ActiveSessionCatalog
      */
     private function viewModel(string $id, string $userAgent, int $lastActivity, bool $current): array
     {
-        $timestamp = CarbonImmutable::createFromTimestamp($lastActivity);
+        $timestamp = CarbonImmutable::createFromTimestamp($lastActivity)->timezone('Asia/Manila');
 
         return [
             'id' => hash('sha256', $id),

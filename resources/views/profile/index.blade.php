@@ -147,7 +147,7 @@
                     </p>
                     <div class="flex flex-wrap gap-2 mt-3 text-xs">
                         <span class="bg-white/15 px-3 py-1 rounded-full">
-                            Member since {{ $user->created_at?->format('M Y') ?? '—' }}
+                            Member since {{ $user->created_at?->timezone('Asia/Manila')->format('M Y') ?? '—' }}
                         </span>
                         <span class="bg-white/15 px-3 py-1 rounded-full">
                             @if($user->show_email)

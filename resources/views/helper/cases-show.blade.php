@@ -57,19 +57,19 @@
 
                 <div class="form-group">
                     <label class="form-label">Requested on</label>
-                    <div class="text-sm text-gray-700">{{ $session->created_at?->format('M d, Y h:i A') }} ({{ $session->created_at?->diffForHumans() }})</div>
+                    <div class="text-sm text-gray-700">{{ $session->created_at?->timezone('Asia/Manila')->format('M d, Y h:i A') }} ({{ $session->created_at?->diffForHumans() }})</div>
                 </div>
 
                 @if($session->start_time)
                     <div class="form-group">
                         <label class="form-label">Started</label>
-                        <div class="text-sm text-gray-700">{{ $session->start_time->format('M d, Y h:i A') }}</div>
+                        <div class="text-sm text-gray-700">{{ $session->start_time->timezone('Asia/Manila')->format('M d, Y h:i A') }}</div>
                     </div>
                 @endif
                 @if($session->end_time)
                     <div class="form-group">
                         <label class="form-label">Ended</label>
-                        <div class="text-sm text-gray-700">{{ $session->end_time->format('M d, Y h:i A') }}</div>
+                        <div class="text-sm text-gray-700">{{ $session->end_time->timezone('Asia/Manila')->format('M d, Y h:i A') }}</div>
                     </div>
                 @endif
             </div>

@@ -69,7 +69,7 @@
             <div><dt>Seeker</dt><dd>{{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}</dd></div>
             <div><dt>Helper</dt><dd>{{ $referral->helper->first_name ?? 'Unknown' }} {{ $referral->helper->last_name ?? '' }}</dd></div>
             <div><dt>Professional</dt><dd>{{ $referral->professional?->full_name ?? 'Not yet assigned' }}</dd></div>
-            <div><dt>Referred</dt><dd>{{ $referral->created_at->format('M d, Y') }}</dd></div>
+            <div><dt>Referred</dt><dd>{{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}</dd></div>
             <div><dt>Referral</dt><dd>#{{ $referral->id }}</dd></div>
             <div><dt>Case reference</dt><dd>{{ $referral->case_reference }}</dd></div>
         </dl>

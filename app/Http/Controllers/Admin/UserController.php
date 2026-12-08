@@ -293,7 +293,7 @@ class UserController extends Controller
             'roleLabel' => User::ROLE_LABELS[$user->role] ?? Str::headline($user->role),
             'status' => $status,
             'statusLabel' => ['pending' => 'Pending approval', 'rejected' => 'Not approved'][$status] ?? Str::headline($status),
-            'joined' => $user->created_at?->format('M Y') ?? '—',
+            'joined' => $user->created_at?->timezone('Asia/Manila')->format('M Y') ?? '—',
             'avatarUrl' => $user->avatar_path ? asset($user->avatar_path) : null,
             'initials' => $user->initials(),
         ];

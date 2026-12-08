@@ -193,7 +193,7 @@
                 @php $evalLevel = $evaluation->competency_level ?? 'Beginner'; @endphp
                 <div class="hd-row">
                     <div>
-                        <p><strong>{{ $evaluation->evaluation_period ?? $evaluation->created_at->format('M Y') }}</strong></p>
+                        <p><strong>{{ $evaluation->evaluation_period ?? $evaluation->created_at->timezone('Asia/Manila')->format('M Y') }}</strong></p>
                         <p class="hd-sub">Adviser: {{ $evaluation->adviser->first_name ?? 'Unknown' }}</p>
                     </div>
                     <div style="text-align:right">

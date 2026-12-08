@@ -44,7 +44,7 @@
                         <td data-label="Risk">{{ ucfirst($session->risk_level) }}</td>
                         <td data-label="Method">{{ ucfirst($session->match_method ?? 'automatic') }}</td>
                         <td data-label="Score">{{ $session->matching_details['total_score'] ?? 'N/A' }}</td>
-                        <td data-label="Date">{{ ($session->created_date ?? $session->created_at)?->format('M d, Y') }}</td>
+                        <td data-label="Date">{{ ($session->created_date ?? $session->created_at)?->timezone('Asia/Manila')->format('M d, Y') }}</td>
                     </tr>
                 @empty
                     <tr><td colspan="6">No matches yet.</td></tr>

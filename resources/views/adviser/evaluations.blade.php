@@ -67,7 +67,7 @@
                         <p class="ui-list-sub">
                             <span class="ui-eval-ref">{{ $sessionRef }}</span> ·
                             {{ $report->session->helper->first_name ?? 'Unknown' }} {{ $report->session->helper->last_name ?? '' }}
-                            · {{ $report->created_at->format('M d, Y') }}
+                            · {{ $report->created_at->timezone('Asia/Manila')->format('M d, Y') }}
                             · {{ $report->session->session_type ?? 'Chat' }}
                         </p>
                     </div>
@@ -132,7 +132,7 @@
                             </p>
                             <p class="ui-list-sub">
                                 {{ $report->session->helper?->full_name ?: 'Unassigned' }}
-                                · {{ $report->updated_at->format('M d, Y') }}
+                                · {{ $report->updated_at->timezone('Asia/Manila')->format('M d, Y') }}
                             </p>
                             @if($report->adviser_review_note)
                                 <p class="ui-list-sub">Completion reason: {{ $report->adviser_review_note }}</p>

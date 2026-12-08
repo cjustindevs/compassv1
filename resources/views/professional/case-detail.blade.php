@@ -286,7 +286,7 @@
                         <span class="status-badge {{ $case->status }} ml-1">{{ ucfirst(str_replace('_', ' ', $case->status)) }}</span>
                     </h1>
                     <p class="text-sm text-gray-500 hidden sm:block">
-                        {{ $case->session->seeker->generated_alias ?? 'Anonymous' }} · Since {{ $case->created_at->format('M d, Y') }}
+                        {{ $case->session->seeker->generated_alias ?? 'Anonymous' }} · Since {{ $case->created_at->timezone('Asia/Manila')->format('M d, Y') }}
                     </p>
                 </div>
             </div>
@@ -338,7 +338,7 @@
                     </div>
                     <div class="info-row">
                         <span class="label">Referral Date</span>
-                        <span class="value">{{ $case->created_at->format('M d, Y') }}</span>
+                        <span class="value">{{ $case->created_at->timezone('Asia/Manila')->format('M d, Y') }}</span>
                     </div>
                     <div class="info-row">
                         <span class="label">Last Update</span>
@@ -406,7 +406,7 @@
                                 <div class="timeline-item">
                                     <div class="flex items-center justify-between flex-wrap gap-2">
                                         <span class="note-type">{{ $note->intervention_type_label }}</span>
-                                        <span class="note-date">{{ $note->created_at->format('M d, Y g:i A') }}</span>
+                                        <span class="note-date">{{ $note->created_at->timezone('Asia/Manila')->format('M d, Y g:i A') }}</span>
                                     </div>
                                     <div class="note-body">{{ $note->notes }}</div>
                                     @if($note->follow_up_plan || $note->follow_up_date)

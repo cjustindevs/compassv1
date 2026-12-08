@@ -350,7 +350,7 @@
                             <div class="bg-gray-50 rounded-xl p-4 mb-3">
                                 <div class="flex items-center justify-between mb-2">
                                     <span class="text-xs font-semibold text-gray-500">
-                                        {{ $report->created_at->format('M d, Y') }}
+                                        {{ $report->created_at->timezone('Asia/Manila')->format('M d, Y') }}
                                     </span>
                                     <span class="text-xs text-gray-400">
                                         {{ $report->session_summary ? 'Summary recorded' : 'No summary' }}
