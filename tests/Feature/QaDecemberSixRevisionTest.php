@@ -46,10 +46,11 @@ class QaDecemberSixRevisionTest extends TestCase
         $this->assertSame('Helper Schedules', $labels[1][$at + 1]);
     }
 
-    public function test_landing_page_shows_the_compass_and_pdaf_logos(): void
+    public function test_landing_page_shows_the_pdaf_seal_and_compass_wordmark_without_the_compass_icon(): void
     {
         $this->get('/')->assertOk()
-            ->assertSee('images/compass/logo-icon.png', false)
+            ->assertDontSee('images/compass/logo-icon.png', false)
+            ->assertSee('images/compass/logo-wordmark.png', false)
             ->assertSee('images/pdaf/pdaf-seal-160', false);
     }
 
