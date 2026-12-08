@@ -231,6 +231,7 @@
                     Professional alerts (referrals, case updates) are always delivered in-app.
                 </p>
             </div>
+            <x-sound-settings />
         </div>
 
         <!-- Privacy Note -->

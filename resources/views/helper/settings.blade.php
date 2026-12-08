@@ -73,4 +73,8 @@
         </form>
     </div>
 
+    <div class="card">
+        <x-sound-settings :calls="true" style="margin-top:0;padding-top:0;border-top:0" />
+    </div>
+
 @endsection

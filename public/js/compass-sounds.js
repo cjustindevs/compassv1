@@ -8,6 +8,10 @@
  * skipped silently. Usage: window.compassSounds.chime(),
  * window.compassSounds.ring('incoming' | 'ringback'), window.compassSounds.stopRing(),
  * window.compassSounds.callEnd('ended' | 'problem') when a call finishes.
+ *
+ * Each person can turn sounds off in Settings > Sounds, per device: "messages" (chimes for
+ * messages and notifications) and "calls" (ringtone, ringback and end tones). The choice is kept
+ * in localStorage as compass-sounds-messages / compass-sounds-calls = 'true' | 'false'.
  */
 (function () {
     if (window.compassSounds) return;
@@ -17,6 +21,13 @@
     let lastChime = 0;
     let ringTimer = null;
     let ringKind = null;
+
+    const KEYS = { messages: 'compass-sounds-messages', calls: 'compass-sounds-calls' };
+    const read = (key) => { try { return window.localStorage.getItem(key); } catch (e) { return null; } };
+    const write = (key, value) => { try { window.localStorage.setItem(key, value); } catch (e) { /* this page load only */ } };
+    // The Admin "In-app sounds" switch saved under its own key before; carry an old choice over once.
+    if (read(KEYS.messages) === null && read('compass-admin-in-app-sounds') !== null) write(KEYS.messages, read('compass-admin-in-app-sounds'));
+    const enabled = (kind) => read(KEYS[kind]) !== 'false';
 
     const context = () => {
         if (!AudioCtx) return null;
@@ -51,7 +62,7 @@
 
     const chime = () => {
         const now = Date.now();
-        if (!unlocked || now - lastChime < 1500) return;
+        if (!unlocked || !enabled('messages') || now - lastChime < 1500) return;
         lastChime = now;
         tone(880, 0, 0.25, 0.14);
         tone(1318.5, 0.12, 0.4, 0.14);
@@ -71,7 +82,7 @@
     };
     const ring = (kind) => {
         const pattern = patterns[kind];
-        if (!pattern) return stopRing();
+        if (!pattern || !enabled('calls')) return stopRing();
         if (ringKind === kind) return;
         stopRing();
         ringKind = kind;
@@ -87,7 +98,7 @@
     const callEnd = (kind) => {
         stopRing();
         const now = Date.now();
-        if (!unlocked || now - lastEnd < 1500) return;
+        if (!unlocked || !enabled('calls') || now - lastEnd < 1500) return;
         lastEnd = now;
         if (kind === 'problem') {
             [0, 0.3, 0.6].forEach((at) => { tone(415.3, at, 0.22, 0.1, 'triangle'); tone(349.2, at, 0.22, 0.06); });
@@ -97,6 +108,33 @@
         }
     };
 
+    // Settings > Sounds switches ([data-sound-setting="messages" | "calls"]). Turning one on plays a sample.
+    const bindSettings = () => {
+        document.querySelectorAll('input[data-sound-setting]').forEach((input) => {
+            const kind = input.getAttribute('data-sound-setting');
+            if (!KEYS[kind] || input.dataset.soundBound) return;
+            input.dataset.soundBound = 'true';
+            input.checked = enabled(kind);
+            input.addEventListener('change', () => {
+                write(KEYS[kind], String(input.checked));
+                const status = input.closest('[data-sound-settings]')?.querySelector('[data-sound-status]');
+                const name = kind === 'calls' ? 'Call sounds' : 'Message and notification sounds';
+                if (status) status.textContent = `${name} are ${input.checked ? "on" : "off"} for this device.`;
+                if (!input.checked) { if (kind === 'calls') stopRing(); return; }
+                unlock();
+                const sample = () => {
+                    if (kind === 'calls') { tone(659.3, 0, 0.35, 0.13, 'triangle'); tone(784, 0.16, 0.35, 0.13, 'triangle'); tone(987.8, 0.32, 0.35, 0.13, 'triangle'); }
+                    else { tone(880, 0, 0.25, 0.14); tone(1318.5, 0.12, 0.4, 0.14); }
+                };
+                const audio = context();
+                if (audio && audio.state !== 'running') audio.resume().then(sample).catch(() => {});
+                else sample();
+            });
+        });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindSettings, { once: true });
+    else bindSettings();
+
     window.addEventListener('pagehide', stopRing);
-    window.compassSounds = { chime, ring, stopRing, callEnd };
+    window.compassSounds = { chime, ring, stopRing, callEnd, enabled, bindSettings };
 })();

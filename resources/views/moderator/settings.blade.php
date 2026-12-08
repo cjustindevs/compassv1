@@ -166,5 +166,6 @@
                 </div>
                 <div class="ui-save-bar{{ $errors->any() ? ' is-visible' : '' }}" data-save-bar><p class="ui-save-bar-text">You have unsaved changes.</p><button type="submit" class="btn-primary"><x-ui-icon name="save" class="mr-1" /> Save Preferences</button></div>
             </form>
+            <x-sound-settings />
     </x-ui.card>
 @endsection

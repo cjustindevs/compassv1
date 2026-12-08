@@ -181,6 +181,7 @@
                         </label>
                     </div>
                 </div>
+                <x-sound-settings :calls="true" />
             </div>
 
             <!-- Session preferences -->

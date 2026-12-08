@@ -636,7 +636,7 @@
         const accentKey = 'compass-admin-accent';
         const localSettingKeys = {
             reduced_motion: 'compass-admin-reduced-motion',
-            in_app_sounds: 'compass-admin-in-app-sounds',
+            in_app_sounds: 'compass-sounds-messages', // read by compass-sounds.js
         };
         const themeChoices = [...settingsPage.querySelectorAll('[data-theme-choice]')];
         const accentChoices = [...settingsPage.querySelectorAll('[data-accent-choice]')];

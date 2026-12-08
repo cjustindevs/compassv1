@@ -149,10 +149,10 @@
 
                     <div class="settings-row">
                         <div class="settings-row-copy">
-                            <strong>In-app sounds</strong>
-                            <span>Play a soft chime on new messages.</span>
+                            <strong>Notification sounds</strong>
+                            <span>A soft chime for new notifications. Saved on this device only.</span>
                         </div>
-                        <x-admin.settings-switch setting="in_app_sounds" label="In-app sounds" storage="local" :checked="true" />
+                        <x-admin.settings-switch setting="in_app_sounds" label="Notification sounds" storage="local" :checked="true" />
                     </div>
 
                 </section>
