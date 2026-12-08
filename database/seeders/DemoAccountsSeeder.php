@@ -9,6 +9,7 @@ use App\Models\HelpSeeker;
 use App\Models\Moderator;
 use App\Models\PsychologyProfessional;
 use App\Models\ReadinessCheck;
+use App\Models\SystemAdministrator;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -22,6 +23,7 @@ use Illuminate\Support\Facades\Hash;
  *  - adviser@...     → Adviser@123
  *  - professional@... → Professional@123
  *  - moderator@...   → Moderator@123
+ *  - admin@...       → Admin@123 (two-factor sign-in is set up on first login)
  *
  * Each account gets its full profile row (help_seekers / helpers / advisers /
  * psychology_professionals / moderators) so every login lands on a working
@@ -39,6 +41,39 @@ class DemoAccountsSeeder extends Seeder
         $this->seedHelpers();
         $this->seedProfessionals();
         $this->seedModerators();
+        $admin = self::ensureAdmin();
+        $this->command?->info("Admin seeded: {$admin->name} ({$admin->email}) / ".self::ADMIN_PASSWORD);
+    }
+
+    public const ADMIN_EMAIL = 'admin@compass.local';
+    public const ADMIN_PASSWORD = 'Admin@123';
+
+    /**
+     * The second administrator demo account. Also added to existing databases by a one-time
+     * migration, because deployed databases that already have demo accounts skip the seeders.
+     * Never changes an account that already exists (its password stays as it is).
+     */
+    public static function ensureAdmin(): User
+    {
+        $user = User::firstOrCreate(
+            ['email' => self::ADMIN_EMAIL],
+            [
+                'name' => 'System Administrator',
+                'password' => Hash::make(self::ADMIN_PASSWORD),
+                'role' => 'admin',
+                'is_active' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        if ($user->role === 'admin') {
+            SystemAdministrator::firstOrCreate(
+                ['user_account_id' => $user->id],
+                ['first_name' => 'System', 'last_name' => 'Administrator', 'email' => $user->email]
+            );
+        }
+
+        return $user;
     }
 
     private function seedSeekers(): void
