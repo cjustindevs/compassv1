@@ -77,7 +77,9 @@ Schedule::call(fn () => app(StaleQueueRequests::class)->expire())
 
 Schedule::call(fn () => app(\App\Services\DataRetention::class)->run('seeker_drafts'))
     ->hourly()->name('purge-expired-seeker-drafts')->withoutOverlapping();
-Schedule::command('retention:run sign_in_sessions password_resets')->dailyAt('03:00')->withoutOverlapping();
+Schedule::command('retention:run sign_in_sessions password_resets health_samples')->dailyAt('03:00')->withoutOverlapping();
+// Availability figures on System Health: one check every 5 minutes.
+Schedule::command('health:sample')->everyFiveMinutes()->withoutOverlapping();
 
 Schedule::call(fn () => app(QueueManagementService::class)->checkQueueAging())
     ->everyTwoMinutes();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\AvailabilityHistory;
 use App\Services\SystemHealthMonitor;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -13,9 +14,15 @@ class SystemHealthController extends Controller
     /**
      * Display the read-only infrastructure monitoring overview.
      */
-    public function __invoke(Request $request, SystemHealthMonitor $monitor): View
+    public function __invoke(Request $request, SystemHealthMonitor $monitor, AvailabilityHistory $history): View
     {
         $loadFailed = false;
+        try {
+            $availability = $history->summary();
+        } catch (Throwable $exception) {
+            report($exception);
+            $availability = null;
+        }
 
         try {
             $health = $this->prepareSnapshot($monitor->snapshot());
@@ -29,6 +36,7 @@ class SystemHealthController extends Controller
             'admin' => $request->user(),
             'health' => $health,
             'loadFailed' => $loadFailed,
+            'availability' => $availability,
         ]);
     }
 

@@ -18,7 +18,7 @@ use Throwable;
 class DataRetention
 {
     /** Runs every minute on short-lived technical data, so automatic runs are not audited. */
-    private const QUIET = ['voice_signals'];
+    private const QUIET = ['voice_signals', 'health_samples'];
 
     private const NOUNS = [
         'seeker_drafts' => ['unsent request draft', 'unsent request drafts'],
@@ -26,6 +26,7 @@ class DataRetention
         'sign_in_sessions' => ['expired sign-in', 'expired sign-ins'],
         'password_resets' => ['password reset link', 'password reset links'],
         'identity_vault' => ['Identity Vault record', 'Identity Vault records'],
+        'health_samples' => ['System Health check', 'System Health checks'],
     ];
 
     public function __construct(private AuditLogger $audit, private IdentityVaultService $vault)
@@ -69,6 +70,12 @@ class DataRetention
             'kept' => (int) config('identity_vault.retention_days', 365).' days, then the details are erased',
             'when' => 'Every day',
         ];
+        $rules['health_samples'] = [
+            'label' => 'System Health checks',
+            'what' => 'The 5-minute checks behind the availability figures. No personal data.',
+            'kept' => AvailabilityHistory::KEEP_DAYS.' days',
+            'when' => 'Every day',
+        ];
 
         return $rules;
     }
@@ -83,6 +90,7 @@ class DataRetention
                 'sign_in_sessions' => $this->sessionsInDatabase() ? DB::connection(config('session.connection'))->table($this->sessionTable())->where($this->dueFilter($rule))->count() : null,
                 'password_resets' => DB::table($this->resetTable())->where($this->dueFilter($rule))->count(),
                 'identity_vault' => $this->vault->isAvailable() ? DB::connection('identity_vault')->table('idv_identities')->where($this->dueFilter($rule))->count() : null,
+                'health_samples' => DB::table('health_samples')->where($this->dueFilter($rule))->count(),
             };
         } catch (Throwable $e) {
             report($e);
@@ -107,6 +115,7 @@ class DataRetention
                     : 0,
                 'password_resets' => $this->erase(null, $this->resetTable(), $this->dueFilter($rule), ['token' => ''], 'email'),
                 'identity_vault' => $this->vault->isAvailable() ? $this->vault->purgeExpired() : throw new \RuntimeException('identity_vault_not_connected'),
+                'health_samples' => $this->erase(null, 'health_samples', $this->dueFilter($rule), []),
             };
         } catch (Throwable $e) {
             $this->remember($rule, 0, $by, $e->getMessage() === 'identity_vault_not_connected' ? 'not_connected' : 'failed');
@@ -172,10 +181,11 @@ class DataRetention
             'sign_in_sessions' => fn ($q) => $q->where('last_activity', '<', now()->subMinutes((int) config('session.lifetime', 120))->getTimestamp()),
             'password_resets' => fn ($q) => $q->where('created_at', '<', now()->subMinutes($this->resetMinutes())),
             'identity_vault' => fn ($q) => $q->where('is_active', true)->where('data_expires_at', '<=', now()),
+            'health_samples' => fn ($q) => $q->where('sampled_at', '<', now()->subDays(AvailabilityHistory::KEEP_DAYS)),
         };
     }
 
-    /** Blank the given fields, then delete, 500 rows at a time. */
+    /** Blank the given fields (if any), then delete, 500 rows at a time. */
     private function erase(?string $connection, string $table, Closure $due, array $blank, string $key = 'id'): int
     {
         $db = DB::connection($connection);
@@ -183,7 +193,9 @@ class DataRetention
         $db->table($table)->where($due)->select($key)->chunkById(500, function ($rows) use ($db, $table, $blank, $key, &$removed) {
             $keys = $rows->pluck($key)->all();
             $db->transaction(function () use ($db, $table, $blank, $key, $keys, &$removed) {
-                $db->table($table)->whereIn($key, $keys)->update($blank);
+                if ($blank) {
+                    $db->table($table)->whereIn($key, $keys)->update($blank);
+                }
                 $removed += $db->table($table)->whereIn($key, $keys)->delete();
             });
         }, $key);

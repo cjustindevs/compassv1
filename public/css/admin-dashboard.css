@@ -1446,3 +1446,25 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
     .admin-app .retention-table td:first-child { grid-column: 1 / -1; }
     .admin-app .retention-table td[data-label]::before { content: attr(data-label); color: var(--admin-muted); font-size: 12px; font-weight: 650; }
 }
+/* System Health: availability */
+.admin-app .health-availability { min-height: 0; margin-bottom: 20px; }
+.admin-app .availability-empty { margin: 14px 0 0; color: var(--admin-muted); font-size: 14px; line-height: 1.5; }
+.admin-app .availability-windows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0 0; }
+.admin-app .availability-windows > div { padding: 14px 16px; border: 1px solid var(--admin-border-soft); border-radius: 14px; background: #fbfcfb; }
+.admin-app .availability-windows dt { color: var(--admin-muted); font-size: 13px; font-weight: 650; }
+.admin-app .availability-windows dd { display: grid; gap: 2px; margin: 6px 0 0; }
+.admin-app .availability-windows strong { color: var(--admin-text); font-size: 26px; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.admin-app .availability-windows span { color: var(--admin-text); font-size: 13px; }
+.admin-app .availability-windows small { color: var(--admin-muted); font-size: 12.5px; line-height: 1.45; }
+.admin-app .availability-timeline { margin-top: 20px; }
+.admin-app .availability-timeline > p { margin: 0 0 8px; color: var(--admin-text); font-size: 13px; font-weight: 650; }
+.admin-app .availability-strip { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
+.admin-app .availability-strip li { height: 30px; border-radius: 3px; background: #09b878; }
+.admin-app .availability-strip li.is-degraded, .admin-app .availability-legend .is-degraded::before { background: var(--admin-orange); }
+.admin-app .availability-strip li.is-none, .admin-app .availability-legend .is-none::before { background: repeating-linear-gradient(135deg, #e3e8e5 0 3px, #f6f8f7 3px 6px); }
+.admin-app .availability-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--admin-muted); font-size: 12px; }
+.admin-app .availability-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--admin-text); font-size: 13px; }
+.admin-app .availability-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.admin-app .availability-legend li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: #09b878; flex: none; }
+.admin-app .availability-problems { margin: 14px 0 0; color: #92400e; font-size: 13.5px; line-height: 1.5; }
+@media (max-width: 760px) { .admin-app .availability-windows { grid-template-columns: 1fr; } .admin-app .availability-strip li { height: 24px; } .admin-app .availability-strip { gap: 1px; } }

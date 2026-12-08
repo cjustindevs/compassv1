@@ -47,6 +47,61 @@
                 @endforeach
             </section>
 
+            @if ($availability !== null)
+                <article class="health-detail-card health-availability" aria-labelledby="health-availability-title">
+                    <header class="card-heading-row">
+                        <div class="card-heading">
+                            <h2 id="health-availability-title">Availability</h2>
+                            <p>{{ $availability['since'] ? 'Checked every 5 minutes since '.$availability['since']->timezone('Asia/Manila')->format('M j, Y g:i A').' PHT' : 'Checked every 5 minutes while background tasks run' }}</p>
+                        </div>
+                    </header>
+
+                    @if (! $availability['since'])
+                        <p class="availability-empty">No checks recorded yet. The first one is saved within 5 minutes of background tasks starting (RUN_SCHEDULER=true on Render).</p>
+                    @else
+                        <dl class="availability-windows">
+                            @foreach ($availability['windows'] as $window)
+                                <div>
+                                    <dt>{{ $window['label'] }}</dt>
+                                    <dd>
+                                        @if ($window['working'] === null)
+                                            <strong>No data</strong>
+                                            <small>No checks in this period.</small>
+                                        @else
+                                            <strong>{{ rtrim(rtrim(number_format($window['working'], 1), '0'), '.') }}%</strong>
+                                            <span>fully working when checked</span>
+                                            <small>
+                                                Checked {{ rtrim(rtrim(number_format($window['coverage'], 1), '0'), '.') }}% of {{ $window['partial'] ? 'the time since checks began' : 'this period' }}.
+                                                @if ($window['partly'] > 0) Partly working {{ rtrim(rtrim(number_format($window['partly'], 1), '0'), '.') }}% of checks. @endif
+                                            </small>
+                                        @endif
+                                    </dd>
+                                </div>
+                            @endforeach
+                        </dl>
+
+                        <div class="availability-timeline">
+                            <p id="availability-strip-title">Last 24 hours, in 30-minute blocks</p>
+                            <ol class="availability-strip" aria-labelledby="availability-strip-title">
+                                @foreach ($availability['strip'] as $block)
+                                    <li class="is-{{ $block['state'] }}" title="{{ $block['label'] }}"><span class="sr-only">{{ $block['label'] }}</span></li>
+                                @endforeach
+                            </ol>
+                            <div class="availability-axis" aria-hidden="true"><span>24 hours ago</span><span>Now</span></div>
+                            <ul class="availability-legend">
+                                <li class="is-up">Fully working</li>
+                                <li class="is-degraded">Partly working</li>
+                                <li class="is-none">No data: asleep, restarting or the database could not be reached</li>
+                            </ul>
+                        </div>
+
+                        @if ($availability['problems'])
+                            <p class="availability-problems">Partly working in the last 24 hours: {{ implode(', ', $availability['problems']) }}.</p>
+                        @endif
+                    @endif
+                </article>
+            @endif
+
             <article class="health-detail-card health-incidents-card" id="health-incidents" tabindex="-1">
                 <header class="card-heading-row">
                     <div class="card-heading">
