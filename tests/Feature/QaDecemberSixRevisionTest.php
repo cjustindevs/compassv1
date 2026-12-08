@@ -54,6 +54,13 @@ class QaDecemberSixRevisionTest extends TestCase
             ->assertSee('images/pdaf/pdaf-seal-160', false);
     }
 
+    public function test_dashboard_charts_stay_two_per_row_on_wide_screens(): void
+    {
+        $css = file_get_contents(public_path('css/compass-layout.css'));
+        $this->assertStringNotContainsString('minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr)', $css);
+        $this->assertStringContainsString('.co-charts{grid-template-columns:repeat(2,minmax(0,1fr))', file_get_contents(public_path('css/dashboard-overview.css')));
+    }
+
     public function test_needs_your_attention_uses_one_column_per_item(): void
     {
         $html = $this->blade('<x-ui.attention :items="$items" />', ['items' => [
