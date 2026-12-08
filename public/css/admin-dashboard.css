@@ -1489,3 +1489,68 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .health-details .health-service-row { padding: 12px 18px; border-bottom: 1px solid var(--admin-border-soft); }
 .admin-app .health-details > .health-environment { margin: 0; padding: 16px 18px 18px; border-top: 1px solid var(--admin-border-soft); }
 @media (max-width: 640px) { .admin-app .health-incident header time { flex-basis: 100%; margin-left: 0; } }
+
+/* ── Compact Admin pages (Dec 9): less empty space so more fits on one screen. Admin only
+   (html.compass-ui-admin); other roles' dashboards that share these components are unchanged. ── */
+html.compass-ui-admin { --header-height: 58px; }
+html.compass-ui-admin .admin-header-inner { padding: 8px 24px; gap: 16px; }
+html.compass-ui-admin .admin-search { min-height: 38px; border-radius: 12px; }
+html.compass-ui-admin .admin-app .admin-content { padding: 18px 24px 48px; }
+html.compass-ui-admin .admin-app .admin-content h1 { font-size: 24px; }
+html.compass-ui-admin .admin-app :is(.page-heading, .users-page-heading, .roles-page-heading, .resource-page-heading, .audit-page-heading, .health-page-heading, .reports-page-heading, .settings-page-heading) { margin-bottom: 14px; }
+html.compass-ui-admin .admin-app :is(.page-heading, .users-page-heading, .roles-page-heading, .resource-page-heading, .audit-page-heading, .health-page-heading, .reports-page-heading, .settings-page-heading) p { margin-top: 2px; }
+html.compass-ui-admin .admin-app .admin-button { min-height: 36px; padding: 7px 14px; border-radius: 10px; }
+html.compass-ui-admin .admin-app :is(.analytics-button, .analytics-period-form :is(input, select)) { min-height: 36px; }
+html.compass-ui-admin .admin-app .analytics-toolbar { margin-bottom: 12px; }
+
+/* Number cards: icon beside the label (and "Needs action" at the end of that row), the number under them. */
+html.compass-ui-admin .admin-app .performance-kpis { gap: 12px !important; margin: 0 0 16px !important; }
+html.compass-ui-admin .admin-app .performance-kpi { min-height: 0 !important; padding: 14px 16px !important; justify-content: flex-start; gap: 4px; }
+html.compass-ui-admin .admin-app .performance-kpi.performance-kpi--icon { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: start; column-gap: 10px; row-gap: 4px; }
+html.compass-ui-admin .admin-app .performance-kpi--icon > * { grid-column: 1 / -1; }
+html.compass-ui-admin .admin-app .performance-kpi--icon > .performance-kpi-icon { grid-column: 1; grid-row: 1; width: 32px; height: 32px; border-radius: 9px; }
+html.compass-ui-admin .admin-app .performance-kpi--icon > h3 { grid-column: 2; grid-row: 1; }
+html.compass-ui-admin .admin-app .performance-kpi > strong { font-size: 24px !important; margin-top: 4px !important; }
+html.compass-ui-admin .admin-app .performance-kpi.performance-kpi--icon.is-attention { grid-template-columns: auto minmax(0, 1fr) auto; }
+html.compass-ui-admin .admin-app .performance-kpi--icon.is-attention > .kpi-attention-tag { grid-column: 3; grid-row: 1; align-self: center; white-space: nowrap; }
+
+/* Charts: a shorter standard plot (long bar lists keep their height) and tighter cards. */
+html.compass-ui-admin .admin-app .analytics-section { margin: 0 0 16px; }
+html.compass-ui-admin .admin-app .analytics-section-heading { margin-bottom: 10px; }
+html.compass-ui-admin .admin-app .analytics-chart-grid { gap: 12px; }
+html.compass-ui-admin .admin-app .analytics-chart-card { padding: 14px 16px; }
+html.compass-ui-admin .admin-app .analytics-card-heading .analytics-button { min-height: 32px; padding: 4px 10px; }
+html.compass-ui-admin .admin-app .analytics-chart-summary { margin: 8px 0; }
+html.compass-ui-admin .admin-app .analytics-chart-frame[style="height:240px"] { height: 190px !important; }
+html.compass-ui-admin .admin-app .analytics-chart-empty { min-height: 150px; padding: 10px 14px; }
+
+/* Cards and tables */
+html.compass-ui-admin .admin-app :is(.dashboard-card, .directory-card) { padding: 16px 18px; }
+html.compass-ui-admin .admin-app .admin-section-heading { margin-bottom: 12px; }
+html.compass-ui-admin .admin-app .directory-header { margin-bottom: 12px; }
+html.compass-ui-admin .admin-app .admin-content table:not([class*="calendar"]):not([class*="cal-"]) thead th { padding-top: 9px; padding-bottom: 9px; }
+html.compass-ui-admin .admin-app .admin-content table:not([class*="calendar"]):not([class*="cal-"]) tbody :is(td, th) { padding-top: 8px; padding-bottom: 8px; }
+html.compass-ui-admin .admin-app .user-directory-table td { height: 52px; }
+html.compass-ui-admin .admin-app .directory-row-actions .admin-button { min-height: 32px; padding: 5px 12px; }
+html.compass-ui-admin .admin-app .users-tabs { margin-bottom: 12px; }
+
+/* Settings */
+html.compass-ui-admin .admin-app .settings-layout { gap: 20px; }
+html.compass-ui-admin .admin-app .settings-content { gap: 14px; }
+html.compass-ui-admin .admin-app .settings-section-navigation { gap: 2px; }
+html.compass-ui-admin .admin-app .settings-section-navigation a { min-height: 38px; padding: 8px 12px; border-radius: 10px; }
+html.compass-ui-admin .admin-app .settings-card > header { padding: 12px 18px; }
+html.compass-ui-admin .admin-app .settings-card > header h2 { font-size: 16px; }
+html.compass-ui-admin .admin-app .settings-row { min-height: 0; padding: 11px 18px; }
+html.compass-ui-admin .admin-app .settings-compact-button { min-height: 34px; }
+
+/* Narrow cards (two per row on phones): "Needs action" drops under the label instead of squeezing it. */
+@media (max-width: 600px) {
+    html.compass-ui-admin .admin-app .performance-kpi.performance-kpi--icon.is-attention { grid-template-columns: auto minmax(0, 1fr); }
+    html.compass-ui-admin .admin-app .performance-kpi--icon.is-attention > .kpi-attention-tag { grid-column: 1 / -1; grid-row: auto; justify-self: start; }
+}
+@media (max-width: 768px) {
+    html.compass-ui-admin .admin-header-inner { padding: 8px 14px; }
+    html.compass-ui-admin .admin-app .admin-content { padding: 14px 14px 40px; }
+    html.compass-ui-admin .admin-app .admin-content h1 { font-size: 20px; }
+}
