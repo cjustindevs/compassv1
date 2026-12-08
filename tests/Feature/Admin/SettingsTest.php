@@ -50,7 +50,7 @@ class SettingsTest extends TestCase
         $response
             ->assertOk()
             ->assertSee('COMPASS')
-            ->assertSee('View Profile &amp; Settings', false)
+            ->assertSee('title="Profile and settings"', false)
             ->assertSee('class="sidebar-logout-button"', false)
             ->assertSee(route('admin.settings'))
             ->assertSee(route('logout'))

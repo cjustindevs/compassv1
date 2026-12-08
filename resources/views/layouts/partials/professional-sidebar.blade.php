@@ -79,7 +79,7 @@
               data-confirm-text="Log out"
               data-confirm-class="bg-red-600 hover:bg-red-700 focus:ring-red-500">
             @csrf
-            <button type="submit" class="logout-btn">
+            <button type="submit" class="logout-btn" title="Log out">
                 <x-ui-icon name="logout"  /><span class="logout-text">Log out</span>
             </button>
         </form>

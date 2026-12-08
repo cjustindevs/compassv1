@@ -65,14 +65,15 @@ class AdminSidebarParityTest extends TestCase
         $response->assertSee('class="nav-item', false);
         $response->assertSee('class="nav-text"', false);
 
-        // Footer: user card, profile link, logout.
+        // Footer: one row, the user card (links to settings) and the log-out icon.
         $response->assertSee('class="sidebar-footer"', false);
         $response->assertSee('class="sidebar-user"', false);
         $response->assertSee('class="user-avatar"', false);
         $response->assertSee('class="user-info"', false);
         $response->assertSee('class="user-name"', false);
         $response->assertSee('class="user-role"', false);
-        $response->assertSee('class="view-profile"', false);
+        $response->assertDontSee('class="view-profile"', false);
+        $response->assertSee('data-admin-logout', false);
         $response->assertSee('class="sidebar-logout-button"', false);
         $response->assertSee('class="logout-text"', false);
     }

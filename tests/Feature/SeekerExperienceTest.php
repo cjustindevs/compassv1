@@ -62,7 +62,7 @@ class SeekerExperienceTest extends TestCase
         $html = $this->actingAs($this->seeker())->get(route('selfhelp'))->assertOk()->getContent();
 
         $this->assertStringNotContainsString('<span class="nav-text">Profile</span>', $html);
-        $this->assertStringContainsString('class="view-profile"', $html);
+        $this->assertStringContainsString('class="sidebar-user" title="Profile and settings"', $html);
         $this->assertStringContainsString(route('profile.edit'), $html);
         $this->assertStringContainsString('<span class="nav-text">Settings</span>', $html);
     }

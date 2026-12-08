@@ -106,7 +106,7 @@
     </nav>
 
     <div class="sidebar-footer">
-        <a href="{{ route('profile.edit') }}" class="sidebar-user" title="Edit profile">
+        <a href="{{ route('profile.edit') }}" class="sidebar-user" title="Profile and settings">
             <div class="user-avatar">
                 @if(auth()->user() && auth()->user()->avatar_path)
                     <img src="{{ asset(auth()->user()->avatar_path) }}" alt="Avatar">
@@ -119,9 +119,6 @@
                 <div class="user-role"><x-ui-icon name="circle"  />{{ $role }}</div>
             </div>
         </a>
-        <a href="{{ route('profile.edit') }}" class="view-profile">
-            <x-ui-icon name="edit"  /> View Profile &amp; Settings
-        </a>
         <button type="button" class="sidebar-install-btn" data-pwa-install hidden>Install app</button>
         <form method="POST" action="{{ route('logout') }}"
               data-confirm="Log out?"
@@ -129,7 +126,7 @@
               data-confirm-text="Log out"
               data-confirm-class="bg-red-600 hover:bg-red-700 focus:ring-red-500">
             @csrf
-            <button type="submit" class="logout-btn">
+            <button type="submit" class="logout-btn" title="Log out">
                 <x-ui-icon name="logout"  /><span class="logout-text">Log out</span>
             </button>
         </form>

@@ -4,7 +4,7 @@
 
     Matches the shared sidebar on: 264px rail, the real <x-brand-mark /> lockup,
     .nav-section / .nav-item typography, the inset accent bar on the active item,
-    the .sidebar-footer user card + view-profile + logout stack, and the desktop
+    the one-row .sidebar-footer (user card linking to settings + log-out icon), and the desktop
     collapse to a 76px icon rail persisted under the same `sidebarCollapsed` key.
 
     Divergences kept on purpose (admin-only features):
@@ -253,24 +253,7 @@
         border-radius: 50%;
         background: var(--as-accent);
     }
-    .admin-sidebar .view-profile {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        margin-top: 6px;
-        padding: 4px;
-        border-radius: 8px;
-        color: var(--as-accent-dark);
-        font-size: 11px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: background .2s ease, color .2s ease;
-    }
-    .admin-sidebar .view-profile:hover,
-    .admin-sidebar .view-profile:focus-visible { background: var(--as-soft); color: var(--as-accent-dark); outline: none; }
-    .admin-sidebar .sidebar-logout-form { margin-top: 12px; }
-    .admin-sidebar .sidebar-logout-button .logout-text { white-space: nowrap; }
+    /* Footer layout and the log-out icon button: public/css/compass-sidebar.css. */
 
     /* ── Collapsed icon rail (desktop only) ── */
     @media (min-width: 981px) {
@@ -280,7 +263,6 @@
         .admin-sidebar.collapsed .nav-text,
         .admin-sidebar.collapsed .nav-section,
         .admin-sidebar.collapsed .user-info,
-        .admin-sidebar.collapsed .view-profile,
         .admin-sidebar.collapsed .logout-text { display: none; }
         .admin-sidebar.collapsed .brand-logo-icon { display: block; }
         .admin-sidebar.collapsed .sidebar-header { flex-direction: column; gap: 14px; padding-bottom: 12px; }
@@ -338,7 +320,7 @@
     </nav>
 
     <div class="sidebar-footer">
-        <a href="{{ route('admin.settings') }}" class="sidebar-user" aria-label="Open administrator settings">
+        <a href="{{ route('admin.settings') }}" class="sidebar-user" aria-label="Open administrator profile and settings" title="Profile and settings">
             <span class="user-avatar" aria-hidden="true">{{ $adminInitials }}</span>
             <span class="user-info">
                 <span class="user-name">{{ $adminName }}</span>
@@ -346,17 +328,12 @@
             </span>
         </a>
 
-        <a href="{{ route('admin.settings') }}" class="view-profile">
-            <x-admin.icon name="settings" :size="15" />
-            <span>View Profile &amp; Settings</span>
-        </a>
-
         <button type="button" class="sidebar-install-btn" data-pwa-install hidden>Install app</button>
-        <form class="sidebar-logout-form" method="POST" action="{{ route('logout') }}">
+        <form class="sidebar-logout-form" method="POST" action="{{ route('logout') }}" data-admin-logout>
             @csrf
-            <button class="sidebar-logout-button" type="submit">
+            <button class="sidebar-logout-button" type="submit" title="Log out">
                 <x-admin.icon name="logout" :size="19" />
-                <span class="logout-text">Logout</span>
+                <span class="logout-text">Log out</span>
             </button>
         </form>
     </div>
@@ -394,5 +371,13 @@
         window.addEventListener('resize', function () {
             setCollapsed(!isMobile() && localStorage.getItem(STORAGE_KEY) === 'true');
         });
+
+        // Log-out is a small icon now, so a stray click asks first (Admin pages use the browser's confirm box).
+        var logout = rail.querySelector('[data-admin-logout]');
+        if (logout) {
+            logout.addEventListener('submit', function (event) {
+                if (!window.confirm('Log out of COMPASS?')) event.preventDefault();
+            });
+        }
     })();
 </script>
