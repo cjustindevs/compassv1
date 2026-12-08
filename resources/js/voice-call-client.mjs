@@ -14,6 +14,24 @@ export function setButtonLabel(button, text) {
     }
 }
 
+// What the panel says when a call has finished, by outcome (the same kinds as the chat call records).
+const OUTCOME_TEXT = {
+    ended:'Call ended. You can call again or continue using text chat.',
+    missed:'You missed a call. You can call back or continue in text chat.',
+    no_answer:'No answer. You can try again later or continue in text chat.',
+    declined:'Your call was declined. Text chat remains open.',
+    declined_by_you:'You declined the call. Text chat remains open.',
+    cancelled:'Call cancelled. Text chat remains open.',
+    failed:'Call could not connect. Retry or use text chat.',
+};
+const OUTCOME_LABELS = {
+    missed:['Missed call', 'You missed a call'], no_answer:['No answer', 'Your call was not answered'],
+    declined:['Declined', 'Your call was declined'], declined_by_you:['Declined', 'You declined the call'],
+    cancelled:['Cancelled', 'Call cancelled'],
+};
+// Outcomes shown in red with the "problem" end tone: the call did not happen as hoped.
+export const PROBLEM_OUTCOMES = ['missed', 'no_answer', 'declined', 'declined_by_you', 'failed'];
+
 export class VoiceCallClient {
     constructor(root, config, environment) {
         this.root = root; this.config = config; this.env = environment;
@@ -22,7 +40,7 @@ export class VoiceCallClient {
         this.available = false; this.ended = false; this.offerSent = false; this.restarts = 0;
         this.transportError = null; this.transportAttempt = 0;
         this.httpReady = false; this.signalCursor = 0; this.seenSignals = new Set(); this.signalQueue = Promise.resolve();
-        this.callFailure = null; this.failedCallId = null;
+        this.callFailure = null; this.failedCallId = null; this.outcome = null;
         this.microphoneState = 'Not checked'; this.microphonePending = false; this.lastError = null;
         this.serverState = 'Checking';
         this.uiState = 'checking'; this.connectedSince = null;
@@ -146,8 +164,9 @@ export class VoiceCallClient {
         this.subscribe(); this.echo.connector.pusher.connect(); this.render(); this.poll();
     }
 
-    message(text, state = 'ready') {
+    message(text, state = 'ready', outcome = null) {
         if (['failed','unavailable'].includes(state)) this.lastError = text;
+        this.outcome = ['ended','failed'].includes(state) ? (outcome || (state === 'failed' ? 'failed' : 'ended')) : null;
         this.status.textContent = text; this.uiState = state; this.renderPresentation();
     }
 
@@ -169,7 +188,9 @@ export class VoiceCallClient {
             ended:['Call ended', 'Continue with text chat'], failed:['Call failed', 'Try again or use text chat'],
             unavailable:['Unavailable', 'Text chat is available'], other_tab:['In another tab', 'Call already in progress'],
         };
-        const [badge,title] = labels[this.uiState] || labels.ready;
+        const [badge,title] = (this.outcome && OUTCOME_LABELS[this.outcome]) || labels[this.uiState] || labels.ready;
+        if (this.outcome) this.root.setAttribute('data-voice-outcome', this.outcome);
+        else this.root.removeAttribute?.('data-voice-outcome');
         this.root.setAttribute('data-voice-state', this.uiState);
         if (this.badge) this.badge.textContent = badge;
         if (this.title) this.title.textContent = title;
@@ -262,9 +283,10 @@ export class VoiceCallClient {
                 this.stopMedia();
                 if (!this.available) this.message(data.voice_consent_required ? 'Voice consent is needed. You can continue using messages.' : 'Voice is unavailable. Continue using text chat.', 'unavailable');
                 else if (this.callFailure) this.message(this.callFailure, 'failed');
-                else if (next?.status === 'declined') this.message('Call declined. Text chat remains open.', 'ended');
-                else if (next?.status === 'failed') this.message('Call could not connect. Retry or use text chat.', 'failed');
-                else if (next?.status === 'ended') this.message('Call ended. You can call again or continue using text chat.', 'ended');
+                else if (next && ['declined','missed','failed','ended'].includes(next.status)) {
+                    const kind = next.record?.kind || (next.status === 'declined' ? (next.is_caller ? 'declined' : 'declined_by_you') : next.status === 'missed' ? (next.is_caller ? 'no_answer' : 'missed') : next.status);
+                    this.message(OUTCOME_TEXT[kind] || OUTCOME_TEXT.ended, kind === 'failed' ? 'failed' : 'ended', kind);
+                }
                 else if (this.transportError && !this.httpReady) this.message(this.transportError, 'unavailable');
                 else this.message((this.signalReady || this.httpReady) ? 'Ready for a live audio call.' : 'Connecting to the call service…', (this.signalReady || this.httpReady) ? 'ready' : 'checking');
             } else if (next.status === 'ringing') {
@@ -514,7 +536,7 @@ export class VoiceCallClient {
     async respond(action) {
         this.callFailure = null;
         if (!this.call) return;
-        try { this.call = (await this.request('action',{call_id:this.call.id,action})).call; this.stopMedia(); this.message(action === 'decline' ? 'Call declined. Text chat remains open.' : 'Call ended. Text chat remains open.', 'ended'); }
+        try { this.call = (await this.request('action',{call_id:this.call.id,action})).call; this.stopMedia(); this.message(action === 'decline' ? OUTCOME_TEXT.declined_by_you : 'Call ended. Text chat remains open.', 'ended', action === 'decline' ? 'declined_by_you' : 'ended'); }
         catch (error) { this.message(error.message, 'failed'); }
         this.render();
     }
@@ -524,7 +546,8 @@ export class VoiceCallClient {
         const id = this.call?.id;
         this.stopMedia(); this.render();
         if (id) { try { this.call=(await this.request('action',{call_id:id,action:'leave'})).call; } catch {} }
-        this.message('You left the call. Your support session and text chat remain open.', 'ended'); this.render();
+        const cancelled = this.call?.record?.kind === 'cancelled';
+        this.message(cancelled ? OUTCOME_TEXT.cancelled : 'You left the call. Your support session and text chat remain open.', 'ended', cancelled ? 'cancelled' : 'ended'); this.render();
     }
 
     async fail(message) {

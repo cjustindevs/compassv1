@@ -112,7 +112,8 @@ class VoiceCallTest extends TestCase
         [$seeker,$helper,$session]=$this->room();
         $call=$this->postJson(route('voice.start',$session))->json('call.id');
         $this->travel(46)->seconds();
-        $this->getJson(route('voice.state',$session))->assertOk()->assertJsonPath('call.status','failed');
+        // Nobody answered: a missed call, not a failed one (System Health counts failed calls).
+        $this->getJson(route('voice.state',$session))->assertOk()->assertJsonPath('call.status','missed')->assertJsonPath('call.record.kind','no_answer');
         $this->assertSame('active',$session->fresh()->session_status);
         $next=$this->postJson(route('voice.start',$session))->json('call.id');
         app(ConsentService::class)->decide($seeker,'voice_participation','withdrawn',$session->id);
@@ -428,4 +429,43 @@ class VoiceCallTest extends TestCase
             ->where('title', 'Helper not responding')->count());
     }
 
+    public function test_finished_calls_appear_in_both_chats_worded_for_each_person(): void
+    {
+        [$seeker,$helper,$session]=$this->room();
+        // 1. Seeker calls, nobody answers.
+        $this->postJson(route('voice.start',$session))->assertOk();
+        $this->travel(46)->seconds();
+        $this->getJson(route('voice.state',$session))->assertJsonPath('call.status','missed');
+        // 2. Seeker calls, Helper declines.
+        $declined=$this->postJson(route('voice.start',$session))->assertOk()->json('call.id');
+        $this->actingAs($helper)->postJson(route('voice.action',$session),['call_id'=>$declined,'action'=>'decline'])->assertOk()->assertJsonPath('call.record.label','You declined a call');
+        // 3. Helper calls and hangs up before the Seeker answers.
+        $this->travel(5)->seconds();
+        $cancelled=$this->postJson(route('voice.start',$session))->assertOk()->json('call.id');
+        $this->postJson(route('voice.action',$session),['call_id'=>$cancelled,'action'=>'leave'])->assertOk()->assertJsonPath('call.record.kind','cancelled');
+        // 4. A connected call lasting 2 minutes 5 seconds.
+        $this->travel(5)->seconds();
+        $talk=$this->actingAs($seeker)->postJson(route('voice.start',$session))->assertOk()->json('call.id');
+        $this->actingAs($helper)->postJson(route('voice.action',$session),['call_id'=>$talk,'action'=>'accept'])->assertOk();
+        $this->postJson(route('voice.action',$session),['call_id'=>$talk,'action'=>'connected']);
+        $this->actingAs($seeker)->postJson(route('voice.action',$session),['call_id'=>$talk,'action'=>'connected'])->assertJsonPath('call.status','connected');
+        $this->travel(125)->seconds();
+        $this->postJson(route('voice.action',$session),['call_id'=>$talk,'action'=>'leave'])->assertOk();
+        // 5. A call still ringing is not listed yet.
+        $this->postJson(route('voice.start',$session))->assertOk();
+
+        $seekerView=$this->getJson(route('chat.messages',$session->id))->assertOk()->json('calls');
+        $this->assertSame(['No answer','Call declined','Missed call','Voice call'],array_column($seekerView,'label'));
+        $this->assertSame(125,$seekerView[3]['duration']);
+        $this->assertNull($seekerView[0]['duration']);
+        $helperView=$this->actingAs($helper)->getJson(route('chat.messages',$session->id))->assertOk()->json('calls');
+        $this->assertSame(['Missed call','You declined a call','Cancelled call','Voice call'],array_column($helperView,'label'));
+        $this->assertSame(['missed','declined_by_you','cancelled','ended'],array_column($helperView,'kind'));
+        $this->assertSame(1,VoiceCall::where('status','missed')->count());
+        $this->assertSame(0,VoiceCall::where('status','failed')->count());
+        // Call records stay out of the transcript and message tables.
+        $this->assertDatabaseCount('messages',0);
+        // Someone outside the session sees nothing.
+        $this->actingAs(User::factory()->create(['role'=>'seeker']))->getJson(route('chat.messages',$session->id))->assertForbidden();
+    }
 }

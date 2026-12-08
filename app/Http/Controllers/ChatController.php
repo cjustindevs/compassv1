@@ -129,6 +129,8 @@ class ChatController extends Controller
         return response()->json([
             'success' => true,
             'messages' => $messages,
+            // Call records ("Missed call", "Call declined", ...) shown in the conversation by time.
+            'calls' => app(\App\Services\VoiceCallService::class)->history($session, $user),
             'session' => $state,
         ]);
     }

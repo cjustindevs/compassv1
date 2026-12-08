@@ -1,5 +1,6 @@
 import { uiIcon } from './ui-icon';
 import './bootstrap';
+import '../css/chat-records.css';
 /**
  * Consolidated chat logic for both the Seeker and Helper chat rooms.
  *
@@ -39,6 +40,8 @@ class ChatApp {
 
         this.initEcho();
         this.loadMessages();
+        // The call panel says when a call finishes, so its record shows in the conversation right away.
+        window.addEventListener('compass:voice-call-finished', () => { if (!this.ended) this.loadMessages(false); });
         this.bindEvents();
         this.checkSessionStatus();
         this.statusInterval = setInterval(() => this.checkSessionStatus(), 5000);
@@ -157,6 +160,7 @@ class ChatApp {
                 this.applySessionState(data.session);
                 this.removeEmptyState();
                 data.messages.forEach((msg) => this.renderMessage(msg));
+                (data.calls || []).forEach((call) => this.renderCall(call));
                 this.messagesContainer.dataset.historyLoaded = 'true';
                 if (follow) {
                     this.scrollToBottom();
@@ -204,6 +208,7 @@ class ChatApp {
         div.className = `message ${role}`;
         div.dataset.id = msg.id;
         div.dataset.senderId = String(msg.sender_id ?? '');
+        if (msg.sent_datetime_iso) div.dataset.at = msg.sent_datetime_iso;
         div.innerHTML = `
             <strong class="sender-name">${this.escapeHtml(senderName)}</strong>
             <div class="text">${this.escapeHtml(msg.message)}</div>
@@ -214,6 +219,30 @@ class ChatApp {
         if (this.isNearBottom()) {
             this.scrollToBottom();
         }
+    }
+
+    // A finished call shown in the conversation ("Missed call", "Call declined", "Voice call 4m 12s"),
+    // placed by time so both people can see how many calls were missed or declined.
+    renderCall(call) {
+        if (!call || call.id == null || this.renderedIds.has(call.id)) return;
+        this.renderedIds.add(call.id);
+        const el = document.createElement('div');
+        el.className = `call-record call-record--${String(call.kind || 'ended').replace(/[^a-z_]/g, '')}`;
+        el.dataset.id = call.id;
+        el.dataset.at = call.at;
+        const seconds = Number.isFinite(call.duration) ? call.duration : null;
+        const length = seconds === null ? '' : (seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`);
+        const time = this.formatTime({ sent_datetime_iso: call.at });
+        el.innerHTML = `
+            <span class="call-record__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg></span>
+            <span class="call-record__text"><strong>${this.escapeHtml(call.label)}</strong><span>${length ? this.escapeHtml(length) + ', ' : ''}${this.escapeHtml(time)}</span></span>
+        `;
+        const at = Date.parse(call.at);
+        const later = Number.isNaN(at) ? null : [...this.messagesContainer.querySelectorAll('[data-at]')]
+            .find((node) => node !== el && Date.parse(node.dataset.at) > at);
+        if (later) this.messagesContainer.insertBefore(el, later);
+        else this.messagesContainer.appendChild(el);
+        if (this.isNearBottom()) this.scrollToBottom();
     }
 
     buildDayDivider(iso) {

@@ -49,6 +49,12 @@ class VoiceCallService
         return $call;
     }
 
+    /** A ring nobody answered is a missed call; a call that stalled after it was answered failed. */
+    private function timeOut(VoiceCall $call): VoiceCall
+    {
+        return $call->status === 'ringing' ? $this->finish($call,'missed','no_answer') : $this->finish($call,'failed','connection_timeout');
+    }
+
     public function closeForSession(Session $session): void
     {
         foreach (VoiceCall::where('session_id',$session->id)->whereIn('status',VoiceCall::OPEN)->get() as $call) {
@@ -70,7 +76,7 @@ class VoiceCallService
             try { $this->authorize($user, $session->fresh()); } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) { $allowed = false; }
             if ($call && in_array($call->status,VoiceCall::OPEN,true)) {
                 if (!$allowed || !config('voice.enabled')) $this->finish($call,'ended','session_unavailable');
-                elseif ($this->stale($call)) $this->finish($call,'failed','connection_timeout');
+                elseif ($this->stale($call)) $this->timeOut($call);
                 elseif ($activeCall === $call->id) $call->update([$call->caller_user_id === $user->id ? 'caller_seen_at' : 'callee_seen_at'=>now()]);
             }
             return ['available'=>$allowed && app(VoiceConfiguration::class)->ready(),
@@ -92,7 +98,7 @@ class VoiceCallService
             $session = Session::whereKey($session->id)->lockForUpdate()->firstOrFail();
             $this->authorize($user,$session);
             $open = VoiceCall::where('session_id',$session->id)->whereIn('status',VoiceCall::OPEN)->first();
-            if ($open && $this->stale($open)) { $this->finish($open,'failed','connection_timeout'); $open=null; }
+            if ($open && $this->stale($open)) { $this->timeOut($open); $open=null; }
             abort_if($open !== null,409,'A call is already in progress.');
             $peerId = $user->role === 'helper' ? $session->seeker->user_account_id : $session->helper->user_account_id;
             $call = VoiceCall::create(['id'=>(string)Str::orderedUuid(),'session_id'=>$session->id,'caller_user_id'=>$user->id,'callee_user_id'=>$peerId,
@@ -111,7 +117,7 @@ class VoiceCallService
             abort_unless(in_array($user->id,[$call->caller_user_id,$call->callee_user_id],true),403);
             if ($action === 'leave') return $this->finish($call,'ended','participant_left');
             if ($action === 'fail') return $this->finish($call,'failed','connection_failed');
-            if ($this->stale($call)) $this->finish($call,'failed','connection_timeout');
+            if ($this->stale($call)) $this->timeOut($call);
             $this->authorize($user,$session);
             abort_unless(config('voice.enabled'),503,'Voice is unavailable.');
             if ($action === 'decline') {
@@ -130,9 +136,42 @@ class VoiceCallService
         });
     }
 
+    /**
+     * Finished calls of a session as chat records ("Missed call", "Call declined", ...), oldest first,
+     * worded for the person viewing them.
+     *
+     * @return list<array{id:string,kind:string,label:string,duration:?int,at:string,is_caller:bool}>
+     */
+    public function history(Session $session, User $user, int $limit = 50): array
+    {
+        return VoiceCall::where('session_id', $session->id)->whereNotIn('status', VoiceCall::OPEN)
+            ->latest('created_at')->latest('id')->limit($limit)->get()->reverse()->values()
+            ->map(fn (VoiceCall $call) => $this->record($call, $user))->all();
+    }
+
+    /** @return array{id:string,kind:string,label:string,duration:?int,at:string,is_caller:bool} */
+    public function record(VoiceCall $call, User $user): array
+    {
+        $caller = $user->id === $call->caller_user_id;
+        [$kind, $label] = match (true) {
+            $call->connected_at !== null => ['ended', 'Voice call'],
+            $call->status === 'missed' => $caller ? ['no_answer', 'No answer'] : ['missed', 'Missed call'],
+            $call->status === 'declined' => [$caller ? 'declined' : 'declined_by_you', $caller ? 'Call declined' : 'You declined a call'],
+            $call->status === 'failed' => ['failed', 'Call failed'],
+            // Hung up before it was answered: the caller cancelled it, the other person missed it.
+            $call->end_reason === 'participant_left' => $caller ? ['cancelled', 'Cancelled call'] : ['missed', 'Missed call'],
+            default => ['ended', 'Call ended'],
+        };
+
+        return ['id' => 'call-'.$call->id, 'kind' => $kind, 'label' => $label,
+            'duration' => $call->connected_at && $call->ended_at ? (int) abs($call->ended_at->diffInSeconds($call->connected_at)) : null,
+            'at' => ($call->ended_at ?? $call->updated_at ?? $call->created_at)->toIso8601String(), 'is_caller' => $caller];
+    }
+
     public function present(VoiceCall $call, User $user): array
     {
         return ['id'=>$call->id,'status'=>$call->status,'is_caller'=>$user->id === $call->caller_user_id,
-            'created_at'=>$call->created_at->toIso8601String(),'connected_at'=>$call->connected_at?->toIso8601String(), 'end_reason'=>$call->end_reason];
+            'created_at'=>$call->created_at->toIso8601String(),'connected_at'=>$call->connected_at?->toIso8601String(), 'end_reason'=>$call->end_reason,
+            'record'=>in_array($call->status, VoiceCall::OPEN, true) ? null : $this->record($call, $user)];
     }
 }

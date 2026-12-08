@@ -409,3 +409,26 @@ test('call screen shows one microphone control at a time and does not repeat its
     r.client.message('Your microphone is blocked. Allow it in Website Settings.', 'permission');
     assert.equal(r.elements.status.attributes['data-repeats-title'], 'false');
 });
+
+test('finished calls say what happened, worded for each side, and mark missed or declined calls',async()=>{
+    const cases=[
+        [{status:'declined',is_caller:true,record:{kind:'declined'}},'Declined','Your call was declined','declined'],
+        [{status:'declined',is_caller:false,record:{kind:'declined_by_you'}},'Declined','You declined the call','declined_by_you'],
+        [{status:'missed',is_caller:false,record:{kind:'missed'}},'Missed call','You missed a call','missed'],
+        [{status:'missed',is_caller:true},'No answer','Your call was not answered','no_answer'],
+        [{status:'ended',is_caller:true,record:{kind:'ended'}},'Call ended','Continue with text chat','ended'],
+    ];
+    for (const [call,badge,title,outcome] of cases) {
+        const {client,elements,setState}=room();
+        setState({available:true,session:{ended:false},call:{id:'old-call',...call}});
+        await client.poll();
+        assert.equal(elements.badge.textContent,badge,outcome);
+        assert.equal(elements.title.textContent,title,outcome);
+        assert.equal(client.root.attributes['data-voice-outcome'],outcome);
+    }
+    const {client,elements,setState}=room();
+    setState({available:true,session:{ended:false},call:null});
+    await client.poll();
+    assert.equal(client.outcome,null);
+    assert.equal(elements.badge.textContent,'Ready');
+});

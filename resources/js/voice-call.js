@@ -1,7 +1,7 @@
 import '../css/voice-call.css';
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
-import { VoiceCallClient } from './voice-call-client.mjs';
+import { VoiceCallClient, PROBLEM_OUTCOMES } from './voice-call-client.mjs';
 
 // The connection-details panel is gone; a small alert appears only while the call has a connection problem.
 const PROBLEM_STATES = ['reconnecting', 'failed', 'unavailable'];
@@ -23,14 +23,24 @@ function watchConnectionProblems(root) {
     sync();
 }
 
-// Ringtone for an incoming call and a quiet ringback while the caller waits.
+// Ringtone for an incoming call and a quiet ringback while the caller waits. When a call on this
+// page finishes, an end tone plays (a different one for declined, missed or failed calls) and the
+// chat is told so the call record appears in the conversation.
+const CALL_STATES = ['ringing', 'incoming', 'connecting', 'connected', 'reconnecting'];
 function watchRinging(root) {
     if (typeof MutationObserver === 'undefined') return;
+    let previous = root.getAttribute('data-voice-state');
     const sync = () => {
         const state = root.getAttribute('data-voice-state');
         if (state === 'incoming') window.compassSounds?.ring('incoming');
         else if (state === 'ringing') window.compassSounds?.ring('ringback');
         else window.compassSounds?.stopRing();
+        if (CALL_STATES.includes(previous) && ['ended', 'failed'].includes(state)) {
+            const outcome = root.getAttribute('data-voice-outcome') || state;
+            window.compassSounds?.callEnd?.(PROBLEM_OUTCOMES.includes(outcome) ? 'problem' : 'ended');
+            window.dispatchEvent(new CustomEvent('compass:voice-call-finished', { detail: { outcome } }));
+        }
+        previous = state;
     };
     new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['data-voice-state'] });
     sync();

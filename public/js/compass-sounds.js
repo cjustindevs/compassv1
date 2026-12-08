@@ -6,7 +6,8 @@
  * Browsers only allow sound after the person has clicked or typed on the
  * page, so the first interaction unlocks audio; before that, sounds are
  * skipped silently. Usage: window.compassSounds.chime(),
- * window.compassSounds.ring('incoming' | 'ringback'), window.compassSounds.stopRing().
+ * window.compassSounds.ring('incoming' | 'ringback'), window.compassSounds.stopRing(),
+ * window.compassSounds.callEnd('ended' | 'problem') when a call finishes.
  */
 (function () {
     if (window.compassSounds) return;
@@ -80,6 +81,22 @@
         setTimeout(() => { if (ringKind === kind) stopRing(); }, 60000);
     };
 
+    // Call finished: a soft falling pair of notes when a call ends normally, and three short low
+    // tones when it was declined, missed or failed, so the difference can be heard.
+    let lastEnd = 0;
+    const callEnd = (kind) => {
+        stopRing();
+        const now = Date.now();
+        if (!unlocked || now - lastEnd < 1500) return;
+        lastEnd = now;
+        if (kind === 'problem') {
+            [0, 0.3, 0.6].forEach((at) => { tone(415.3, at, 0.22, 0.1, 'triangle'); tone(349.2, at, 0.22, 0.06); });
+        } else {
+            tone(659.3, 0, 0.3, 0.12, 'triangle');
+            tone(440, 0.2, 0.5, 0.12, 'triangle');
+        }
+    };
+
     window.addEventListener('pagehide', stopRing);
-    window.compassSounds = { chime, ring, stopRing };
+    window.compassSounds = { chime, ring, stopRing, callEnd };
 })();

@@ -66,3 +66,11 @@
 .voice-call-panel [data-voice-status][data-repeats-title="true"] { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
 /* Hang-up: the handset turned on its side (red), as on a phone's call screen. */
 .voice-call-actions .voice-btn--end .compass-icon { transform:rotate(135deg); }
+/* Finished calls: a plain grey panel after a normal end; a red panel when the call was declined,
+   missed, not answered or failed, so it reads differently at a glance. */
+.voice-call-panel[data-voice-state="ended"] { background:#f5f7f6; }
+.voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) { background:#fff4f4; border-color:#f3d3d6; }
+.voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) .voice-call-badge { background:#fff; color:#b42332; border-color:#f2cdd1; }
+.voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) .voice-call-copy h3 { color:#8f1d27; }
+.voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) .voice-call-visual { color:#c52b35; border-color:#f2cdd1; }
+.voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) .voice-call-visual > .compass-icon { transform:rotate(135deg); }
