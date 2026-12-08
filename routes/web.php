@@ -627,6 +627,7 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     Route::post('/notifications/{id}/read', [ModeratorNotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('/notifications/read-all', [ModeratorNotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
     Route::delete('/notifications/{id}', [ModeratorNotificationController::class, 'destroy'])->name('notifications.destroy');
+    Route::post('/notifications/{id}/restore', [ModeratorNotificationController::class, 'restore'])->name('notifications.restore');
     Route::get('/notifications/unread-count', [ModeratorNotificationController::class, 'unreadCount'])->name('notifications.unread-count');
 
     // Settings

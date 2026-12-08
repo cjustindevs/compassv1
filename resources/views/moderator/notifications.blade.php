@@ -30,12 +30,19 @@
 
 @section('content')
 <div class="notification-page">
-    <x-ui.page-header title="Notifications" :description="$unreadCount.' unread'">
+    <x-ui.page-header :title="$history === 'archived' ? 'Archived Notifications' : 'Notifications'" :description="$history === 'archived' ? 'Saved notification history. Restore a notification to return it to your inbox.' : $unreadCount.' unread'">
         <x-slot:actions>
-            <form method="POST" action="{{ route('moderator.notifications.read-all') }}">
-                @csrf
-                <button type="submit" class="btn-primary"><x-ui-icon name="check-circle" class="mr-1" /> Mark all as read</button>
-            </form>
+            @if($history === 'archived')
+                <a class="btn-secondary" href="{{ route('moderator.notifications') }}">Back to inbox</a>
+            @else
+                <a class="btn-secondary" href="{{ route('moderator.notifications', ['history' => 'archived']) }}">Archived Notifications</a>
+                @if($unreadCount)
+                <form method="POST" action="{{ route('moderator.notifications.read-all') }}">
+                    @csrf
+                    <button type="submit" class="btn-primary"><x-ui-icon name="check-circle" class="mr-1" /> Mark all as read</button>
+                </form>
+                @endif
+            @endif
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -44,9 +51,9 @@
     @endif
 
     <div class="flex flex-wrap items-center gap-2 mb-6 ui-notification-toolbar">
-        <a href="{{ route('moderator.notifications') }}" class="filter-pill {{ ! $typeFilter ? 'active' : '' }}">All</a>
+        <a href="{{ route('moderator.notifications', $history === 'archived' ? ['history' => 'archived'] : []) }}" class="filter-pill {{ ! $typeFilter ? 'active' : '' }}">All</a>
         @foreach($types as $type)
-            <a href="{{ route('moderator.notifications', ['type' => $type]) }}"
+            <a href="{{ route('moderator.notifications', array_filter(['type' => $type, 'history' => $history === 'archived' ? 'archived' : null])) }}"
                class="filter-pill {{ $typeFilter === $type ? 'active' : '' }}">
                 {{ ucfirst($type) }}
             </a>
@@ -62,13 +69,19 @@
             @forelse($groups as $updates)
                 @if($updates->count()>1)<details class="notification-group"><summary>{{ $updates->count() }} updates: {{ \Illuminate\Support\Str::limit($updates->first()->title,80) }}</summary><p class="time">{{ $updates->first()->created_at->copy()->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</p>@endif
                 @foreach($updates as $notification)
-                <div class="notif-item ui-notification-row {{ $notification->notification_type === 'emergency' ? 'moderator-emergency-notification' : '' }} {{ $notification->status === 'unread' ? 'unread' : '' }}">
+                <div class="notif-item ui-notification-row {{ $notification->notification_type === 'emergency' ? 'moderator-emergency-notification' : '' }} {{ $notification->status === 'unread' && $history !== 'archived' ? 'unread' : '' }}">
                     <div class="content ui-notification-content">
-                        <p class="title">@if($notification->status === 'unread')<span class="dot" role="img" aria-label="Unread"></span>@endif{{ \Illuminate\Support\Str::limit($notification->title,80) }}</p>
+                        <p class="title">@if($notification->status === 'unread' && $history !== 'archived')<span class="dot" role="img" aria-label="Unread"></span>@endif{{ \Illuminate\Support\Str::limit($notification->title,80) }}</p>
                         <p class="msg">{{ \Illuminate\Support\Str::limit(preg_split('/(?<=[.!?])\s+/', strip_tags($notification->message),2)[0],180) }}</p>
                         <p class="time">{{ $notification->created_at->copy()->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT</p>
                     </div>
                     <div class="actions ui-notification-actions">
+                        @if($history === 'archived')
+                        <form method="POST" action="{{ route('moderator.notifications.restore', $notification->id) }}">
+                            @csrf
+                            <button type="submit" class="btn-ghost">Restore to inbox</button>
+                        </form>
+                        @else
                         <form method="POST" action="{{ route('moderator.notifications.read', $notification->id) }}">
                             @csrf
                             <button type="submit" class="btn-ghost" title="Mark as read / open">
@@ -82,12 +95,17 @@
                                 Archive
                             </button>
                         </form>
+                        @endif
                     </div>
                 </div>
                 @endforeach
                 @if($updates->count()>1)</details>@endif
             @empty
+                @if($history === 'archived')
+                <x-ui.empty title="No archived notifications" text="Notifications you archive are kept here." />
+                @else
                 <x-ui.empty title="No notifications" text="New updates will appear here." />
+                @endif
             @endforelse
     </div>
 

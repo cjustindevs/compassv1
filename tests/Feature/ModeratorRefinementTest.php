@@ -203,4 +203,27 @@ class ModeratorRefinementTest extends TestCase
         }
         $this->actingAs($user)->get(route('moderator.notifications'))->assertOk()->assertSee('2 updates: Queue updated')->assertSee('New Emergency Alert')->assertSee('An emergency requires attention.')->assertDontSee('Sensitive extended narrative')->assertSee('moderator-emergency-notification')->assertSee('PHT');
     }
+
+    public function test_archived_notifications_can_be_viewed_and_restored(): void
+    {
+        $user = $this->moderator();
+        $other = $this->moderator();
+        $kept = Notification::create(['user_account_id' => $user->id, 'title' => 'Inbox update', 'message' => 'Still here.', 'notification_type' => 'system']);
+        $archived = Notification::create(['user_account_id' => $user->id, 'title' => 'Old queue update', 'message' => 'Archived earlier.', 'notification_type' => 'system']);
+        $archived->archive();
+        $foreign = Notification::create(['user_account_id' => $other->id, 'title' => 'Someone else', 'message' => 'Not yours.', 'notification_type' => 'system']);
+        $foreign->archive();
+
+        $this->actingAs($user)->get(route('moderator.notifications'))->assertOk()
+            ->assertSee('Archived Notifications')->assertSee('Inbox update')->assertDontSee('Old queue update');
+        $this->get(route('moderator.notifications', ['history' => 'archived']))->assertOk()
+            ->assertSee('Back to inbox')->assertSee('Old queue update')->assertSee('Restore to inbox')
+            ->assertDontSee('Inbox update')->assertDontSee('Someone else');
+
+        $this->post(route('moderator.notifications.restore', $foreign->id))->assertNotFound();
+        $this->post(route('moderator.notifications.restore', $kept->id))->assertNotFound();
+        $this->post(route('moderator.notifications.restore', $archived->id))->assertRedirect();
+        $this->assertNull($archived->fresh()->archived_at);
+        $this->get(route('moderator.notifications'))->assertSee('Old queue update');
+    }
 }
