@@ -1,4 +1,4 @@
-<h3 class="text-base font-bold text-gray-800 mb-2">Terms and Condition</h3>
+<h3 class="text-base font-bold text-gray-800 mb-2">Terms and Conditions</h3>
 <p>By proceeding, you agree to participate in Compass, a peer-support platform designed to provide emotional support through trained psychology student helpers from Project Dial-a-Friend.</p>
 <p>Please read the following carefully:</p>
 <ul class="space-y-2">

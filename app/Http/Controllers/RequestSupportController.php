@@ -327,7 +327,7 @@ class RequestSupportController extends Controller
         }
         session(['open_consent' => true]);
 
-        return redirect()->route('request.screening')->with('info', 'Please review and accept the current Terms and Condition and Privacy Notice before requesting support.');
+        return redirect()->route('request.screening')->with('info', 'Please review and accept the current Terms and Conditions and Privacy Notice before requesting support.');
     }
 
     private function next(Session $session)

@@ -6,7 +6,7 @@
     <h1 class="text-xl font-semibold mb-4">Terms, privacy and consent</h1>
     <p class="mb-5 p-4 rounded-xl bg-green-50 border border-green-200 text-sm text-gray-700">Your sign-in alias is <strong>{{ auth()->user()->helpSeeker->generated_alias }}</strong>. Save it before continuing.</p>
     @if($errors->any())<p class="text-red-700 mb-4">Please accept each item to continue.</p>@endif
-    <details class="mb-4 border rounded-lg p-4"><summary class="font-semibold cursor-pointer">Terms and Condition - {{ \App\Services\ConsentService::VERSION }}</summary><div class="space-y-3 mt-3 text-sm">@include('partials.terms-text')</div></details>
+    <details class="mb-4 border rounded-lg p-4"><summary class="font-semibold cursor-pointer">Terms and Conditions - {{ \App\Services\ConsentService::VERSION }}</summary><div class="space-y-3 mt-3 text-sm">@include('partials.terms-text')</div></details>
     <details class="mb-4 border rounded-lg p-4"><summary class="font-semibold cursor-pointer">Privacy Notice - {{ \App\Services\ConsentService::VERSION }}</summary><div class="space-y-3 mt-3 text-sm">@include('partials.privacy-text')</div></details>
     <form method="POST" action="{{ route('seeker.consent.accept') }}" class="space-y-4">
         @csrf

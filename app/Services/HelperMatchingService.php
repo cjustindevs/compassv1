@@ -41,7 +41,7 @@ class HelperMatchingService
     {
         // Something the Seeker can fix comes first; then duty hours.
         if (! app(ConsentService::class)->valid($session->seeker, 'privacy_policy') || ! app(ConsentService::class)->valid($session->seeker, 'informed_consent')) {
-            return 'Please review and accept the current Privacy Notice and Terms and Condition in Privacy and consent so automatic matching can proceed. Your request is saved.';
+            return 'Please review and accept the current Privacy Notice and Terms and Conditions in Privacy and consent so automatic matching can proceed. Your request is saved.';
         }
         if (! config('app.relax_duty_hours', false) && ! app(OperatingHoursService::class)->acceptsAssignments()) {
             return app(OperatingHoursService::class)->message().' Your request remains in the queue.';

@@ -14,10 +14,10 @@
     <div role="alert" class="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">{{ $errors->first('registration') ?: ($errors->first('email') ?: 'Please check the highlighted fields below.') }}</div>
 @endif
 
-<!-- STEP 1: Terms and Condition + Privacy Notice (verbatim, consent first) -->
+<!-- STEP 1: Terms and Conditions + Privacy Notice (verbatim, consent first) -->
 <div id="registrationStep1" class="{{ $errors->any() ? 'hidden' : '' }}">
-    <section class="agreement-panel" aria-label="Terms and Condition and Privacy Notice">
-        <h2 class="text-base font-semibold text-gray-800 mb-2">1. Terms and Condition &amp; Privacy Notice</h2>
+    <section class="agreement-panel" aria-label="Terms and Conditions and Privacy Notice">
+        <h2 class="text-base font-semibold text-gray-800 mb-2">1. Terms and Conditions &amp; Privacy Notice</h2>
         <p class="text-sm text-gray-600 mb-3">Please read the full documents below carefully before you create your account.</p>
         <div class="agreement-scroll" id="agreementScroll" tabindex="0" aria-label="Terms and privacy documents" aria-describedby="agreement-hint">
             @include('partials.terms-text')
@@ -27,7 +27,7 @@
         <p id="agreement-hint" class="text-xs text-gray-400 mt-2">Scroll to the bottom of the documents to continue.</p>
         <label class="agreement-check">
             <input type="checkbox" id="agree-terms-checkbox" value="1" disabled>
-            <span>I have read and understood the Terms and Condition and the Privacy Notice, and I agree to them.</span>
+            <span>I have read and understood the Terms and Conditions and the Privacy Notice, and I agree to them.</span>
         </label>
         <p id="agree-error" class="text-sm text-red-600 mt-1" role="alert"></p>
         <button type="button" id="agree-continue" class="registration-action registration-action-solid" disabled><x-ui-icon name="check" class="mr-2" /> Agree and continue</button>
