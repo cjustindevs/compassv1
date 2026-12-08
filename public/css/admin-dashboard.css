@@ -825,6 +825,10 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .settings-switch:disabled { cursor: not-allowed; opacity: .56; }
 .settings-unavailable-badge, .current-session-badge { display: inline-flex; min-height: 23px; align-items: center; padding: 4px 8px; border-radius: 999px; background: #f0f2f5; color: #657085; font-size: 11px; font-weight: 750; white-space: nowrap; }
 .current-session-badge { background: #e2f8ec; color: #078452; }
+.settings-profile-identity { display: flex; min-width: 0; align-items: center; gap: 14px; }
+.settings-profile-avatar { display: inline-grid; flex: 0 0 auto; width: 44px; height: 44px; place-items: center; border-radius: 50%; background: #087341; color: #fff; font-size: 15px; font-weight: 700; }
+.settings-profile-identity .settings-row-copy span { overflow-wrap: anywhere; }
+.settings-field-hint { display: block; margin-top: 4px; color: var(--admin-muted); font-size: 12px; font-weight: 400; }
 .settings-policy-note { display: flex; align-items: flex-start; gap: 10px; margin: 17px 22px 20px; padding: 12px 13px; border: 1px solid #cfe3f2; border-radius: 12px; background: #f2f9fd; color: #41657f; }
 .settings-policy-note .admin-icon { flex: 0 0 auto; margin-top: 1px; }
 .settings-policy-note p { margin: 0; font-size: 11px; line-height: 1.55; }

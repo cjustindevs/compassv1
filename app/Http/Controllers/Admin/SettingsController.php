@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\User;
 use App\Services\ActiveSessionCatalog;
 use App\Services\AuditLogger;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -54,6 +56,47 @@ class SettingsController extends Controller
             'emergencySmsAvailable' => false,
             'interfaceLanguage' => 'English',
         ]);
+    }
+
+    /**
+     * Update the Administrator's own name and email. Changing the email needs the current password.
+     */
+    public function updateProfile(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $user = $request->user();
+        $request->merge([
+            'name' => trim((string) $request->input('name')),
+            'email' => strtolower(trim((string) $request->input('email'))),
+        ]);
+        $emailChanged = $request->input('email') !== strtolower((string) $user->email);
+        $data = $request->validateWithBag('updateProfile', [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)->ignore($user->getKey())],
+            'current_password' => [Rule::requiredIf($emailChanged), 'nullable', 'string', 'current_password'],
+        ], [
+            'current_password.required' => 'Enter your current password to change your email address.',
+            'current_password.current_password' => 'The current password is incorrect.',
+        ]);
+
+        $changes = [];
+        if ($data['name'] !== $user->name) {
+            $user->name = $data['name'];
+            $changes[] = 'name';
+        }
+        if ($emailChanged) {
+            $user->email = $data['email'];
+            $user->email_verified_at = null;
+            $changes[] = 'email address';
+        }
+        $back = redirect()->to(route('admin.settings').'#settings-profile');
+        if (! $changes) {
+            return $back->with('profile_status', 'No changes to save.');
+        }
+
+        $user->save();
+        $audit->record($user, 'admin_profile_updated', 'settings', 'Administrator changed their own '.implode(' and ', $changes).'.', $request, $user);
+
+        return $back->with('profile_status', 'Profile saved.');
     }
 
     /**

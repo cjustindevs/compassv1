@@ -211,4 +211,50 @@ class SettingsTest extends TestCase
             ->assertSee('Other session records could not be loaded.')
             ->assertDontSee('private-session-storage-path');
     }
+
+    public function test_administrator_manages_own_profile_from_settings(): void
+    {
+        $administrator = User::factory()->create([
+            'name' => 'Amelia Santos',
+            'email' => 'amelia.admin@example.test',
+            'role' => 'admin',
+            'password' => Hash::make('password'),
+        ]);
+        User::factory()->create(['email' => 'taken@example.test']);
+
+        // The profile page of other roles sends an Administrator to Settings, which opens with Profile.
+        $this->actingAs($administrator)->get(route('profile.show'))->assertRedirect(route('admin.settings').'#settings-profile');
+        $this->get(route('profile.edit'))->assertRedirect(route('admin.settings').'#settings-profile');
+        $html = $this->get(route('admin.settings'))->assertOk()
+            ->assertSee('id="settings-profile"', false)->assertSee('Amelia Santos')->assertSee('amelia.admin@example.test')
+            ->assertSee('System Administrator. Member since')
+            ->assertSee(route('admin.settings.profile.update'))->getContent();
+        $this->assertLessThan(strpos($html, 'id="settings-appearance"'), strpos($html, 'id="settings-profile"'));
+
+        // Name alone needs no password.
+        $this->from(route('admin.settings'))->patch(route('admin.settings.profile.update'), ['name' => '  Amelia R. Santos ', 'email' => 'amelia.admin@example.test'])
+            ->assertSessionHasNoErrors()->assertRedirect(route('admin.settings').'#settings-profile')->assertSessionHas('profile_status', 'Profile saved.');
+        $this->assertSame('Amelia R. Santos', $administrator->refresh()->name);
+
+        // A new email needs the current password, and cannot belong to another account.
+        $this->from(route('admin.settings'))->patch(route('admin.settings.profile.update'), ['name' => 'Amelia R. Santos', 'email' => 'new.admin@example.test'])
+            ->assertSessionHasErrorsIn('updateProfile', 'current_password');
+        $this->from(route('admin.settings'))->patch(route('admin.settings.profile.update'), ['name' => 'Amelia R. Santos', 'email' => 'new.admin@example.test', 'current_password' => 'wrong'])
+            ->assertSessionHasErrorsIn('updateProfile', 'current_password');
+        $this->from(route('admin.settings'))->patch(route('admin.settings.profile.update'), ['name' => 'Amelia R. Santos', 'email' => 'taken@example.test', 'current_password' => 'password'])
+            ->assertSessionHasErrorsIn('updateProfile', 'email');
+        $this->assertSame('amelia.admin@example.test', $administrator->refresh()->email);
+
+        $this->from(route('admin.settings'))->patch(route('admin.settings.profile.update'), ['name' => 'Amelia R. Santos', 'email' => 'New.Admin@Example.test', 'current_password' => 'password'])
+            ->assertSessionHasNoErrors()->assertSessionHas('profile_status', 'Profile saved.');
+        $this->assertSame('new.admin@example.test', $administrator->refresh()->email);
+
+        $audits = AuditLog::query()->where('action', 'admin_profile_updated')->orderBy('id')->pluck('description')->all();
+        $this->assertSame(['Administrator changed their own name.', 'Administrator changed their own email address.'], $audits);
+
+        // Saving without changes says so and records nothing.
+        $this->patch(route('admin.settings.profile.update'), ['name' => 'Amelia R. Santos', 'email' => 'new.admin@example.test'])
+            ->assertSessionHas('profile_status', 'No changes to save.');
+        $this->assertSame(2, AuditLog::query()->where('action', 'admin_profile_updated')->count());
+    }
 }

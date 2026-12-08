@@ -17,9 +17,12 @@ class ProfileController extends Controller
     /**
      * Display the user's profile page with session statistics.
      */
-    public function show(Request $request): View
+    public function show(Request $request): View|RedirectResponse
     {
         $user = $request->user();
+        if ($user->role === 'admin') {
+            return redirect()->to(route('admin.settings').'#settings-profile');
+        }
 
         $stats = $this->sessionStatistics($user);
 
@@ -39,6 +42,9 @@ class ProfileController extends Controller
         }
         if ($request->user()->role === 'seeker') {
             return redirect()->route('settings.account');
+        }
+        if ($request->user()->role === 'admin') {
+            return redirect()->to(route('admin.settings').'#settings-profile');
         }
         return view('profile.edit', [
             'user' => $request->user(),

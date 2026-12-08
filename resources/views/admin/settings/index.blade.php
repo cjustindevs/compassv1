@@ -21,6 +21,10 @@
             <p>Personalize your workspace and safeguard your account.</p>
         </header>
 
+        @if (session('profile_status'))
+            <div class="admin-flash admin-flash-success" role="status">{{ session('profile_status') }}</div>
+        @endif
+
         @if (session('status') === 'password-updated')
             <div class="admin-flash admin-flash-success" role="status">
 
@@ -30,7 +34,10 @@
 
         <div class="settings-layout">
             <nav class="settings-section-navigation" aria-label="Settings sections" data-settings-navigation>
-                <a class="is-active" href="#settings-appearance" data-settings-nav="settings-appearance" aria-current="location">
+                <a class="is-active" href="#settings-profile" data-settings-nav="settings-profile" aria-current="location">
+                    <x-admin.icon name="user" :size="19" /> Profile
+                </a>
+                <a href="#settings-appearance" data-settings-nav="settings-appearance">
                     <x-admin.icon name="sun" :size="19" /> Appearance
                 </a>
                 <a href="#settings-notifications" data-settings-nav="settings-notifications">
@@ -48,6 +55,24 @@
             </nav>
 
             <div class="settings-content">
+                <section class="settings-card" id="settings-profile" tabindex="-1" data-settings-section>
+                    <header><h2>Profile</h2></header>
+
+                    <div class="settings-row">
+                        <div class="settings-profile-identity">
+                            <span class="settings-profile-avatar" aria-hidden="true">{{ $admin->initials() }}</span>
+                            <div class="settings-row-copy">
+                                <strong>{{ $admin->name }}</strong>
+                                <span>{{ $admin->email }}</span>
+                                <small>System Administrator. Member since {{ $admin->created_at?->timezone('Asia/Manila')->format('M j, Y') ?? 'date not recorded' }}.</small>
+                            </div>
+                        </div>
+                        <button class="admin-button admin-button-secondary settings-compact-button" type="button" data-dialog-open="edit-admin-profile-dialog">
+                            Edit
+                        </button>
+                    </div>
+                </section>
+
                 <section class="settings-card" id="settings-appearance" tabindex="-1" data-settings-section>
                     <header><h2>Appearance</h2></header>
 
@@ -228,6 +253,48 @@
             <span data-settings-toast-message></span>
         </div>
     </section>
+
+    <x-admin.dialog
+        id="edit-admin-profile-dialog"
+        title="Edit profile"
+        description="Your name appears in the sidebar and in audit records."
+        :open-on-load="$errors->updateProfile->isNotEmpty()"
+    >
+        <form method="POST" action="{{ route('admin.settings.profile.update') }}">
+            @csrf
+            @method('PATCH')
+            <div class="admin-dialog-body">
+                @if ($errors->updateProfile->isNotEmpty())
+                    <div class="settings-form-errors" role="alert">
+                        <strong>Profile not saved</strong>
+                        <ul>
+                            @foreach ($errors->updateProfile->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <label class="admin-field">
+                    <span>Name</span>
+                    <input name="name" type="text" autocomplete="name" maxlength="255" required value="{{ old('name', $admin->name) }}">
+                </label>
+                <label class="admin-field">
+                    <span>Email</span>
+                    <input name="email" type="email" autocomplete="email" maxlength="255" required value="{{ old('email', $admin->email) }}">
+                </label>
+                <label class="admin-field">
+                    <span>Current password</span>
+                    <input name="current_password" type="password" autocomplete="current-password" aria-describedby="profile-password-hint">
+                    <small id="profile-password-hint" class="settings-field-hint">Needed only when you change your email address.</small>
+                </label>
+            </div>
+            <footer class="admin-dialog-footer">
+                <button class="admin-button admin-button-secondary" type="button" data-dialog-close>Cancel</button>
+                <button class="admin-button admin-button-primary" type="submit">Save profile</button>
+            </footer>
+        </form>
+    </x-admin.dialog>
 
     <x-admin.dialog
         id="change-admin-password-dialog"
