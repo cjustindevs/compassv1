@@ -56,7 +56,8 @@ class AdminTwoFactorTest extends TestCase
         $this->post(route('admin.two-factor.confirm'), ['code' => '000000'])->assertSessionHasErrors('code');
         $this->assertFalse($admin->fresh()->hasTwoFactor());
 
-        $response = $this->post(route('admin.two-factor.confirm'), ['code' => $this->tf()->codeAt($secret, now()->timestamp)])->assertOk()
+        $this->post(route('admin.two-factor.confirm'), ['code' => $this->tf()->codeAt($secret, now()->timestamp)])->assertRedirect(route('admin.two-factor'));
+        $response = $this->get(route('admin.two-factor'))->assertOk()
             ->assertSee('Your recovery codes')->assertSee('Two-factor sign-in is on.');
         $this->assertTrue($admin->fresh()->hasTwoFactor());
         $this->assertCount(8, $admin->fresh()->two_factor_recovery_codes);
@@ -65,6 +66,9 @@ class AdminTwoFactorTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'two_factor_enabled', 'user_account_id' => $admin->id]);
 
         $this->get(route('admin.two-factor'))->assertOk()->assertDontSee('Your recovery codes')->assertSee('unused recovery codes', false);
+        // Reloading the old form address leads back to the page, never a "Method Not Allowed" error.
+        $this->get('/admin/two-factor/confirm')->assertRedirect(route('admin.two-factor'));
+        $this->get('/admin/two-factor/recovery-codes')->assertRedirect(route('admin.two-factor'));
         $this->get(route('admin.settings'))->assertOk()->assertSee('Two-factor sign-in')->assertSee(route('admin.two-factor'), false);
     }
 
@@ -127,7 +131,19 @@ class AdminTwoFactorTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->get(route('admin.users'))->assertRedirect(route('admin.two-factor'));
         $this->getJson(route('admin.users'))->assertForbidden();
-        $this->get(route('admin.two-factor'))->assertOk()->assertSee('Required for Administrator accounts.');
+        // Required setup is a focused page: no Admin sidebar or search, and a way to sign out.
+        $this->get(route('admin.two-factor'))->assertOk()
+            ->assertSee('Set up two-factor sign-in')->assertSee('<svg', false)
+            ->assertSee(route('logout'), false)
+            ->assertDontSee('admin-sidebar', false)->assertDontSee('Search sessions, helpers', false);
+
+        // Right after turning it on, the same focused page shows the recovery codes and the way on.
+        $secret = session('two_factor_setup_secret');
+        $this->post(route('admin.two-factor.confirm'), ['code' => $this->tf()->codeAt($secret, now()->timestamp)])->assertRedirect(route('admin.two-factor'));
+        $this->get(route('admin.two-factor'))->assertOk()
+            ->assertSee('Save your recovery codes')->assertSee(route('admin.dashboard'), false)
+            ->assertDontSee('Search sessions, helpers', false);
+        $this->get(route('admin.users'))->assertOk();
 
         // Other roles are not affected.
         $seeker = User::factory()->create(['role' => 'seeker']);
@@ -159,7 +175,8 @@ class AdminTwoFactorTest extends TestCase
         $admin = $this->admin();
         [$secret, $old] = $this->withTwoFactor($admin);
         $this->actingAs($admin)->post(route('admin.two-factor.recovery-codes'), ['code' => $this->tf()->codeAt($secret, now()->timestamp)])
-            ->assertOk()->assertSee('New recovery codes made.');
+            ->assertRedirect(route('admin.two-factor'));
+        $this->get(route('admin.two-factor'))->assertOk()->assertSee('New recovery codes made.');
         $this->assertFalse($this->tf()->useRecoveryCode($admin->fresh(), $old[0]));
         $this->assertCount(8, $admin->fresh()->two_factor_recovery_codes);
     }

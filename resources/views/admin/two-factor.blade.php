@@ -7,7 +7,7 @@
     :admin="$admin"
 >
     <style>
-        .tf-page { display: grid; gap: 20px; max-width: 760px; }
+        .tf-page { display: grid; gap: 20px; max-width: 760px; margin-inline: auto; }
         .tf-card { display: grid; gap: 14px; padding: 22px; border: 1px solid var(--admin-border, #e3e8e4); border-radius: 16px; background: var(--admin-surface, #fff); }
         .tf-card h2 { margin: 0; font-size: 18px; }
         .tf-card p { margin: 0; font-size: 14px; color: var(--admin-muted, #64748b); line-height: 1.55; }

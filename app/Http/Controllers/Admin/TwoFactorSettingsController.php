@@ -20,10 +20,21 @@ class TwoFactorSettingsController extends Controller
 
     public function show(Request $request): View
     {
-        return $this->page($request);
+        // New recovery codes arrive here once, after the form redirects (so a reload never re-posts
+        // the form or shows a "Method Not Allowed" page). They are gone after this page is shown.
+        return $this->page($request, $request->session()->get('two_factor_new_codes'),
+            $request->session()->get('two_factor_message'), (bool) $request->session()->get('two_factor_just_enabled'));
     }
 
-    public function confirm(Request $request): View|RedirectResponse
+    private function showCodes(array $codes, string $message, bool $justEnabled = false): RedirectResponse
+    {
+        return redirect()->route('admin.two-factor')
+            ->with('two_factor_new_codes', $codes)
+            ->with('two_factor_message', $message)
+            ->with('two_factor_just_enabled', $justEnabled);
+    }
+
+    public function confirm(Request $request): RedirectResponse
     {
         $user = $request->user();
         if ($user->hasTwoFactor()) {
@@ -39,10 +50,10 @@ class TwoFactorSettingsController extends Controller
         $request->session()->forget('two_factor_setup_secret');
         app(AuditLogger::class)->record($user, 'two_factor_enabled', 'authentication', 'Two-factor sign-in turned on.', $request);
 
-        return $this->page($request, $plain, 'Two-factor sign-in is on. Save your recovery codes now; they are shown only once.');
+        return $this->showCodes($plain, 'Two-factor sign-in is on. Save your recovery codes now; they are shown only once.', true);
     }
 
-    public function regenerate(Request $request): View
+    public function regenerate(Request $request): RedirectResponse
     {
         $user = $request->user();
         abort_unless($user->hasTwoFactor(), 404);
@@ -54,7 +65,7 @@ class TwoFactorSettingsController extends Controller
         $user->forceFill(['two_factor_recovery_codes' => $hashes])->save();
         app(AuditLogger::class)->record($user, 'two_factor_recovery_codes_regenerated', 'authentication', 'New recovery codes created; the old ones no longer work.', $request);
 
-        return $this->page($request, $plain, 'New recovery codes made. The old ones no longer work.');
+        return $this->showCodes($plain, 'New recovery codes made. The old ones no longer work.');
     }
 
     public function disable(Request $request): RedirectResponse
@@ -75,7 +86,7 @@ class TwoFactorSettingsController extends Controller
         return redirect()->route('admin.two-factor')->with('success', 'Two-factor sign-in is off.');
     }
 
-    private function page(Request $request, ?array $newCodes = null, ?string $message = null): View
+    private function page(Request $request, ?array $newCodes = null, ?string $message = null, bool $justEnabled = false): View
     {
         $user = $request->user();
         $setup = null;
@@ -91,10 +102,15 @@ class TwoFactorSettingsController extends Controller
             ];
         }
 
-        return view('admin.two-factor', [
+        $required = $this->twoFactor->requiredFor($user);
+        // Required setup (and the recovery codes right after it) is a focused page without the Admin
+        // sidebar and search, because no other Admin page opens until two-factor is on.
+        $focused = $required && (! $user->hasTwoFactor() || $justEnabled);
+
+        return view($focused ? 'admin.two-factor-setup' : 'admin.two-factor', [
             'admin' => $user,
             'enabled' => $user->hasTwoFactor(),
-            'required' => $this->twoFactor->requiredFor($user),
+            'required' => $required,
             'setup' => $setup,
             'newCodes' => $newCodes,
             'codesLeft' => count($user->two_factor_recovery_codes ?? []),

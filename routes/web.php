@@ -811,6 +811,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     // Two-factor sign-in (authenticator app) for Administrators.
     Route::get('/two-factor', [App\Http\Controllers\Admin\TwoFactorSettingsController::class, 'show'])->name('two-factor');
     Route::post('/two-factor/confirm', [App\Http\Controllers\Admin\TwoFactorSettingsController::class, 'confirm'])->middleware('throttle:10,1')->name('two-factor.confirm');
+    // Reloading or reopening a form address leads back to the page instead of a "Method Not Allowed" error.
+    Route::get('/two-factor/confirm', fn () => redirect()->route('admin.two-factor'));
+    Route::get('/two-factor/recovery-codes', fn () => redirect()->route('admin.two-factor'));
     Route::post('/two-factor/recovery-codes', [App\Http\Controllers\Admin\TwoFactorSettingsController::class, 'regenerate'])->middleware('throttle:10,1')->name('two-factor.recovery-codes');
     Route::delete('/two-factor', [App\Http\Controllers\Admin\TwoFactorSettingsController::class, 'disable'])->middleware('throttle:10,1')->name('two-factor.disable');
     Route::patch('/settings/preferences', [App\Http\Controllers\Admin\SettingsController::class, 'updatePreference'])->name('settings.preference.update');
