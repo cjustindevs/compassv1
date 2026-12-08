@@ -199,10 +199,7 @@ html.compass-ui .ui-filter-bar .ui-field :is(input, select) { height: var(--cs-c
 html.compass-ui .ui-filter-bar .ui-filter-buttons { display: flex; gap: 8px; }
 html.compass-ui .ui-filter-bar .ui-filter-buttons > :is(a, button) { display: inline-flex; align-items: center; justify-content: center; height: var(--cs-control); padding: 0 16px; text-decoration: none; }
 
-/* ---------- Settings (all roles' Seeker settings pages): readable width, not full-screen fields ---------- */
-@media (min-width: 1024px) {
-    body.settings-page .main-content > * { max-width: 960px; }
-}
+/* ---------- Settings (Seeker settings pages): full page width, like every other page ---------- */
 
 /* ---------- Page header actions (Helper layout): filters at the upper right ---------- */
 html.compass-ui .main-content > .top-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
