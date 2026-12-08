@@ -152,6 +152,7 @@ class BackupRestoreTest extends TestCase
         $this->assertStringStartsWith('FAKE-DUMP', file_get_contents($opened['parts'][0]['file']));
         $this->assertContains('2026_12_08_000002_create_backup_runs_table', $opened['manifest']['migrations']);
         app(BackupService::class)->cleanup($opened['dir']);
+        @unlink($file); // A browser download removes it after sending; the test never sends it.
     }
 
     public function test_restore_saves_a_copy_first_keeps_the_audit_trail_and_is_recorded(): void
