@@ -17,9 +17,9 @@ class AdviserTranscriptController extends Controller
 
     public function index(): View
     {
-        $unverifiedTranscripts = $this->transcriptionService->getUnverifiedTranscripts(Auth::user()->adviser?->id ?? 0);
+        $transcripts = $this->transcriptionService->getTranscriptList(Auth::user()->adviser?->id ?? 0);
 
-        return view('adviser.transcript-review', compact('unverifiedTranscripts'));
+        return view('adviser.transcript-review', compact('transcripts'));
     }
 
     public function access(Request $request, int $sessionId): View
@@ -46,12 +46,18 @@ class AdviserTranscriptController extends Controller
         return view('adviser.transcript-content', compact('transcript', 'session'));
     }
 
-    public function verify(int $sessionId): RedirectResponse
+    public function verify(Request $request, int $sessionId): RedirectResponse
     {
-        if (! $this->transcriptionService->verifyTranscript($sessionId, Auth::user()->adviser?->id ?? 0)) {
+        // The transcript page is the result of a POST, so a failed note cannot go "back" to it: return to the list instead.
+        $note = $request->input('note');
+        if ($note !== null && (! is_string($note) || mb_strlen($note) > 500)) {
+            return redirect()->route('adviser.transcripts')
+                ->with('error', 'Not verified: keep the verification note within 500 characters. Open the transcript again to verify it.');
+        }
+        if (! $this->transcriptionService->verifyTranscript($sessionId, Auth::user()->adviser?->id ?? 0, $note)) {
             abort(403, 'You are not authorized to verify this transcript.');
         }
 
-        return redirect()->route('adviser.transcripts')->with('success', 'Transcript verified successfully.');
+        return redirect()->route('adviser.transcripts')->with('success', 'Transcript marked verified.');
     }
 }

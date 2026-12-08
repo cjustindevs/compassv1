@@ -87,7 +87,48 @@ class AdviserPrivacyTest extends TestCase
         $this->assertTrue((bool) $session->fresh()->transcript_verified);
         $this->assertSame('completed', $session->fresh()->session_status);
         $this->assertFalse((bool) $session->fresh()->adviser_reviewed);
-        $this->get(route('adviser.transcripts'))->assertOk()->assertSee('No transcripts awaiting verification');
+        $this->get(route('adviser.transcripts'))->assertOk()->assertSee('0 not verified, 1 verified')->assertSee('Verified');
+    }
+
+    public function test_transcripts_list_not_verified_first_and_mark_verified_keeps_a_note(): void
+    {
+        [$user, $session] = $this->records();
+        $older = Session::create(['seeker_id' => $session->seeker_id, 'helper_id' => $session->helper_id, 'session_type' => 'chat', 'session_status' => 'completed', 'risk_level' => 'low', 'created_date' => now()->subDay()]);
+        $done = Session::create(['seeker_id' => $session->seeker_id, 'helper_id' => $session->helper_id, 'session_type' => 'chat', 'session_status' => 'completed', 'risk_level' => 'low', 'created_date' => now(), 'transcript_verified' => true]);
+
+        // Not verified first (newest first within each group), then verified.
+        $this->actingAs($user)->get(route('adviser.transcripts'))->assertOk()
+            ->assertSee('2 not verified, 1 verified')->assertSee('data-pager-filter="verification"', false)
+            ->assertSeeInOrder([$session->reference_number, $older->reference_number, $done->reference_number]);
+
+        // Opening the transcript offers search inside the conversation and "Mark verified" with a note.
+        $this->post(route('adviser.transcript.access', $session->id), ['purpose' => 'quality_assurance', 'reason' => 'Check the accuracy of this recorded conversation.'])
+            ->assertOk()->assertSee('Search this conversation')->assertSee('id="at-find-input"', false)
+            ->assertSee('Mark verified')->assertSee('name="note"', false);
+
+        // A note over 500 characters is refused and nothing is verified.
+        $this->post(route('adviser.transcript.verify', $session->id), ['note' => str_repeat('a', 501)])
+            ->assertRedirect(route('adviser.transcripts'))->assertSessionHas('error');
+        $this->assertFalse((bool) $session->fresh()->transcript_verified);
+
+        $this->post(route('adviser.transcript.verify', $session->id), ['note' => '  Checked the timeline against the session report.  '])
+            ->assertRedirect(route('adviser.transcripts'))->assertSessionHas('success', 'Transcript marked verified.');
+        $fresh = $session->fresh();
+        $this->assertTrue((bool) $fresh->transcript_verified);
+        $this->assertSame('Checked the timeline against the session report.', $fresh->transcript_verification_note);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'transcript_verified', 'target_id' => $session->id]);
+
+        // A second verification does not replace the first one's note.
+        $this->post(route('adviser.transcript.verify', $session->id), ['note' => 'Different note'])->assertRedirect();
+        $this->assertSame('Checked the timeline against the session report.', $session->fresh()->transcript_verification_note);
+
+        $this->get(route('adviser.transcripts'))->assertOk()
+            ->assertSee('1 not verified, 2 verified')->assertSee('Checked the timeline against the session report.')->assertSee('Test Adviser')
+            ->assertSeeInOrder([$older->reference_number, $session->reference_number]);
+
+        // The verified transcript shows who verified it and the note, without the form.
+        $this->post(route('adviser.transcript.access', $session->id), ['purpose' => 'quality_assurance', 'reason' => 'Check the accuracy of this recorded conversation.'])
+            ->assertOk()->assertSee('Checked the timeline against the session report.')->assertDontSee('name="note"', false);
     }
 
     public function test_missing_profile_and_unrelated_adviser_cannot_access_records(): void

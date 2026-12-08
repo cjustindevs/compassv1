@@ -121,7 +121,7 @@ class ChatTranscriptionService
         return $transcript;
     }
 
-    public function verifyTranscript(int $sessionId, int $adviserId): bool
+    public function verifyTranscript(int $sessionId, int $adviserId, ?string $note = null): bool
     {
         $session = Session::find($sessionId);
 
@@ -130,7 +130,11 @@ class ChatTranscriptionService
         }
 
         abort_unless(Auth::user()?->adviser?->id === $adviserId, 403);
-        SupportAudit::record('transcript_verified', $session);
+        if ($session->transcript_verified) {
+            return true; // The first verification, its Adviser and its note stay on record.
+        }
+        $note =($note = trim((string) $note)) === '' ? null : $note;
+        SupportAudit::record('transcript_verified', $session, $note ? ['note' => $note] : []);
 
         Message::where('session_id', $sessionId)
             ->where('is_transcript', true)
@@ -142,26 +146,37 @@ class ChatTranscriptionService
             'transcript_verified' => true,
             'transcript_verified_by' => $adviserId,
             'transcript_verified_at' => now(),
+            'transcript_verification_note' => $note,
         ]);
 
         return true;
     }
 
-    public function getUnverifiedTranscripts(int $adviserId): array
+    /**
+     * Completed sessions of the Adviser's current Helpers, verified or not:
+     * the ones still to verify come first, newest first within each group.
+     */
+    public function getTranscriptList(int $adviserId): array
     {
         $adviser = app(AdviserScope::class)->actor();
         abort_unless($adviser->id === $adviserId, 403);
-        return Session::whereHas('helper', fn ($query) => $query->where('adviser_id', $adviserId))
+        $sessions = Session::whereHas('helper', fn ($query) => $query->where('adviser_id', $adviserId))
             ->whereIn('session_status', [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED])
-            ->where('transcript_verified', false)->with('helper')->latest('id')->get()
-            ->map(fn (Session $session) => [
-                'session_id' => $session->id,
-                'reference_number' => $session->reference_number,
-                'helper_name' => $session->helper?->full_name ?: 'Name not recorded',
-                'session_status' => $session->session_status,
-                'session_date' => $session->created_date ?? $session->created_at,
-                'eligible' => app(AdviserTranscriptAccess::class)->eligible($session),
-            ])->all();
+            ->with('helper')->orderBy('transcript_verified')->latest('id')->get();
+        $verifiers = Adviser::whereIn('id', $sessions->pluck('transcript_verified_by')->filter()->unique())->get()->keyBy('id');
+
+        return $sessions->map(fn (Session $session) => [
+            'session_id' => $session->id,
+            'reference_number' => $session->reference_number,
+            'helper_name' => $session->helper?->full_name ?: 'Name not recorded',
+            'session_status' => $session->session_status,
+            'session_date' => $session->created_date ?? $session->created_at,
+            'eligible' => app(AdviserTranscriptAccess::class)->eligible($session),
+            'verified' => (bool) $session->transcript_verified,
+            'verified_at' => $session->transcript_verified_at,
+            'verified_by' => $verifiers->get($session->transcript_verified_by)?->full_name,
+            'verification_note' => $session->transcript_verification_note,
+        ])->all();
     }
 
     private function adviserCanAccess(Session $session, ?int $userId): bool

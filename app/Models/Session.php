@@ -178,6 +178,7 @@ class Session extends Model
         'transcript_verified',
         'transcript_verified_by',
         'transcript_verified_at',
+        'transcript_verification_note',
         'transcript_generated_at',
     ];
 
