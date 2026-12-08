@@ -15,7 +15,7 @@ class AdviserResourceController extends Controller
         app(\App\Services\AdviserScope::class)->actor();
         $request->validate(['section'=>'nullable|in:resources,emergency', 'view'=>'nullable|in:current,archived']);
         if ($request->input('section')==='emergency') {
-            return view('adviser.emergency-resources', ['hotlines'=>\App\Models\EmergencyResource::orderBy('agency_name')->get()]);
+            return view('adviser.emergency-resources', ['hotlines'=>\App\Models\EmergencyResource::orderByRaw("case when status = 'active' then 0 else 1 end")->orderBy('agency_name')->get()]);
         }
         // Current and Archived tabs: archived resources are listed only on their own tab.
         $resourceView = $request->input('view', 'current');
@@ -113,7 +113,21 @@ class AdviserResourceController extends Controller
         app(\App\Services\AdviserResourceService::class)->save($resource,$data,'Emergency directory entry reviewed and updated');
         \App\Models\AuditLog::create(['user_account_id' => auth()->id(), 'module' => 'adviser',
             'action' => 'emergency_resource_saved', 'description' => 'Emergency resource #'.$resource->id.' updated.']);
-        return redirect()->route('adviser.resources',['section'=>'emergency'])->with('success', 'Emergency information saved.');
+        return redirect()->route('adviser.resources',['section'=>'emergency'])->with('success', isset($request->id) ? 'Contact saved.' : 'Contact added.');
+    }
+
+    /** Deactivate or activate one contact without editing its other details. */
+    public function emergencyStatus(Request $request, \App\Models\EmergencyResource $resource): RedirectResponse
+    {
+        $data = $request->validate(['status' => 'required|in:active,inactive']);
+        if ($resource->status !== $data['status']) {
+            $active = $data['status'] === 'active';
+            app(\App\Services\AdviserResourceService::class)->save($resource, $data, $active ? 'Emergency contact activated' : 'Emergency contact deactivated');
+            \App\Models\AuditLog::create(['user_account_id' => auth()->id(), 'module' => 'adviser',
+                'action' => $active ? 'emergency_resource_activated' : 'emergency_resource_deactivated', 'description' => 'Emergency resource #'.$resource->id.($active ? ' activated.' : ' deactivated.')]);
+        }
+
+        return redirect()->route('adviser.resources', ['section' => 'emergency'])->with('success', $data['status'] === 'active' ? 'Contact activated. It appears on the emergency page again.' : 'Contact deactivated. It no longer appears on the emergency page.');
     }
 
     private function rules(): array

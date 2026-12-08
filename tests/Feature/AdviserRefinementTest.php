@@ -123,4 +123,45 @@ class AdviserRefinementTest extends TestCase
         $this->assertDatabaseHas('emergency_resources',['agency_name'=>'Verified test contact','hotline'=>'12345']);
         $this->get(route('adviser.resources',['section'=>'emergency']))->assertOk()->assertSee('Verified test contact');
     }
+
+    public function test_emergency_contacts_are_a_list_with_add_edit_in_place_and_deactivate(): void
+    {
+        [$user] = $this->records();
+        $old = \App\Models\EmergencyResource::forceCreate(['agency_name' => 'Zeta Crisis Line', 'hotline' => '1553', 'status' => 'active', 'visibility' => 'public', 'review_date' => now()->subDays(3)->toDateString()]);
+        $off = \App\Models\EmergencyResource::forceCreate(['agency_name' => 'Alpha Old Line', 'hotline' => '999', 'status' => 'inactive', 'visibility' => 'internal']);
+
+        $html = $this->actingAs($user)->get(route('adviser.resources', ['section' => 'emergency']))->assertOk()
+            ->assertSee('Add contact')->assertSee('1 active, 1 inactive')
+            ->assertSee('Review overdue: hidden from the emergency page')->assertSee('Staff only')
+            ->assertSee(route('adviser.emergency-resources.status', $old))
+            ->assertSeeInOrder(['Zeta Crisis Line', 'Alpha Old Line'])   // active contacts first
+            ->getContent();
+        // "Add contact" sits in the page header, above the list; each contact's edit form starts hidden.
+        $this->assertLessThan(strpos($html, 'Zeta Crisis Line'), strpos($html, 'data-dialog-open="addContactDialog"'));
+        $this->assertMatchesRegularExpression('/id="erx-edit-'.$old->id.'" class="erx-edit-row"\s+hidden/', $html);
+
+        // Editing keeps the row's form open with the error when something is wrong.
+        $this->from(route('adviser.resources', ['section' => 'emergency']))
+            ->post(route('adviser.emergency-resources.save'), ['_form' => 'edit-contact', 'id' => $old->id, 'agency_name' => 'Zeta Crisis Line', 'hotline' => 'call us', 'status' => 'active', 'visibility' => 'public'])
+            ->assertSessionHasErrors('hotline');
+        $this->assertMatchesRegularExpression('/id="erx-edit-'.$old->id.'" class="erx-edit-row"\s*>/',
+            $this->get(route('adviser.resources', ['section' => 'emergency']))->assertOk()->getContent());
+
+        $this->post(route('adviser.emergency-resources.save'), ['_form' => 'edit-contact', 'id' => $old->id, 'agency_name' => 'Zeta Crisis Line', 'hotline' => '1553-2', 'status' => 'active', 'visibility' => 'public'])
+            ->assertSessionHas('success', 'Contact saved.');
+        $this->assertSame('1553-2', $old->fresh()->hotline);
+
+        $this->post(route('adviser.emergency-resources.status', $old), ['status' => 'inactive'])
+            ->assertRedirect(route('adviser.resources', ['section' => 'emergency']))
+            ->assertSessionHas('success', 'Contact deactivated. It no longer appears on the emergency page.');
+        $this->assertSame('inactive', $old->fresh()->status);
+        $this->get(route('emergency'))->assertDontSee('Zeta Crisis Line');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'emergency_resource_deactivated']);
+
+        $this->post(route('adviser.emergency-resources.status', $off), ['status' => 'active'])->assertSessionHas('success', 'Contact activated. It appears on the emergency page again.');
+        $this->assertSame('active', $off->fresh()->status);
+
+        $seeker = User::factory()->create(['role' => 'seeker']);
+        $this->actingAs($seeker)->post(route('adviser.emergency-resources.status', $off), ['status' => 'inactive'])->assertForbidden();
+    }
 }

@@ -496,6 +496,7 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     // Resources
     Route::get('/resources', [AdviserResourceController::class, 'index'])->name('resources');
     Route::post('/emergency-resources', [AdviserResourceController::class, 'saveEmergency'])->name('emergency-resources.save');
+    Route::post('/emergency-resources/{resource}/status', [AdviserResourceController::class, 'emergencyStatus'])->whereNumber('resource')->name('emergency-resources.status');
     Route::post('/resources', [AdviserResourceController::class, 'store'])->name('resources.store');
     Route::put('/resources/{id}', [AdviserResourceController::class, 'update'])->name('resources.update');
     Route::delete('/resources/{id}', [AdviserResourceController::class, 'destroy'])->name('resources.destroy');
