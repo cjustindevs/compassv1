@@ -1468,3 +1468,20 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .availability-legend li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: #09b878; flex: none; }
 .admin-app .availability-problems { margin: 14px 0 0; color: #92400e; font-size: 13.5px; line-height: 1.5; }
 @media (max-width: 760px) { .admin-app .availability-windows { grid-template-columns: 1fr; } .admin-app .availability-strip li { height: 24px; } .admin-app .availability-strip { gap: 1px; } }
+/* System Health: one status language (dot + badge) and aligned lists. */
+.admin-app .health-overall::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+.admin-app .health-incident { position: relative; display: grid; min-height: 0; grid-template-columns: 10px minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px 16px; border: 1px solid var(--admin-border-soft); border-radius: 12px; background: #fff; }
+.admin-app .health-incident .health-service-dot { position: static; width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; }
+.admin-app .health-incident header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.admin-app .health-incident header strong { color: var(--admin-text); font-size: 14px; font-weight: 600; }
+.admin-app .health-incident header time { margin-left: auto; color: var(--admin-muted); font-size: 13px; }
+.admin-app .health-incident p { margin: 4px 0 0; color: var(--admin-muted); font-size: 13.5px; line-height: 1.5; }
+.admin-app .health-incidents-empty { display: flex; min-height: 0; align-items: center; justify-content: flex-start; gap: 10px; margin: 0; padding: 12px 16px; border: 1px solid var(--admin-border-soft); border-radius: 12px; background: #f6fbf8; color: var(--admin-text); font-size: 14px; text-align: left; }
+.admin-app .health-incidents-empty .health-service-dot { position: static; width: 10px; height: 10px; border-radius: 50%; background: #09b878; box-shadow: 0 0 0 3px rgba(9,184,120,.09); }
+.admin-app .health-incidents-card .card-heading-row > a { font-size: 13px; }
+/* The checks sit flush in the open panel, lined up with its heading, like the service list above. */
+.admin-app .health-details { overflow: hidden; }
+.admin-app .health-details > section.health-service-list { margin: 0; padding: 0; border: 0; border-radius: 0; }
+.admin-app .health-details .health-service-row { padding: 12px 18px; border-bottom: 1px solid var(--admin-border-soft); }
+.admin-app .health-details > .health-environment { margin: 0; padding: 16px 18px 18px; border-top: 1px solid var(--admin-border-soft); }
+@media (max-width: 640px) { .admin-app .health-incident header time { flex-basis: 100%; margin-left: 0; } }
