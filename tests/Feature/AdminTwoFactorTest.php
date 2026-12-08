@@ -72,6 +72,26 @@ class AdminTwoFactorTest extends TestCase
         $this->get(route('admin.settings'))->assertOk()->assertSee('Two-factor sign-in')->assertSee(route('admin.two-factor'), false);
     }
 
+    public function test_sign_in_goes_to_the_dashboard_even_when_the_two_factor_page_was_remembered(): void
+    {
+        $admin = $this->admin();
+        [$secret] = $this->withTwoFactor($admin);
+
+        // Opening the two-factor page while signed out (a reloaded tab) makes sign-in remember it.
+        $this->get('/admin/two-factor/confirm')->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $admin->email, 'password' => self::PASSWORD])->assertRedirect(route('two-factor.challenge'));
+        $this->post(route('two-factor.challenge.store'), ['code' => $this->tf()->codeAt($secret, now()->timestamp)])
+            ->assertRedirect(route('admin.dashboard'));
+
+        // Other remembered pages are still honoured.
+        $this->post(route('logout'));
+        $this->travel(15)->minutes();
+        $this->get(route('admin.users'))->assertRedirect(route('login'));
+        $this->post('/login', ['email' => $admin->email, 'password' => self::PASSWORD])->assertRedirect(route('two-factor.challenge'));
+        $this->post(route('two-factor.challenge.store'), ['code' => $this->tf()->codeAt($secret, now()->timestamp)])
+            ->assertRedirect(route('admin.users'));
+    }
+
     public function test_sign_in_asks_for_the_code_and_a_used_code_cannot_be_replayed(): void
     {
         $admin = $this->admin();

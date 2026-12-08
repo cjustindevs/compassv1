@@ -39,6 +39,13 @@ class LoginCompletion
             default => route('request.screening'),
         };
 
+        // A remembered two-factor setup address (from a tab reloaded while signed out) is not a place
+        // to return to: once signed in with two-factor, the admin goes to the dashboard instead.
+        $intendedPath = (string) parse_url((string) $request->session()->get('url.intended', ''), PHP_URL_PATH);
+        if (str_starts_with($intendedPath, '/admin/two-factor')) {
+            $request->session()->forget('url.intended');
+        }
+
         if ($user->role === 'moderator') {
             $request->session()->forget('url.intended');
 
