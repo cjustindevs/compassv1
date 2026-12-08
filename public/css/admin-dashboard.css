@@ -1457,9 +1457,9 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .availability-windows > div { padding: 14px 16px; border: 1px solid var(--admin-border-soft); border-radius: 14px; background: #fbfcfb; }
 .admin-app .availability-windows dt { color: var(--admin-muted); font-size: 13px; font-weight: 650; }
 .admin-app .availability-windows dd { display: grid; gap: 2px; margin: 6px 0 0; }
-.admin-app .availability-windows strong { color: var(--admin-text); font-size: 26px; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.admin-app .availability-windows strong { color: var(--admin-text); font-size: 24px; font-weight: 750; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .admin-app .availability-windows span { color: var(--admin-text); font-size: 13px; }
-.admin-app .availability-windows small { color: var(--admin-muted); font-size: 12.5px; line-height: 1.45; }
+.admin-app .availability-windows small { color: var(--admin-muted); font-size: 12px; line-height: 1.45; }
 .admin-app .availability-timeline { margin-top: 20px; }
 .admin-app .availability-timeline > p { margin: 0 0 8px; color: var(--admin-text); font-size: 13px; font-weight: 650; }
 .admin-app .availability-strip { display: grid; grid-template-columns: repeat(48, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 0; list-style: none; }
@@ -1470,7 +1470,7 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .availability-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; color: var(--admin-text); font-size: 13px; }
 .admin-app .availability-legend li { display: inline-flex; align-items: center; gap: 7px; }
 .admin-app .availability-legend li::before { content: ""; width: 12px; height: 12px; border-radius: 3px; background: #09b878; flex: none; }
-.admin-app .availability-problems { margin: 14px 0 0; color: #92400e; font-size: 13.5px; line-height: 1.5; }
+.admin-app .availability-problems { margin: 14px 0 0; color: #92400e; font-size: 13px; line-height: 1.5; }
 @media (max-width: 760px) { .admin-app .availability-windows { grid-template-columns: 1fr; } .admin-app .availability-strip li { height: 24px; } .admin-app .availability-strip { gap: 1px; } }
 /* System Health: one status language (dot + badge) and aligned lists. */
 .admin-app .health-overall::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
@@ -1479,7 +1479,7 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .health-incident header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .admin-app .health-incident header strong { color: var(--admin-text); font-size: 14px; font-weight: 600; }
 .admin-app .health-incident header time { margin-left: auto; color: var(--admin-muted); font-size: 13px; }
-.admin-app .health-incident p { margin: 4px 0 0; color: var(--admin-muted); font-size: 13.5px; line-height: 1.5; }
+.admin-app .health-incident p { margin: 4px 0 0; color: var(--admin-muted); font-size: 13px; line-height: 1.5; }
 .admin-app .health-incidents-empty { display: flex; min-height: 0; align-items: center; justify-content: flex-start; gap: 10px; margin: 0; padding: 12px 16px; border: 1px solid var(--admin-border-soft); border-radius: 12px; background: #f6fbf8; color: var(--admin-text); font-size: 14px; text-align: left; }
 .admin-app .health-incidents-empty .health-service-dot { position: static; width: 10px; height: 10px; border-radius: 50%; background: #09b878; box-shadow: 0 0 0 3px rgba(9,184,120,.09); }
 .admin-app .health-incidents-card .card-heading-row > a { font-size: 13px; }
