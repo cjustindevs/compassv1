@@ -470,11 +470,13 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $this->actingAs($seekerUser)->get(route('seeker.referrals'))
             ->assertOk()->assertSee($referral->professional->full_name)
             ->assertSee('Video call link to follow.')
-            ->assertSee('Asia/Manila');
+            ->assertSee('Times are in Philippine Time (PHT).')
+            ->assertSee('Your response')->assertSee('Not confirmed yet')->assertDontSee('Seeker response');
         $appointment = $referral->appointments()->latest('id')->firstOrFail();
         $this->get(route('seeker.referral.support', $referral))->assertOk()->assertSee('Confirm appointment');
         $this->post(route('seeker.appointment.respond', $appointment), ['decision' => 'confirmed'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('confirmed', $appointment->fresh()->seeker_response);
+        $this->get(route('seeker.referrals'))->assertSee('You confirmed this time')->assertSee('Ask for another time')->assertDontSee('>Confirm appointment<', false);
         $count = Notification::where('title', 'Appointment confirmed')->count();
         $this->post(route('seeker.appointment.respond', $appointment), ['decision' => 'confirmed'])->assertRedirect();
         $this->assertSame($count, Notification::where('title', 'Appointment confirmed')->count());

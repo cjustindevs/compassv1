@@ -101,7 +101,7 @@
                                 @if($referral->professional && app(\App\Services\ConsentService::class)->valid($referral->session->seeker, 'identity_disclosure', $referral->id))
                                     <p><strong>Your assigned professional: {{ $referral->professional->full_name }}</strong></p>
                                 @elseif($referral->professional)
-                                    <p>Complete identity-disclosure consent to view your professional coordination details.</p>
+                                    <p>Your Professional's name appears here after you provide contact details for coordination below.</p>
                                 @else
                                     <p><strong>Professional assignment pending.</strong> After your identity details are saved, your Adviser assigns a Professional for review.</p>
                                 @endif

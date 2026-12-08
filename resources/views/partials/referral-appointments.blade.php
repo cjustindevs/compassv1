@@ -1,40 +1,50 @@
 @include('partials.referral-ui-styles')
 @if($referral->help_seeker_consent && $referral->approved_at)
-<div class="referral-ui"><section class="ru-card">
-    <h3 class="font-semibold text-gray-800">Professional appointments</h3>
-    <p class="text-sm text-gray-500 mb-3">All times are Philippine Time (Asia/Manila).</p>
-    @forelse($referral->appointments as $appointment)
-        <div class="ru-entry ru-appointment" id="appointment-{{ $appointment->id }}">
-            <header class="ru-appointment-heading">
-                <div><h4>{{ $appointment->starts_at->timezone('Asia/Manila')->format('M d, Y') }}</h4><p>{{ $appointment->starts_at->timezone('Asia/Manila')->format('g:i A') }} to {{ $appointment->ends_at->timezone('Asia/Manila')->format('g:i A') }} PHT</p></div>
-                <span class="ru-appointment-status">{{ ucfirst($appointment->status) }}</span>
-            </header>
-            <dl class="ru-appointment-facts">
-                <div><dt>Meeting format</dt><dd>{{ $appointment->meeting_format ? ucwords(str_replace('_',' ', $appointment->meeting_format)) : 'See meeting instructions' }}</dd></div>
-                <div><dt>Seeker response</dt><dd>{{ ucwords(str_replace('_',' ', $appointment->seeker_response ?? 'Awaiting confirmation')) }}</dd></div>
-            </dl>
-            <p class="ru-appointment-instructions">{{ $appointment->meeting_details }}</p>
-            @if(auth()->user()->role === 'seeker' && $appointment->status === 'scheduled' && $appointment->starts_at->isFuture() && in_array($referral->status,['accepted','in_progress']))
-                <form method="POST" action="{{ route('seeker.appointment.respond',$appointment) }}" class="ru-actions">
-                    @csrf
-                    <button name="decision" value="confirmed" class="bg-green-700 text-white rounded-lg px-3 py-2" @disabled($appointment->seeker_response === 'confirmed')>{{ $appointment->seeker_response === 'confirmed' ? 'Confirmed' : 'Confirm appointment' }}</button>
-                    <button name="decision" value="reschedule_requested" class="border rounded-lg px-3 py-2" @disabled($appointment->seeker_response === 'reschedule_requested')>Request another schedule</button>
-                </form>
-            @endif
-        </div>
+@php
+    $viewerIsSeeker = auth()->user()->role === 'seeker';
+    $formatLabels = ['in_person' => 'In person', 'video' => 'Video call', 'phone' => 'Phone call'];
+    // The live appointment first; replaced, cancelled and past ones are kept as history below it.
+    [$current, $earlier] = $referral->appointments->partition(fn ($a) => $a->status === 'scheduled' && $a->ends_at->isFuture());
+    $statusLabel = fn ($a) => match (true) {
+        $a->status === 'scheduled' && $a->ends_at->isFuture() => $a->starts_at->isPast() ? 'Happening now' : 'Upcoming',
+        $a->status === 'scheduled' => 'Time has passed',
+        $a->status === 'rescheduled' => 'Replaced by a new time',
+        default => ucfirst(str_replace('_', ' ', $a->status)),
+    };
+    $responseLabel = fn ($a) => match ($a->seeker_response) {
+        'confirmed' => $viewerIsSeeker ? 'You confirmed this time' : 'Confirmed',
+        'reschedule_requested' => $viewerIsSeeker ? 'You asked for another time' : 'Asked for another time',
+        default => 'Not confirmed yet',
+    };
+    $canRespond = fn ($a) => $viewerIsSeeker && $a->status === 'scheduled' && $a->starts_at->isFuture() && in_array($referral->status, ['accepted', 'in_progress'], true);
+@endphp
+<div class="referral-ui"><section class="ru-card ru-appointments" aria-labelledby="ru-appointments-title-{{ $referral->id }}">
+    <h3 id="ru-appointments-title-{{ $referral->id }}">{{ $viewerIsSeeker ? 'Appointments with your Professional' : 'Professional appointments' }}</h3>
+    <p class="ru-muted">Times are in Philippine Time (PHT).</p>
+    @forelse($current as $appointment)
+        @include('partials.referral-appointment-item', ['appointment' => $appointment, 'isCurrent' => true])
     @empty
-        <p class="text-sm text-gray-500">No appointment has been scheduled.</p>
+        <p class="ru-appointment-empty">{{ $viewerIsSeeker ? 'No appointment yet. Your Professional will set a time and you will get a notification.' : 'No upcoming appointment.' }}</p>
     @endforelse
+    @if($earlier->isNotEmpty())
+        <details class="ru-appointment-history">
+            <summary>Earlier times ({{ $earlier->count() }})</summary>
+            @foreach($earlier as $appointment)
+                @include('partials.referral-appointment-item', ['appointment' => $appointment, 'isCurrent' => false])
+            @endforeach
+        </details>
+    @endif
     @if(auth()->user()->role === 'professional' && in_array($referral->status,['accepted','in_progress']) && !$referral->hasPendingCompletion())
-        <form method="POST" action="{{ route('professional.referral.appointment',$referral) }}" class="ru-grid">
+        <form method="POST" action="{{ route('professional.referral.appointment',$referral) }}" class="ru-grid ru-appointment-form">
             @csrf
-            <label class="text-sm">Meeting format<select name="meeting_format" required class="block w-full border rounded-lg p-2"><option value="in_person">In person</option><option value="video">Video call</option><option value="phone">Phone call</option></select></label>
-            <label class="text-sm">Start (Asia/Manila)<input type="datetime-local" name="starts_at" required class="block w-full border rounded-lg p-2" value="{{ old('starts_at') }}"></label>
-            <label class="text-sm">End (Asia/Manila)<input type="datetime-local" name="ends_at" required class="block w-full border rounded-lg p-2" value="{{ old('ends_at') }}"></label>
-            <label class="text-sm sm:col-span-2">Meeting instructions<textarea name="meeting_details" required maxlength="2000" class="block w-full border rounded-lg p-2" placeholder="Meeting location or secure meeting instructions. Do not include clinical notes.">{{ old('meeting_details') }}</textarea></label>
-            @if($errors->any())<p role="alert" class="text-red-700 text-sm sm:col-span-2">{{ $errors->first() }}</p>@endif
-            <button class="bg-green-600 text-white rounded-lg px-4 py-2" type="submit">Save appointment</button>
-            <p class="text-xs text-gray-500">Saving a new time preserves the previous appointment as rescheduled.</p>
+            <h4 class="ru-span">{{ $current->isNotEmpty() ? 'Change the appointment' : 'Set an appointment' }}</h4>
+            <label>Meeting format<select name="meeting_format" required><option value="in_person">In person</option><option value="video">Video call</option><option value="phone">Phone call</option></select></label>
+            <span aria-hidden="true"></span>
+            <label>Starts (PHT)<input type="datetime-local" name="starts_at" required value="{{ old('starts_at') }}"></label>
+            <label>Ends (PHT)<input type="datetime-local" name="ends_at" required value="{{ old('ends_at') }}"></label>
+            <label class="ru-span">Where or how to join<textarea name="meeting_details" required maxlength="2000" placeholder="Meeting place or how to join the call. Do not include clinical notes.">{{ old('meeting_details') }}</textarea></label>
+            @if($errors->any())<p role="alert" class="ru-error ru-span">{{ $errors->first() }}</p>@endif
+            <div class="ru-span ru-form-foot"><button type="submit">Save appointment</button><p class="ru-muted">Saving a new time keeps the previous one in Earlier times.</p></div>
         </form>
     @endif
 </section></div>
