@@ -277,7 +277,7 @@
                                     <li> All conversations are <strong>confidential</strong>.</li>
                                     <li> In emergencies, authorized personnel may access information to <strong>protect life or safety</strong>.</li>
                                     <li> Live sessions are available during scheduled Helper duty hours, usually <strong>6:00 PM – 11:00 PM (PHT)</strong>.</li>
-                                    <li> Sessions are limited to <strong>90 minutes</strong> to ensure equitable access.</li>
+                                    <li> Sessions are limited to <strong>{{ \App\Support\ProgramRules::sessionMinutes() }} minutes</strong> to ensure equitable access.</li>
                                     <li> Abusive, threatening, or harassing behavior may result in <strong>termination of access</strong>.</li>
                                 </ul>
 

@@ -121,15 +121,21 @@ class ReferralAgingTest extends TestCase
         $this->assertSame(1, $this->reminders($admin->id, 'Referral still needs an Adviser'));
     }
 
+    /** Every program rule at its default, with the given changes (System configuration saves them together). */
+    private function rules(array $changes): array
+    {
+        return $changes + collect(\App\Support\ProgramRules::definitions())->map(fn ($rule) => $rule['default'])->all();
+    }
+
     public function test_admin_can_change_the_turnaround_period(): void
     {
         $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
-        $this->actingAs($admin)->get(route('admin.settings'))->assertOk()
-            ->assertSee('Referral turnaround period')->assertSee('name="referral_turnaround_days"', false)->assertSee('value="3"', false);
+        $this->actingAs($admin)->get(route('admin.configuration'))->assertOk()
+            ->assertSee('Referral turnaround period')->assertSee('name="referral_turnaround_days"', false);
 
-        $this->patch(route('admin.settings.program.update'), ['referral_turnaround_days' => 0])->assertSessionHasErrors('referral_turnaround_days');
-        $this->patch(route('admin.settings.program.update'), ['referral_turnaround_days' => 31])->assertSessionHasErrors('referral_turnaround_days');
-        $this->patch(route('admin.settings.program.update'), ['referral_turnaround_days' => 7])->assertRedirect()->assertSessionHas('program_status');
+        $this->patch(route('admin.configuration.update'), $this->rules(['referral_turnaround_days' => 0]))->assertSessionHasErrors('referral_turnaround_days');
+        $this->patch(route('admin.configuration.update'), $this->rules(['referral_turnaround_days' => 31]))->assertSessionHasErrors('referral_turnaround_days');
+        $this->patch(route('admin.configuration.update'), $this->rules(['referral_turnaround_days' => 7]))->assertRedirect()->assertSessionHas('configuration_status');
         $this->assertSame(7, app(ReferralAging::class)->turnaroundDays());
         $this->assertSame('7', SystemSetting::get(ReferralAging::SETTING));
         $this->assertDatabaseHas('audit_logs', ['action' => 'program_setting_changed']);
@@ -141,7 +147,7 @@ class ReferralAgingTest extends TestCase
 
         foreach (['adviser', 'moderator', 'helper'] as $role) {
             $this->actingAs(User::factory()->create(['role' => $role]))
-                ->patch(route('admin.settings.program.update'), ['referral_turnaround_days' => 1])->assertForbidden();
+                ->patch(route('admin.configuration.update'), $this->rules(['referral_turnaround_days' => 1]))->assertForbidden();
         }
     }
 

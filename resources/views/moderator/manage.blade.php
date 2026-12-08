@@ -106,7 +106,7 @@
     <div class="manage-columns">
         <x-ui.card title="Advisers">
             <x-slot:actions>
-                <span class="ui-card-sub">Capacity: {{ \App\Models\Helper::MAX_HELPERS_PER_ADVISER }} each</span>
+                <span class="ui-card-sub">Capacity: {{ \App\Support\ProgramRules::helpersPerAdviser() }} each</span>
             </x-slot:actions>
             @foreach($advisers as $adviser)
                 <a href="{{ route('moderator.manage', array_merge(request()->except('workspace'), ['workspace' => $adviser->id])) }}"

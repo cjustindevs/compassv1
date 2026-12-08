@@ -38,7 +38,7 @@
                         <option value="{{ $adviser->id }}" @selected((string) old('adviser_id') === (string) $adviser->id) @disabled($adviser->remaining_slots < 1)>{{ $adviser->full_name }} ({{ $adviser->remaining_slots < 1 ? 'full' : $adviser->remaining_slots.' '.\Illuminate\Support\Str::plural('place', $adviser->remaining_slots).' left' }})</option>
                     @endforeach
                 </select>
-                <small>{{ $advisers->isEmpty() ? 'No active Adviser yet. An Adviser must be approved before Helpers can be added.' : 'Each Adviser supervises up to '.\App\Models\Helper::MAX_HELPERS_PER_ADVISER.' Helpers.' }}</small>
+                <small>{{ $advisers->isEmpty() ? 'No active Adviser yet. An Adviser must be approved before Helpers can be added.' : 'Each Adviser supervises up to '.\App\Support\ProgramRules::helpersPerAdviser().' Helpers.' }}</small>
                 @error('adviser_id')<span class="mh-error" role="alert">{{ $message }}</span>@enderror
             </label>
             <ol class="mh-after" aria-label="After you create the account">

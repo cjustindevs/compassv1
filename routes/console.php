@@ -83,7 +83,7 @@ Schedule::call(fn () => app(QueueManagementService::class)->checkQueueAging())
 
 Schedule::call(function () {
     Helper::where('availability', 'break')
-        ->where('break_started_at', '<=', now()->subMinutes(Helper::BREAK_TIMEOUT_MINUTES))
+        ->where('break_started_at', '<=', now()->subMinutes(\App\Support\ProgramRules::breakTimeoutMinutes()))
         ->get()
         ->each(function (Helper $helper) {
             $helper->setAvailability('unavailable', 'Auto-marked after break timeout');
@@ -121,7 +121,7 @@ Schedule::command('identity-vault:purge-expired')->daily()->withoutOverlapping()
 
 Schedule::call(function () {
     Session::where('session_status', 'active')
-        ->where('start_time', '<=', now()->subMinutes(90))
+        ->where('start_time', '<=', now()->subMinutes(\App\Support\ProgramRules::sessionMinutes()))
         ->eachById(fn ($session) => app(SessionDurationService::class)->expire($session));
 })->everyMinute()->name('expire-chat-sessions')->withoutOverlapping();
 
@@ -129,7 +129,7 @@ Schedule::call(fn () => app(HelperMatchingService::class)->matchWaitingRequests(
     ->everyMinute()->name('match-waiting-seekers')->withoutOverlapping();
 
 Schedule::call(function () {
-    Session::where('session_status', 'active')->whereNull('warning_sent_at')->where('start_time', '<=', now()->subMinutes(85))->where('start_time', '>', now()->subMinutes(90))->eachById(function ($session) {
+    Session::where('session_status', 'active')->whereNull('warning_sent_at')->where('start_time', '<=', now()->subMinutes(max(1, \App\Support\ProgramRules::sessionMinutes() - 5)))->where('start_time', '>', now()->subMinutes(\App\Support\ProgramRules::sessionMinutes()))->eachById(function ($session) {
         DB::transaction(function () use ($session) {
             $session = Session::lockForUpdate()->findOrFail($session->id);
             if ($session->warning_sent_at || ! $session->isActive()) {

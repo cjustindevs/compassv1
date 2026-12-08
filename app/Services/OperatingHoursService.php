@@ -43,7 +43,7 @@ class OperatingHoursService
 
     public function message(): string
     {
-        $text = 'Live support runs during scheduled Helper duty hours, usually '.self::USUAL_HOURS.' Philippine time. New sessions start until 30 minutes before a duty ends.';
+        $text = 'Live support runs during scheduled Helper duty hours, usually '.self::USUAL_HOURS.' Philippine time. New sessions start until '.\App\Support\ProgramRules::lastCallMinutes().' minutes before a duty ends.';
         if (config('app.enforce_duty_hours', false) && ! $this->acceptsAssignments() && ($next = $this->nextOpening())) {
             $text .= ' No Helper is on duty right now; the next duty starts '.$this->when($next).'.';
         }

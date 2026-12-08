@@ -20,11 +20,18 @@ class SystemSetting extends Model
 
     protected $fillable = ['key', 'value'];
 
+    /** Stored when a key has no row, so an unset rule is not looked up again on every read. */
+    private const ABSENT = '__compass_absent__';
+
     public static function get(string $key, mixed $default = null): mixed
     {
         try {
-            $value = Cache::rememberForever('system-setting:'.$key, function () use ($key) {
-                return Schema::hasTable('system_settings') ? static::query()->whereKey($key)->value('value') : null;
+            // memo() keeps the value for the rest of this request or queued job, so a rule read
+            // inside a loop costs one lookup.
+            $value = Cache::memo()->rememberForever('system-setting:'.$key, function () use ($key) {
+                $stored = Schema::hasTable('system_settings') ? static::query()->whereKey($key)->value('value') : null;
+
+                return $stored ?? self::ABSENT;
             });
         } catch (Throwable $e) {
             report($e);
@@ -32,12 +39,12 @@ class SystemSetting extends Model
             return $default;
         }
 
-        return $value ?? $default;
+        return $value === self::ABSENT || $value === null ? $default : $value;
     }
 
     public static function put(string $key, mixed $value): void
     {
         static::query()->updateOrCreate(['key' => $key], ['value' => $value === null ? null : (string) $value]);
-        Cache::forget('system-setting:'.$key);
+        Cache::memo()->forget('system-setting:'.$key);
     }
 }

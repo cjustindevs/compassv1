@@ -27,8 +27,8 @@ class AdviserAssignmentService
                 throw ValidationException::withMessages(['replacement_adviser_id' => 'Choose an active Adviser.']);
             }
             $helpers = Helper::where('adviser_id', $from->id)->orderBy('id')->lockForUpdate()->get();
-            if (Helper::where('adviser_id', $to->id)->count() + $helpers->count() > Helper::MAX_HELPERS_PER_ADVISER) {
-                throw ValidationException::withMessages(['replacement_adviser_id' => $target->full_name.' does not have room for '.$helpers->count().' more Helpers (maximum '.Helper::MAX_HELPERS_PER_ADVISER.').']);
+            if (Helper::where('adviser_id', $to->id)->count() + $helpers->count() > \App\Support\ProgramRules::helpersPerAdviser()) {
+                throw ValidationException::withMessages(['replacement_adviser_id' => $target->full_name.' does not have room for '.$helpers->count().' more Helpers (maximum '.\App\Support\ProgramRules::helpersPerAdviser().').']);
             }
             foreach ($helpers as $helper) {
                 $helper->assignmentReason = $reason;
@@ -66,8 +66,8 @@ class AdviserAssignmentService
             $helpers = Helper::whereIn('id', $helperIds)->orderBy('id')->lockForUpdate()->get();
             abort_unless($helpers->count() === count(array_unique($helperIds)) && $helpers->isNotEmpty(), 422);
             abort_if($helpers->contains(fn ($helper) => $helper->adviser_id !== $actor->id), 403);
-            if (Helper::where('adviser_id', $targetId)->count() + $helpers->count() > Helper::MAX_HELPERS_PER_ADVISER) {
-                throw ValidationException::withMessages(['adviser_id' => 'The receiving Adviser has insufficient supervision capacity (maximum 15 Helpers).']);
+            if (Helper::where('adviser_id', $targetId)->count() + $helpers->count() > \App\Support\ProgramRules::helpersPerAdviser()) {
+                throw ValidationException::withMessages(['adviser_id' => 'The receiving Adviser has insufficient supervision capacity (maximum '.\App\Support\ProgramRules::helpersPerAdviser().' Helpers).']);
             }
             foreach ($helpers as $helper) {
                 $helper->assignmentReason=$reason;

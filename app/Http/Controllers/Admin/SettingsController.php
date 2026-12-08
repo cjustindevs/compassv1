@@ -52,24 +52,8 @@ class SettingsController extends Controller
             'twoFactorEnabled' => $request->user()->hasTwoFactor(),
             'twoFactorRequired' => app(\App\Services\TwoFactorService::class)->requiredFor($request->user()),
             'emergencySmsAvailable' => false,
-            'referralTurnaroundDays' => app(\App\Services\ReferralAging::class)->turnaroundDays(),
             'interfaceLanguage' => 'English',
         ]);
-    }
-
-    /** Program rules that apply to everyone (Referral Aging turnaround period). */
-    public function updateProgram(Request $request): \Illuminate\Http\RedirectResponse
-    {
-        $data = $request->validate([
-            'referral_turnaround_days' => ['required', 'integer', 'min:'.\App\Services\ReferralAging::MIN_DAYS, 'max:'.\App\Services\ReferralAging::MAX_DAYS],
-        ], ['referral_turnaround_days.*' => 'Enter a whole number of days from '.\App\Services\ReferralAging::MIN_DAYS.' to '.\App\Services\ReferralAging::MAX_DAYS.'.']);
-        $before = app(\App\Services\ReferralAging::class)->turnaroundDays();
-        \App\Models\SystemSetting::put(\App\Services\ReferralAging::SETTING, (int) $data['referral_turnaround_days']);
-        \App\Services\SupportAudit::record('program_setting_changed', $request->user(), [
-            'setting' => \App\Services\ReferralAging::SETTING, 'from' => $before, 'to' => (int) $data['referral_turnaround_days'],
-        ]);
-
-        return redirect()->to(route('admin.settings').'#settings-program')->with('program_status', 'Referral turnaround period saved.');
     }
 
     /**

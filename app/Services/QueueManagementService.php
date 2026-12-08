@@ -72,7 +72,7 @@ class QueueManagementService
         $availableHelpers = Helper::where('status', 'available')
             ->where('availability', 'available')
             ->where('is_ready', true)
-            ->where('current_shift_sessions', '<', Helper::MAX_SESSIONS_PER_SHIFT)
+            ->where('current_shift_sessions', '<', \App\Support\ProgramRules::sessionsPerDuty())
             ->count();
 
         if ($availableHelpers > 3) {

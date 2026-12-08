@@ -792,6 +792,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/audit-logs', AuditLogController::class)->name('audit-logs');
     Route::get('/backup-restore', BackupRestoreController::class)->name('backup-restore');
     Route::get('/system-health', SystemHealthController::class)->name('system-health');
+    Route::get('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'index'])->name('configuration');
+    Route::patch('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'update'])->middleware('throttle:20,1')->name('configuration.update');
     Route::get('/reports', ReportController::class)->name('reports');
     Route::get('/reports/{report}/export', [App\Http\Controllers\Admin\ReportExportController::class, 'export'])->where('report', '[a-z-]+')->middleware('throttle:20,1')->name('reports.export');
     Route::get('/reports/{report}/print', [App\Http\Controllers\Admin\ReportExportController::class, 'print'])->where('report', '[a-z-]+')->middleware('throttle:20,1')->name('reports.print');
@@ -802,7 +804,6 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/two-factor/recovery-codes', [App\Http\Controllers\Admin\TwoFactorSettingsController::class, 'regenerate'])->middleware('throttle:10,1')->name('two-factor.recovery-codes');
     Route::delete('/two-factor', [App\Http\Controllers\Admin\TwoFactorSettingsController::class, 'disable'])->middleware('throttle:10,1')->name('two-factor.disable');
     Route::patch('/settings/preferences', [App\Http\Controllers\Admin\SettingsController::class, 'updatePreference'])->name('settings.preference.update');
-    Route::patch('/settings/program', [App\Http\Controllers\Admin\SettingsController::class, 'updateProgram'])->middleware('throttle:20,1')->name('settings.program.update');
 });
 
 Route::get('/seeker/referrals/{referral}/support', [SeekerAppointmentController::class, 'show'])->middleware('auth')->name('seeker.referral.support');

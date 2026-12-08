@@ -120,7 +120,7 @@ class HelperSchedule extends Model
         }
         [, $end] = $this->window();
 
-        return $moment->lessThan($end->copy()->subMinutes(self::LAST_CALL_MINUTES));
+        return $moment->lessThan($end->copy()->subMinutes(\App\Support\ProgramRules::lastCallMinutes()));
     }
 
     public function acceptsNewSessions(): bool
@@ -181,7 +181,7 @@ class HelperSchedule extends Model
         [, $end] = $this->window();
         if ($end->lte(now())) return 'Past duty';
         if (!$this->isOnDuty()) return 'Scheduled';
-        return $this->capacity_used >= Helper::MAX_SESSIONS_PER_SHIFT ? 'At Capacity' : 'On duty';
+        return $this->capacity_used >= \App\Support\ProgramRules::sessionsPerDuty() ? 'At Capacity' : 'On duty';
     }
 
     public function getShiftLabelAttribute(): string

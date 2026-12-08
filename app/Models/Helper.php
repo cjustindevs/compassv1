@@ -20,7 +20,7 @@ class Helper extends Model
                 $actual=\Illuminate\Support\Facades\DB::table('helpers')->where('id',$this->id)->lockForUpdate()->value('adviser_id');
                 abort_unless($actual==$before,409,'Supervision changed. Reload before trying again.');
             }
-            if($target && self::where('adviser_id',$target)->when($this->exists,fn($q)=>$q->where('id','!=',$this->id))->count() >= self::MAX_HELPERS_PER_ADVISER) throw \Illuminate\Validation\ValidationException::withMessages(['adviser_id'=>'Adviser capacity is 15 Helpers.']);
+            if($target && self::where('adviser_id',$target)->when($this->exists,fn($q)=>$q->where('id','!=',$this->id))->count() >= \App\Support\ProgramRules::helpersPerAdviser()) throw \Illuminate\Validation\ValidationException::withMessages(['adviser_id'=>'Adviser capacity is '.\App\Support\ProgramRules::helpersPerAdviser().' Helpers.']);
             $saved=parent::save($options);
             $history=\Illuminate\Support\Facades\DB::table('adviser_helper_assignments')->where('helper_id',$this->id)->whereNull('ended_at');
             $reason=$this->assignmentReason ?? 'Initial account provisioning or authorized assignment';
@@ -159,11 +159,11 @@ class Helper extends Model
             ->where('session_status', Session::STATUS_HELPER_ASSIGNED);
     }
 
-    /** Reservations that can overlap a new 90-minute support session. */
+    /** Reservations that can overlap a new support session (session time limit). */
     public function assignmentBlockers(): HasMany
     {
         return $this->activeSessions()->where(fn ($q) => $q->where('session_status', 'active')
-            ->orWhereNull('scheduled_start')->orWhere('scheduled_start', '<=', now()->addMinutes(\App\Services\SessionDurationService::MAX_MINUTES)));
+            ->orWhereNull('scheduled_start')->orWhere('scheduled_start', '<=', now()->addMinutes(\App\Support\ProgramRules::sessionMinutes())));
     }
 
     /** Future appointments do not prevent preparing for duty. Pending offers still do. */
@@ -282,12 +282,12 @@ class Helper extends Model
         $currentShiftSessions = $this->currentAssignedSessionsCount();
 
         return $activeSessionCount < $limit
-            && $currentShiftSessions < self::MAX_SESSIONS_PER_SHIFT;
+            && $currentShiftSessions < \App\Support\ProgramRules::sessionsPerDuty();
     }
 
     public function getRemainingCapacity(): int
     {
-        return max(0, self::MAX_SESSIONS_PER_SHIFT - $this->currentAssignedSessionsCount());
+        return max(0, \App\Support\ProgramRules::sessionsPerDuty() - $this->currentAssignedSessionsCount());
     }
 
     public static function canAddHelperToAdviser(int $adviserId): bool
@@ -297,7 +297,7 @@ class Helper extends Model
 
     public static function getRemainingSlotsForAdviser(int $adviserId): int
     {
-        return max(0, self::MAX_HELPERS_PER_ADVISER - self::where('adviser_id', $adviserId)->count());
+        return max(0, \App\Support\ProgramRules::helpersPerAdviser() - self::where('adviser_id', $adviserId)->count());
     }
 
     public function isReady(): bool
@@ -525,7 +525,7 @@ class Helper extends Model
     {
         return $this->availability === 'break'
             && $this->break_started_at
-            && $this->break_started_at->diffInMinutes(now()) >= self::BREAK_TIMEOUT_MINUTES;
+            && $this->break_started_at->diffInMinutes(now()) >= \App\Support\ProgramRules::breakTimeoutMinutes();
     }
 
     public function getSpecialtyMatchScore(string $category): int
@@ -613,11 +613,11 @@ class Helper extends Model
     {
         $currentSessions = $this->currentAssignedSessionsCount();
 
-        if ($currentSessions >= self::MAX_SESSIONS_PER_SHIFT) {
+        if ($currentSessions >= \App\Support\ProgramRules::sessionsPerDuty()) {
             return 0;
         }
 
-        $score = ((self::MAX_SESSIONS_PER_SHIFT - $currentSessions) / self::MAX_SESSIONS_PER_SHIFT) * 100;
+        $score = ((\App\Support\ProgramRules::sessionsPerDuty() - $currentSessions) / \App\Support\ProgramRules::sessionsPerDuty()) * 100;
 
         return min($currentSessions === 0 ? $score + 20 : $score, 100);
     }

@@ -20,8 +20,8 @@
 <span class="hf-status">Live</span>
 </header>
 <p>{{ $activeSessionData['alias'] }} / {{ $activeSessionData['mode'] }} / {{ $activeSessionData['elapsed'] }} elapsed</p>
-@if($activeSessionData['elapsed_minutes']>=85)
-<p class="hf-muted">{{ $activeSessionData['elapsed_minutes']>=90 ? '90-minute limit exceeded. End and document this session.' : 'Approaching the 90-minute session limit.' }}</p>
+@if($activeSessionData['elapsed_minutes'] >= \App\Support\ProgramRules::sessionMinutes() - 5)
+<p class="hf-muted">{{ $activeSessionData['elapsed_minutes'] >= \App\Support\ProgramRules::sessionMinutes() ? \App\Support\ProgramRules::sessionMinutes().'-minute limit exceeded. End and document this session.' : 'Approaching the '.\App\Support\ProgramRules::sessionMinutes().'-minute session limit.' }}</p>
 @endif<a class="btn btn-primary btn-sm" href="{{ route('helper.cases.show',$activeSessionData['id']) }}">Resume session</a>
 </section>
 @endif

@@ -22,7 +22,7 @@ class HelperWorkload
             $assignments = $helper->assignmentBlockers()->count();
             return ['id'=>$helper->id, 'name'=>$helper->full_name, 'status'=>$state['label'], 'reason'=>$state['reason'],
                 'status_key'=>$state['assignable'] ? 'available' : ($assignments ? 'busy' : 'unavailable'),
-                'assignments'=>$assignments, 'used'=>$helper->currentAssignedSessionsCount(), 'limit'=>Helper::MAX_SESSIONS_PER_SHIFT,
+                'assignments'=>$assignments, 'used'=>$helper->currentAssignedSessionsCount(), 'limit'=>\App\Support\ProgramRules::sessionsPerDuty(),
                 'remaining'=>$helper->getRemainingCapacity()];
         };
         $status = $data['workload_status'] ?? 'all';

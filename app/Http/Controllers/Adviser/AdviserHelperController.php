@@ -199,7 +199,7 @@ class AdviserHelperController extends Controller
             'availability' => $helper->availability ?? ($helper->status === 'available' ? 'available' : 'unavailable'),
             'is_ready' => (bool) $helper->getCurrentReadiness(),
             'current_sessions' => $helper->current_shift_sessions,
-            'max_sessions' => Helper::MAX_SESSIONS_PER_SHIFT,
+            'max_sessions' => \App\Support\ProgramRules::sessionsPerDuty(),
             'competency_score' => $helper->competency_score,
             'competency_level' => $helper->competency_level,
             'status' => $helper->status,

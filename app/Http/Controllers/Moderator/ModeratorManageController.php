@@ -51,7 +51,7 @@ class ModeratorManageController extends Controller
             ->withCount(['helpers as assigned_helpers'])
             ->get()
             ->map(function (Adviser $adviser) {
-                $adviser->capacity = Helper::MAX_HELPERS_PER_ADVISER;
+                $adviser->capacity = \App\Support\ProgramRules::helpersPerAdviser();
                 $adviser->remaining_slots = Helper::getRemainingSlotsForAdviser($adviser->id);
 
                 return $adviser;
@@ -77,7 +77,7 @@ class ModeratorManageController extends Controller
 
         $adviser = Adviser::findOrFail($request->adviser_id);
         if (! Helper::canAddHelperToAdviser($adviser->id)) {
-            return back()->with('error', $adviser->full_name . ' is at full capacity (' . Helper::MAX_HELPERS_PER_ADVISER . ' helpers).');
+            return back()->with('error', $adviser->full_name . ' is at full capacity (' . \App\Support\ProgramRules::helpersPerAdviser() . ' helpers).');
         }
 
         $helper = Helper::findOrFail($request->helper_id);
@@ -139,7 +139,7 @@ class ModeratorManageController extends Controller
             'unassigned_helpers' => Helper::whereNull('adviser_id')->count(),
             'total_advisers' => Adviser::count(),
             'slots_taken' => Helper::whereNotNull('adviser_id')->count(),
-            'slots_total' => Helper::MAX_HELPERS_PER_ADVISER * Adviser::count(),
+            'slots_total' => \App\Support\ProgramRules::helpersPerAdviser() * Adviser::count(),
         ]);
     }
 }

@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\Notification;
 use App\Models\Referral;
-use App\Models\SystemSetting;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -37,9 +36,7 @@ class ReferralAging
 
     public function turnaroundDays(): int
     {
-        $days = (int) SystemSetting::get(self::SETTING, self::DEFAULT_DAYS);
-
-        return max(self::MIN_DAYS, min(self::MAX_DAYS, $days ?: self::DEFAULT_DAYS));
+        return \App\Support\ProgramRules::value('referral_turnaround_days');
     }
 
     public function waitingSince(Referral $referral): ?CarbonInterface

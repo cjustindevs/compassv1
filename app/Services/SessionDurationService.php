@@ -15,8 +15,8 @@ class SessionDurationService
 
     public function state(Session $session): array
     {
-        $timedOut = $session->isActive() && $session->start_time && now()->gte($session->start_time->copy()->addMinutes(self::MAX_MINUTES));
-        $deadline = $session->start_time?->copy()->addMinutes(self::MAX_MINUTES);
+        $timedOut = $session->isActive() && $session->start_time && now()->gte($session->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()));
+        $deadline = $session->start_time?->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes());
 
         return [
             'session_id' => $session->id,
@@ -24,9 +24,9 @@ class SessionDurationService
             'ended' => $session->isCompleted() || $timedOut,
             'requires_completion' => (bool) $timedOut,
             'remaining_seconds' => $session->isCompleted() ? 0 : ($deadline ? max(0, now()->diffInSeconds($deadline, false)) : null),
-            'limit_seconds' => self::MAX_MINUTES * 60,
-            'message' => $session->auto_completed ? 'The 90-minute session limit has been reached.' : 'This session has ended.',
-            'warning' => $session->start_time && now()->gte($session->start_time->copy()->addMinutes(85)),
+            'limit_seconds' => \App\Support\ProgramRules::sessionMinutes() * 60,
+            'message' => $session->auto_completed ? 'The '.\App\Support\ProgramRules::sessionMinutes().'-minute session limit has been reached.' : 'This session has ended.',
+            'warning' => $session->start_time && now()->gte($session->start_time->copy()->addMinutes(max(1, \App\Support\ProgramRules::sessionMinutes() - 5))),
             'seeker_redirect' => $session->completion_reason === 'connection_handoff' ? '/session/chat'
                 : (in_array($session->session_status, ['cancelled', 'no_show'], true) ? '/seeker/requests' : '/session/evaluation?session_id='.$session->id),
             'helper_redirect' => '/helper/session/'.$session->id.'/notes',
@@ -42,7 +42,7 @@ class SessionDurationService
             abort_unless($locked->isActive() && $locked->helper_accepted_at && $locked->start_time,409,'Only an accepted active session can be completed.');
             if ($this->expire($locked)) { $session->refresh(); return false; }
             $locked->update(['session_status'=>'completed','completion_status'=>'completed','completion_reason'=>'participant_ended','end_time'=>now(),
-                'duration'=>min(self::MAX_MINUTES,max(1,(int)$locked->start_time->diffInMinutes(now())))]);
+                'duration'=>min(\App\Support\ProgramRules::sessionMinutes(),max(1,(int)$locked->start_time->diffInMinutes(now())))]);
             $locked->queue?->update(['completed_at'=>now()]);
             SupportAudit::record('session_completed',$locked);
             $this->notifyDocumentationCompletion($locked);
@@ -53,26 +53,26 @@ class SessionDurationService
 
     public function expire(Session $session): bool
     {
-        if (! $session->isActive() || ! $session->start_time || now()->lt($session->start_time->copy()->addMinutes(self::MAX_MINUTES))) {
+        if (! $session->isActive() || ! $session->start_time || now()->lt($session->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()))) {
             return false;
         }
 
         $expired = DB::transaction(function () use ($session) {
             $locked = Session::whereKey($session->id)->lockForUpdate()->firstOrFail();
-            if (! $locked->isActive() || ! $locked->start_time || now()->lt($locked->start_time->copy()->addMinutes(self::MAX_MINUTES))) {
+            if (! $locked->isActive() || ! $locked->start_time || now()->lt($locked->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()))) {
                 return false;
             }
             $locked->update([
                 'session_status' => Session::STATUS_COMPLETED,
                 'completion_status' => 'completed',
-                'end_time' => $locked->start_time->copy()->addMinutes(self::MAX_MINUTES),
-                'duration' => self::MAX_MINUTES, 'completion_reason'=>'duration_limit', 'auto_completed' => true, 'auto_completed_at' => now(),
+                'end_time' => $locked->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()),
+                'duration' => \App\Support\ProgramRules::sessionMinutes(), 'completion_reason'=>'duration_limit', 'auto_completed' => true, 'auto_completed_at' => now(),
             ]);
             \App\Models\AuditLog::create([
                 'user_account_id' => auth()->id(),
                 'action' => 'session_duration_limit_exceeded',
                 'module' => auth()->user()?->role === 'helper' ? 'helper' : 'session',
-                'description' => 'Session #'.$locked->id.' automatically closed at the 90-minute limit. Recorded duration capped at 90 minutes.',
+                'description' => 'Session #'.$locked->id.' automatically closed at the '.\App\Support\ProgramRules::sessionMinutes().'-minute limit. Recorded duration capped at '.\App\Support\ProgramRules::sessionMinutes().' minutes.',
             ]);
             $locked->queue?->update(['completed_at'=>now()]);
             SupportAudit::record('session_completed',$locked,['reason'=>'duration_limit']);

@@ -36,7 +36,7 @@ class HelperEligibilityService
             if (! $shift) {
                 $reasons[] = 'You are not on an official duty shift.';
             } elseif (! $relaxed && ! $activating && ! $shift->acceptsNewSessions()) {
-                $reasons[] = 'Your duty shift ends within '.\App\Models\HelperSchedule::LAST_CALL_MINUTES.' minutes, so no new sessions are assigned.';
+                $reasons[] = 'Your duty shift ends within '.\App\Support\ProgramRules::lastCallMinutes().' minutes, so no new sessions are assigned.';
             }
         }
         if (! ($readiness = $helper->getCurrentReadiness()) || $readiness->assessment_result !== 'ready') {

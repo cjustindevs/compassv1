@@ -1408,3 +1408,31 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 /* Reports: period totals use the same KPI cards as the dashboards. */
 .admin-app .admin-report-period-cards .performance-kpis { margin: 0 0 20px; }
 .admin-app .admin-report-period { margin: 16px 0 12px; font-size: 14px; color: var(--admin-muted); }
+/* System configuration: editable program rules beside a read-only deployment summary. */
+.admin-app .admin-flash-error { border-color: #f3b8c2; background: #fff1f3; color: #a3203a; }
+.admin-app .config-layout { display: grid; grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr); gap: 20px; align-items: start; }
+.admin-app .config-card > header p { margin: 6px 0 0; color: var(--admin-muted); font-size: 14px; line-height: 1.5; }
+.admin-app .config-card > header h2 { font-size: 18px; }
+.admin-app .config-rule .settings-row-copy strong { font-size: 15px; }
+.admin-app .config-rule .settings-row-copy span { font-size: 14px; line-height: 1.5; }
+.admin-app .config-rule.has-error .settings-number { border-color: #c2334d; }
+.admin-app .config-rule .settings-number { width: 88px; }
+.admin-app .config-rule .settings-unit { min-width: 62px; }
+.admin-app .config-rule .settings-row-copy .settings-field-error { color: #b91c1c; font-weight: 600; }
+.admin-app .config-page .admin-flash { margin: 0 0 18px; font-size: 14px; }
+.admin-app .config-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 16px 22px; border-top: 1px solid var(--admin-border-soft); }
+.admin-app .config-facts { margin: 0; padding: 6px 22px 4px; }
+.admin-app .config-facts > div { display: grid; gap: 3px; padding: 12px 0; border-bottom: 1px solid var(--admin-border-soft); }
+.admin-app .config-facts > div:last-child { border-bottom: 0; }
+.admin-app .config-facts dt { color: var(--admin-muted); font-size: 13px; font-weight: 650; }
+.admin-app .config-facts dd { margin: 0; color: var(--admin-text); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.admin-app .config-footnote { margin: 0; padding: 14px 22px 18px; border-top: 1px solid var(--admin-border-soft); font-size: 14px; }
+.admin-app .config-footnote a { color: var(--admin-accent-dark, #087341); font-weight: 650; }
+@media (max-width: 1100px) { .admin-app .config-layout { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+    .admin-app .config-actions { flex-direction: column-reverse; align-items: stretch; }
+    .admin-app .config-actions .admin-button { justify-content: center; }
+    .admin-app .config-rule .settings-row-action { justify-content: flex-start; }
+    .admin-app .config-facts { padding: 6px 17px 4px; }
+    .admin-app .config-footnote, .admin-app .config-actions { padding-left: 17px; padding-right: 17px; }
+}

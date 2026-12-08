@@ -31,7 +31,7 @@ class VoiceConfiguration
         if (!$this->configured() || !Schema::hasTable('voice_turn_credentials')) return null;
         // Leave enough lifetime for the entire existing 90-minute session limit.
         return VoiceTurnCredential::where('ready_at', '<=', now())
-            ->where('expires_at', '>', now()->addMinutes(SessionDurationService::MAX_MINUTES + 5))
+            ->where('expires_at', '>', now()->addMinutes(\App\Support\ProgramRules::sessionMinutes() + 5))
             ->latest('id')->first();
     }
 
@@ -44,7 +44,7 @@ class VoiceConfiguration
         if (!Schema::hasTable('voice_turn_credentials')) return 'migration_missing';
         if ($this->ready()) return 'ready';
         if (VoiceTurnCredential::where('ready_at', '>', now())
-            ->where('expires_at', '>', now()->addMinutes(SessionDurationService::MAX_MINUTES + 5))->exists()) return 'preparing';
+            ->where('expires_at', '>', now()->addMinutes(\App\Support\ProgramRules::sessionMinutes() + 5))->exists()) return 'preparing';
         return 'relay_unavailable';
     }
 

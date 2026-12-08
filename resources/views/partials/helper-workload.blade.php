@@ -7,7 +7,7 @@
             <x-slot:buttons><button type="submit" class="btn-secondary">Filter</button></x-slot:buttons>
         </x-ui.filter-bar>
     </x-slot:actions>
-    <p class="helper-workload-note">Maximum 2 sessions per duty and 1 live assignment at a time. Future appointments reserve capacity only when they could overlap a new session.</p>
+    <p class="helper-workload-note">Maximum {{ \App\Support\ProgramRules::sessionsPerDuty() }} {{ \App\Support\ProgramRules::sessionsPerDuty() === 1 ? 'session' : 'sessions' }} per duty and 1 live assignment at a time. Future appointments reserve capacity only when they could overlap a new session.</p>
     <x-ui.table :stack="true">
         <thead><tr><th>Helper</th><th>Current status</th><th>Sessions in duty</th><th>Current assignment</th><th>Remaining</th></tr></thead>
         <tbody data-workload-body>

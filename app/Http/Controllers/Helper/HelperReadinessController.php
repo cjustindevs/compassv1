@@ -32,7 +32,7 @@ class HelperReadinessController extends Controller
         $capacityBlocked = $helper->readinessBlockers()->exists() || $helper->getRemainingCapacity() === 0;
         $capacityReason = $helper->readinessBlockers()->exists()
             ? 'You have an active session or an assignment awaiting action. Open Assigned Cases to respond before taking another readiness check.'
-            : 'You have used '.$helper->currentAssignedSessionsCount().' / '.\App\Models\Helper::MAX_SESSIONS_PER_SHIFT.' sessions for this duty. You can complete another check during your next eligible duty.';
+            : 'You have used '.$helper->currentAssignedSessionsCount().' / '.\App\Support\ProgramRules::sessionsPerDuty().' sessions for this duty. You can complete another check during your next eligible duty.';
         if (! HelperSchedule::readinessDutyFor($helper->id)) {
             return redirect()->route('helper.dashboard')->with('warning', 'Readiness isn’t open: no duty is scheduled now. See your dashboard or contact your Moderator.');
         }

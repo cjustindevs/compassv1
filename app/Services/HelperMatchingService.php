@@ -117,7 +117,7 @@ class HelperMatchingService
         return $helpers->map(function (Helper $helper) use ($riskLevel, $concernCategory, $language) {
             $matchingScore = $helper->calculateMatchingScore($riskLevel, $concernCategory, $language);
 
-            $helper->current_shift_sessions = Helper::MAX_SESSIONS_PER_SHIFT - $helper->getRemainingCapacity();
+            $helper->current_shift_sessions = \App\Support\ProgramRules::sessionsPerDuty() - $helper->getRemainingCapacity();
             $helper->matching_score = $matchingScore;
             $helper->matching_details = [
                 'competency_score' => ((float) $helper->competency_score / 5) * 100,

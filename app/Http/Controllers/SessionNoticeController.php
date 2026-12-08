@@ -29,7 +29,7 @@ class SessionNoticeController extends Controller
                 if ($remaining === null || $remaining <= 0 || $remaining > 300) return false;
                 \App\Models\Notification::withoutGlobalScopes()->firstOrCreate([
                     'user_account_id'=>$request->user()->id, 'popup_event_key'=>'session-ending:'.$case->id,
-                ], ['title'=>'Five minutes remaining','message'=>'Please begin wrapping up. This session closes at the 90-minute limit.',
+                ], ['title'=>'Five minutes remaining','message'=>'Please begin wrapping up. This session closes at the '.\App\Support\ProgramRules::sessionMinutes().'-minute limit.',
                     'notification_type'=>'session','link'=>$request->user()->role==='helper' ? '/helper/cases/'.$case->id : '/seeker/requests/'.$case->id]);
             } else {
                 if ($request->user()->role !== 'seeker') return false;

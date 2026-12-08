@@ -51,7 +51,7 @@ class ModeratorHelperAccountController extends Controller
             throw ValidationException::withMessages(['adviser_id' => 'Choose an active Adviser from the list.']);
         }
         if (! Helper::canAddHelperToAdviser($adviser->id)) {
-            throw ValidationException::withMessages(['adviser_id' => $adviser->full_name.' already supervises '.Helper::MAX_HELPERS_PER_ADVISER.' Helpers. Choose another Adviser.']);
+            throw ValidationException::withMessages(['adviser_id' => $adviser->full_name.' already supervises '.\App\Support\ProgramRules::helpersPerAdviser().' Helpers. Choose another Adviser.']);
         }
 
         $helper = $accounts->create('helper', Helper::class, $data, ['adviser_id' => $adviser->id, 'verification_status' => 'pending', 'student_id' => $data['student_id']],
