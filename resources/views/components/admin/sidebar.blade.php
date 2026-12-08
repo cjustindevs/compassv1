@@ -25,6 +25,7 @@
         'System' => [
             ['key' => 'configuration', 'label' => 'System Configuration', 'icon' => 'sliders', 'href' => route('admin.configuration')],
             ['key' => 'identity-vault', 'label' => 'Identity Vault', 'icon' => 'lock', 'href' => route('admin.identity-vault')],
+            ['key' => 'data-retention', 'label' => 'Data Retention', 'icon' => 'archive', 'href' => route('admin.data-retention')],
             ['key' => 'audit-logs', 'label' => 'Audit Logs', 'icon' => 'file-text', 'href' => route('admin.audit-logs')],
             ['key' => 'backup-restore', 'label' => 'Backup & Restore', 'icon' => 'backup', 'href' => route('admin.backup-restore')],
             ['key' => 'system-health', 'label' => 'System Health', 'icon' => 'activity', 'href' => route('admin.system-health')],

@@ -1414,3 +1414,35 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
     .admin-app .backup-actions, .admin-app .backup-actions .admin-button { width: 100%; justify-content: center; }
     .admin-app .backup-points { padding: 14px 17px 18px 34px; }
 }
+/* Data Retention */
+.admin-app .retention-page .admin-flash { margin: 0 0 18px; font-size: 14px; }
+.admin-app .retention-rules { margin-bottom: 20px; }
+.admin-app .user-directory-table.retention-table { min-width: 860px; }
+.admin-app .retention-table :where(th,td):nth-child(n) { width: auto; vertical-align: top; }
+.admin-app .retention-table :where(th,td):nth-child(1) { width: 38%; }
+.admin-app .retention-table :where(th,td):nth-child(5) { width: 110px; }
+.admin-app .retention-data, .admin-app .retention-last { display: grid; gap: 3px; }
+.admin-app .retention-data strong { color: var(--admin-text); font-size: 14px; }
+.admin-app .retention-data span, .admin-app .retention-last small, .admin-app .retention-muted { color: var(--admin-muted); font-size: 13px; line-height: 1.45; }
+.admin-app .retention-last > span:first-child { white-space: nowrap; }
+.admin-app .retention-kept > header h2 { font-size: 18px; }
+.admin-app .retention-kept-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 0; padding: 6px 22px 10px; }
+.admin-app .retention-kept-list > div { display: grid; gap: 4px; align-content: start; padding: 12px 0; border-bottom: 1px solid var(--admin-border-soft); }
+.admin-app .retention-kept-list dt { color: var(--admin-text); font-size: 14px; font-weight: 650; }
+.admin-app .retention-kept-list dd { margin: 0; color: var(--admin-muted); font-size: 14px; line-height: 1.5; }
+.admin-app .retention-kept-list a { color: var(--admin-accent-dark); font-weight: 650; white-space: nowrap; }
+.admin-app .retention-preview-intro, .admin-app .retention-preview-empty { margin: 0 0 8px; color: var(--admin-text); font-size: 14px; line-height: 1.5; }
+.admin-app .retention-preview { display: grid; gap: 6px; margin: 0 0 14px; padding-left: 20px; color: var(--admin-text); font-size: 14px; font-weight: 600; }
+@media (max-width: 900px) { .admin-app .retention-kept-list { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+    .admin-app .retention-page .vault-actions, .admin-app .retention-page .vault-actions .admin-button { width: 100%; justify-content: center; }
+    .admin-app .retention-kept-list { padding: 6px 17px 10px; }
+    /* Each rule becomes a stacked block with its labels, so nothing hides off to the side. */
+    .admin-app .user-directory-table.retention-table { min-width: 0; }
+    .admin-app .retention-table thead { display: none; }
+    .admin-app .retention-table, .admin-app .retention-table tbody, .admin-app .retention-table tr { display: block; }
+    .admin-app .retention-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; padding: 14px 16px; border-bottom: 1px solid var(--admin-border-soft); }
+    .admin-app .retention-table td { display: grid; gap: 2px; align-content: start; width: auto !important; min-width: 0 !important; height: auto; padding: 0; border: 0; font-size: 14px; }
+    .admin-app .retention-table td:first-child { grid-column: 1 / -1; }
+    .admin-app .retention-table td[data-label]::before { content: attr(data-label); color: var(--admin-muted); font-size: 12px; font-weight: 650; }
+}

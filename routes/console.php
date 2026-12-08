@@ -2,7 +2,6 @@
 
 use App\Models\Helper;
 use App\Models\Notification;
-use App\Models\SeekerRequestDraft;
 use App\Models\Session;
 use App\Services\AdviserSupervisionMaintenance;
 use App\Services\DutySchedulingService;
@@ -64,7 +63,8 @@ Artisan::command('voice:status', function () {
 Schedule::command('voice:prepare')->everyFiveMinutes()->withoutOverlapping()
     ->when(fn () => app(VoiceConfiguration::class)->configured());
 
-Schedule::call(fn () => \App\Models\VoiceSignalPacket::where('expires_at', '<=', now())->delete())
+// Data retention rules (Admin > Data Retention): sensitive fields are blanked before rows are deleted.
+Schedule::call(fn () => app(\App\Services\DataRetention::class)->run('voice_signals'))
     ->everyMinute()->name('purge-expired-voice-signals')->withoutOverlapping();
 
 Schedule::call(fn () => app(StaffMailService::class)->deliver())->everyMinute()->name('deliver-staff-mail')->withoutOverlapping();
@@ -75,8 +75,9 @@ Schedule::call(fn () => app(DutySchedulingService::class)->remind())->hourly()->
 Schedule::call(fn () => app(StaleQueueRequests::class)->expire())
     ->everyMinute()->name('expire-stale-queue')->withoutOverlapping();
 
-Schedule::call(fn () => SeekerRequestDraft::where('expires_at', '<=', now())->delete())
+Schedule::call(fn () => app(\App\Services\DataRetention::class)->run('seeker_drafts'))
     ->hourly()->name('purge-expired-seeker-drafts')->withoutOverlapping();
+Schedule::command('retention:run sign_in_sessions password_resets')->dailyAt('03:00')->withoutOverlapping();
 
 Schedule::call(fn () => app(QueueManagementService::class)->checkQueueAging())
     ->everyTwoMinutes();

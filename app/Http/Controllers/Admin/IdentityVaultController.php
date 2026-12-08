@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuditLogger;
+use App\Services\DataRetention;
 use App\Services\IdentityVaultOverview;
 use App\Services\IdentityVaultService;
 use Illuminate\Http\RedirectResponse;
@@ -47,14 +48,14 @@ class IdentityVaultController extends Controller
             : 'Storage check failed. Check the Identity Vault database and IDENTITY_VAULT_ENCRYPTION_KEY on Render.');
     }
 
-    public function purge(Request $request, IdentityVaultService $vault, AuditLogger $audit): RedirectResponse
+    public function purge(Request $request, IdentityVaultService $vault, DataRetention $retention, AuditLogger $audit): RedirectResponse
     {
         if (! $vault->isAvailable()) {
             return redirect()->route('admin.identity-vault')->with('vault_error', 'The Identity Vault is not connected, so nothing was erased.');
         }
         try {
-            $count = $vault->purgeExpired();
-        } catch (HttpException) {
+            $count = $retention->run('identity_vault', $request->user(), false);
+        } catch (\Throwable) {
             $audit->record($request->user(), 'identity_vault_erase_failed', 'identity_vault', 'Erasing expired Identity Vault records failed.', $request);
 
             return redirect()->route('admin.identity-vault')->with('vault_error', 'Erasing stopped because of a storage error. Records already erased stay erased. Try again later.');
