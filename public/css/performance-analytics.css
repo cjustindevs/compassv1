@@ -43,8 +43,17 @@
 [data-admin-theme="dark"] .pa-change--down strong { color: #f3a587; }
 @media (max-width: 1100px) { .pa-overview { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 540px) { .pa-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pa-filter-buttons { grid-column: 1 / -1; } .pa-tile { flex-basis: 140px; padding: 14px; } .pa-tile strong { font-size: 20px; } }
+/* All measures and formulas: search and rows per page. */
+.pa-pager-search { max-width: 360px; margin: 0 0 12px; }
+.pa-pager-search .ui-field { display: grid; gap: 6px; }
+.pa-pager-search input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; font-size: 14px; }
+.pa-pager { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding-top: 12px; font-size: 13px; color: #53665a; }
+.pa-pager-size { display: inline-flex; gap: 8px; align-items: center; }
+.pa-pager-size select { height: 36px; padding: 0 8px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+.pa-pager-nav { display: inline-flex; gap: 8px; }
+.pa-table tr[hidden] { display: none !important; }
 @media (max-width: 640px) {
   html:not(.compass-ui-admin) .pa-table { overflow: visible; border: 0; background: none; }
   .pa-table table.compass-stack-table td:nth-child(2) { grid-column: 1 / -1; }
 }
-@media print { .pa-filters, .pa-jump { display: none; } .pa-section { break-inside: avoid; } }
+@media print { .pa-filters, .pa-jump, .pa-pager, .pa-pager-search { display: none; } .pa-section { break-inside: avoid; } .pa-table tr[data-pager-row][hidden] { display: table-row !important; } }

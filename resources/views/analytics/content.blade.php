@@ -91,17 +91,26 @@
 
     <section class="pa-section" id="measures" aria-labelledby="measures-title">
         <header><h2 id="measures-title">All measures and formulas</h2><p>Change compares the selected period with the one before it. Cumulative uses every record up to the end of the selected period.</p></header>
+        <div data-table-pager>
+        <div class="pa-pager-search"><label class="ui-field"><span class="ui-field-label">Search measures</span><input type="search" data-pager-search placeholder="Indicator or formula"></label></div>
         <div class="pa-table" tabindex="0" role="region" aria-labelledby="measures-title">
             <table>
                 <thead><tr><th scope="col">Indicator</th><th scope="col">How it is computed</th><th scope="col">This period</th><th scope="col">Previous</th><th scope="col">Change</th><th scope="col">Cumulative</th><th scope="col">Records</th></tr></thead>
-                <tbody>@foreach($indicators as $item)<tr><th scope="row">{{ $item['label'] }}</th><td>{{ $item['formula'] }}</td><td><strong>{{ $item['value'] }}</strong></td><td>{{ $item['previous'] }}</td><td>{{ \App\Services\PeriodComparison::format($item['change']) }}</td><td>{{ $item['cumulative'] }}</td><td>{{ $item['records'] ?? '—' }}</td></tr>@endforeach</tbody>
+                <tbody>@foreach($indicators as $item)<tr data-pager-row data-search="{{ strtolower($item['label'].' '.$item['formula']) }}"><th scope="row">{{ $item['label'] }}</th><td>{{ $item['formula'] }}</td><td><strong>{{ $item['value'] }}</strong></td><td>{{ $item['previous'] }}</td><td>{{ \App\Services\PeriodComparison::format($item['change']) }}</td><td>{{ $item['cumulative'] }}</td><td>{{ $item['records'] ?? '—' }}</td></tr>@endforeach<tr data-pager-empty hidden><td colspan="7">No measures match this search.</td></tr></tbody>
             </table>
+        </div>
+        <footer class="pa-pager">
+            <label class="pa-pager-size">Rows per page <select data-pager-size><option value="10" selected>10</option><option value="15">15</option><option value="25">25</option><option value="50">50</option></select></label>
+            <span data-pager-status aria-live="polite"></span>
+            <span class="pa-pager-nav"><button type="button" class="btn-secondary" data-pager-prev>Previous</button><button type="button" class="btn-secondary" data-pager-next>Next</button></span>
+        </footer>
         </div>
         <p class="pa-policy">Test and duplicate records are excluded. Use these results for supervision, workload planning and program evaluation. They are not a diagnosis or an automatic basis for disciplinary action.</p>
     </section>
 </div>
 @once
 <link rel="stylesheet" href="{{ asset('css/performance-analytics.css') }}?v={{ filemtime(public_path('css/performance-analytics.css')) }}">
+<script src="{{ asset('js/table-pager.js') }}?v={{ filemtime(public_path('js/table-pager.js')) }}" defer></script>
 <script>
 (() => {
     const form = document.querySelector('[data-pa-filters]');
