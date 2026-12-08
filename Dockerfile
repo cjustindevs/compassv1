@@ -3,7 +3,7 @@
 
 # ============================================================
 # COMPASS — Render Docker Deployment
-# PHP 8.3 + PostgreSQL + Nginx + Vite + Tailwind + PWA
+# PHP 8.4 + PostgreSQL + Nginx + Vite + Tailwind + PWA
 # ============================================================
 
 # STAGE 1: Build frontend assets
@@ -34,8 +34,8 @@ RUN npm run build
 # ============================================================
 
 # Pinned to a patched release (PHP2Shell: CVE-2026-109618 / CVE-2026-109619).
-# Bump deliberately when newer 8.3.x security releases ship.
-FROM php:8.3.36-fpm-bookworm
+# PHP 8.4.28 (current 8.4 security release). Bump deliberately when newer 8.4.x releases ship.
+FROM php:8.4.28-fpm-bookworm
 
 ENV PORT=10000 \
     APP_ENV=production \

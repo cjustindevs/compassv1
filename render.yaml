@@ -157,8 +157,10 @@ services:
         value: "true"
       # Demo account seeding does not provide email verification.
       # OTP demos are limited to local/testing; production always sends mail.
+      # "false": demo accounts are not created on start. Existing accounts are kept;
+      # set "true" only to re-create missing demo accounts on a fresh database.
       - key: RUN_SEED_DEMO
-        value: "true"
+        value: "false"
       # Testing mode: DEFAULT true. Skips duty-hour gatekeeping (verification,
       # duty shift, readiness, two-session limit, availability toggle, service
       # hours) so every feature can be tested end to end. Hard safety rules
