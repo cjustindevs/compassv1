@@ -1436,3 +1436,36 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
     .admin-app .config-facts { padding: 6px 17px 4px; }
     .admin-app .config-footnote, .admin-app .config-actions { padding-left: 17px; padding-right: 17px; }
 }
+/* Identity Vault: status, counts and metadata-only access history. */
+.admin-app .vault-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.admin-app .vault-heading > div:first-child { max-width: 720px; }
+.admin-app .vault-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-app .vault-actions form { margin: 0; }
+.admin-app .vault-page .admin-flash { margin: 0 0 18px; font-size: 14px; }
+.admin-app .vault-status > header h2 { font-size: 18px; }
+.admin-app .vault-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; margin: 0; padding: 6px 22px 8px; }
+.admin-app .vault-facts > div { display: grid; gap: 4px; align-content: start; padding: 12px 0; border-bottom: 1px solid var(--admin-border-soft); }
+.admin-app .vault-facts dt { color: var(--admin-muted); font-size: 13px; font-weight: 650; }
+.admin-app .vault-facts dd { display: grid; gap: 2px; justify-items: start; margin: 0; color: var(--admin-text); font-size: 14px; line-height: 1.5; }
+.admin-app .vault-facts dd small { color: var(--admin-muted); font-size: 13px; }
+.admin-app .vault-state { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; white-space: nowrap; }
+.admin-app .vault-state::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.admin-app .vault-state.is-ok { color: #087341; }
+.admin-app .vault-state.is-warn { color: #b45309; }
+.admin-app .vault-state.is-bad { color: #b91c1c; }
+.admin-app .vault-unavailable { margin: 0; padding: 14px 22px 18px; color: #a3203a; font-size: 14px; line-height: 1.5; }
+.admin-app .vault-unavailable code { font-size: 13px; overflow-wrap: anywhere; }
+.admin-app .vault-cards .performance-kpis { margin: 20px 0; }
+.admin-app .vault-history .users-tabs { margin: 0 0 14px; }
+.admin-app .user-directory-table.vault-table { min-width: 720px; }
+.admin-app .vault-table :where(th,td):nth-child(n) { width: auto; }
+.admin-app .vault-table :where(th,td):nth-child(1) { width: 180px; white-space: nowrap; }
+.admin-app .vault-table .directory-user-copy { display: grid; gap: 2px; }
+.admin-app .vault-table .directory-user-copy span { color: var(--admin-muted); font-size: 13px; }
+.admin-app .vault-footnote { margin: 12px 0 0; color: var(--admin-muted); font-size: 13px; }
+@media (max-width: 1100px) { .admin-app .vault-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+    .admin-app .vault-facts { grid-template-columns: 1fr; padding: 6px 17px 8px; }
+    .admin-app .vault-unavailable { padding: 14px 17px 18px; }
+    .admin-app .vault-actions, .admin-app .vault-actions form, .admin-app .vault-actions .admin-button { width: 100%; justify-content: center; }
+}

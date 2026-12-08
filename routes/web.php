@@ -794,6 +794,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/system-health', SystemHealthController::class)->name('system-health');
     Route::get('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'index'])->name('configuration');
     Route::patch('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'update'])->middleware('throttle:20,1')->name('configuration.update');
+    Route::get('/identity-vault', [App\Http\Controllers\Admin\IdentityVaultController::class, 'index'])->name('identity-vault');
+    Route::post('/identity-vault/check', [App\Http\Controllers\Admin\IdentityVaultController::class, 'verify'])->middleware('throttle:6,1')->name('identity-vault.verify');
+    Route::post('/identity-vault/erase-expired', [App\Http\Controllers\Admin\IdentityVaultController::class, 'purge'])->middleware('throttle:3,1')->name('identity-vault.purge');
     Route::get('/reports', ReportController::class)->name('reports');
     Route::get('/reports/{report}/export', [App\Http\Controllers\Admin\ReportExportController::class, 'export'])->where('report', '[a-z-]+')->middleware('throttle:20,1')->name('reports.export');
     Route::get('/reports/{report}/print', [App\Http\Controllers\Admin\ReportExportController::class, 'print'])->where('report', '[a-z-]+')->middleware('throttle:20,1')->name('reports.print');

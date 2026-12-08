@@ -37,7 +37,7 @@ class IdentityVaultService
     public function verifyStorage(): void
     {
         $pseudo = 'PS-HEALTH-'.bin2hex(random_bytes(8));
-        $this->perform($pseudo, 'storage_self_test', app()->runningInConsole() && ! Auth::check(), function () use ($pseudo) {
+        $this->perform($pseudo, 'storage_self_test', $this->maintenanceAllowed(), function () use ($pseudo) {
             $db = DB::connection('identity_vault');
             $plaintext = 'Synthetic vault health check';
             $encrypted = $this->cipher()->encryptString($plaintext);
@@ -51,6 +51,16 @@ class IdentityVaultService
             }
             $db->table('idv_identities')->where('identity_id', $id)->delete();
         });
+    }
+
+    /**
+     * The storage check and the retention erase never read identity details, so the scheduler
+     * and an active Administrator (Identity Vault page) may run them. Reading stays with the
+     * assigned Professional and emergency responders.
+     */
+    private function maintenanceAllowed(): bool
+    {
+        return Auth::check() ? Auth::user()->role === 'admin' : app()->runningInConsole();
     }
 
     private function cipher(): Encrypter
@@ -247,7 +257,7 @@ class IdentityVaultService
         DB::connection('identity_vault')->table('idv_identities')->where('is_active', true)
             ->where('data_expires_at', '<=', now())->orderBy('identity_id')->chunkById(100, function ($rows) use (&$count) {
                 foreach ($rows as $row) {
-                    $this->perform($row->pseudo_id, 'retention_delete', app()->runningInConsole() && ! Auth::check(), function () use ($row) {
+                    $this->perform($row->pseudo_id, 'retention_delete', $this->maintenanceAllowed(), function () use ($row) {
                         DB::connection('identity_vault')->table('idv_identities')->where('identity_id', $row->identity_id)->update(
                             array_fill_keys(self::FIELDS, null) + ['is_active' => false, 'data_deleted_at' => now(), 'emergency_override_reason' => null, 'updated_at' => now()]
                         );
