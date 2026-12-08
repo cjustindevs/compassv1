@@ -58,12 +58,7 @@ class PostgresDumpTool implements DatabaseDumpTool
             $prefix = 'SET client_min_messages = warning;'.PHP_EOL."SET lock_timeout = '30s';".PHP_EOL
                 .($tables->isEmpty() ? '' : 'DROP TABLE IF EXISTS '.$tables->implode(', ').' CASCADE;'.PHP_EOL);
             $combined = $path.'.restore.sql';
-            $out = fopen($combined, 'wb');
-            $in = fopen($script, 'rb');
-            fwrite($out, $prefix);
-            stream_copy_to_stream($in, $out);
-            fclose($in);
-            fclose($out);
+            self::copyRestoreScript($script, $combined, $schema, $prefix);
 
             // 3. Run it all in one transaction; any error rolls everything back.
             DB::disconnect($connection);
@@ -73,6 +68,43 @@ class PostgresDumpTool implements DatabaseDumpTool
             $this->remove($path.'.restore.sql');
             DB::purge($connection);
         }
+    }
+
+    /**
+     * Write the restore script: the prefix, then pg_restore's SQL without the statements about the
+     * schema itself. pg_dump --clean adds "COMMENT ON SCHEMA public IS ''", which only the schema's
+     * owner may run; the app's database user is often not the owner, and the whole restore then
+     * rolled back. Rows inside a COPY ... FROM stdin block are data and are always kept.
+     */
+    public static function copyRestoreScript(string $source, string $target, string $schema, string $prefix = ''): void
+    {
+        $in = fopen($source, 'rb');
+        $out = fopen($target, 'wb');
+        try {
+            fwrite($out, $prefix);
+            $inCopy = false;
+            while (($line = fgets($in)) !== false) {
+                if ($inCopy) {
+                    $inCopy = rtrim($line, "\r\n") !== '\\.';
+                } elseif (preg_match('/^COPY\s.+\sFROM\s+stdin;\s*$/i', $line)) {
+                    $inCopy = true;
+                } elseif (self::skipsLine($line, $schema)) {
+                    continue;
+                }
+                fwrite($out, $line);
+            }
+        } finally {
+            fclose($in);
+            fclose($out);
+        }
+    }
+
+    /** True for a statement that changes the schema itself (comment, owner, drop or create) rather than its tables. */
+    public static function skipsLine(string $line, string $schema): bool
+    {
+        $name = '(?:'.preg_quote($schema, '/').'|"'.preg_quote(str_replace('"', '""', $schema), '/').'")';
+
+        return (bool) preg_match('/^(?:COMMENT ON SCHEMA|ALTER SCHEMA|DROP SCHEMA(?: IF EXISTS)?|CREATE SCHEMA(?: IF NOT EXISTS)?)\s+'.$name.'(?:\s|;)/i', $line);
     }
 
     /** @param list<string> $args */

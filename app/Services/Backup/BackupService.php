@@ -54,10 +54,17 @@ class BackupService
         @set_time_limit((int) config('backup.timeout_seconds', 600));
         $dir = $this->tempDir();
         $parts = [];
-        foreach ($this->connections() as $name => $connection) {
-            $dump = $dir.DIRECTORY_SEPARATOR.$name.'.dump';
-            $this->tool->dump($connection, $dump, config('backup.skip_table_data', []));
-            $parts[] = ['name' => $name, 'connection' => $connection, 'bytes' => filesize($dump), 'sha256' => hash_file('sha256', $dump), 'file' => $dump];
+        try {
+            foreach ($this->connections() as $name => $connection) {
+                $dump = $dir.DIRECTORY_SEPARATOR.$name.'.dump';
+                $this->tool->dump($connection, $dump, config('backup.skip_table_data', []));
+                $parts[] = ['name' => $name, 'connection' => $connection, 'bytes' => filesize($dump), 'sha256' => hash_file('sha256', $dump), 'file' => $dump];
+            }
+        } catch (\Throwable $e) {
+            // A dump that stopped part-way is unencrypted: never leave it on the server.
+            $this->cleanup($dir);
+
+            throw $e;
         }
         $manifest = [
             'format' => 'compass-backup', 'version' => 1,
@@ -174,14 +181,23 @@ class BackupService
         }
         $preOpened = null;
 
-        // The audit trail and the backup history are never rolled back: rows written after the
-        // backup was made (including the copy just saved) are put back after the restore.
+        // The audit trail and the backup history are never rolled back: rows written or changed
+        // after the backup was made (including the copy just saved, and the download that made the
+        // backup, which finished after its dump) are put back after the restore.
         $backupTime = CarbonImmutable::parse((string) ($opened['manifest']['created_at'] ?? now()->toIso8601String()));
         $keep = [];
         foreach (self::KEEP_TABLES as $table => $userColumn) {
-            $keep[$table] = Schema::hasTable($table)
-                ? DB::table($table)->where('created_at', '>=', $backupTime)->orderBy('id')->get()->map(fn ($row) => (array) $row)->all()
-                : [];
+            if (! Schema::hasTable($table)) {
+                $keep[$table] = [];
+
+                continue;
+            }
+            $changed = Schema::hasColumn($table, 'updated_at');
+            $keep[$table] = DB::table($table)
+                ->where(fn ($q) => $changed
+                    ? $q->where('created_at', '>=', $backupTime)->orWhere('updated_at', '>=', $backupTime)
+                    : $q->where('created_at', '>=', $backupTime))
+                ->orderBy('id')->get()->map(fn ($row) => (array) $row)->all();
         }
 
         $restored = 0;
@@ -361,13 +377,17 @@ class BackupService
             $users = DB::table('users')->whereIn('id', array_filter(array_column($rows, $userColumn)))->pluck('id')->all();
             $columns = Schema::getColumnListing($table);
             foreach ($rows as $row) {
-                if (in_array($row['id'], $present)) {
-                    continue;
-                }
                 if (($row[$userColumn] ?? null) !== null && ! in_array($row[$userColumn], $users)) {
                     $row[$userColumn] = null;
                 }
-                DB::table($table)->insert(array_intersect_key($row, array_flip($columns)));
+                $values = array_intersect_key($row, array_flip($columns));
+                if (in_array($row['id'], $present)) {
+                    // The backup holds an older state of this row (for example "running"): keep the newer one.
+                    DB::table($table)->where('id', $row['id'])->update(array_diff_key($values, ['id' => true]));
+
+                    continue;
+                }
+                DB::table($table)->insert($values);
             }
             if (DB::connection()->getDriverName() === 'pgsql') {
                 DB::statement("select setval(pg_get_serial_sequence('".$table."', 'id'), (select coalesce(max(id), 1) from ".$table.'))');

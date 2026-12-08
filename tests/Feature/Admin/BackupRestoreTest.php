@@ -191,6 +191,46 @@ class BackupRestoreTest extends TestCase
         $this->post(route('admin.backup-restore.stored', $pre), ['password' => 'password', 'code' => $this->code()])->assertOk()->assertDownload(basename($pre->path));
     }
 
+    public function test_history_rows_that_finished_after_the_backup_keep_their_final_state(): void
+    {
+        $admin = $this->admin();
+        // The download's own history row exists while its dump runs, so the backup holds it as "running".
+        $download = BackupRun::create(['kind' => 'download', 'status' => 'running', 'user_id' => $admin->id, 'started_at' => now()]);
+        $this->travel(1)->seconds();
+        $file = $this->backupFile();
+        $this->travel(1)->seconds();
+        $download->update(['status' => 'completed', 'finished_at' => now()]);
+        $this->travel(2)->hours();
+        $this->tool->onRestore = function () use ($download) {
+            DB::table('backup_runs')->where('id', '!=', $download->id)->delete();
+            DB::table('backup_runs')->where('id', $download->id)->update(['status' => 'running', 'finished_at' => null]);
+        };
+
+        $this->actingAs($admin)->post(route('admin.backup-restore.restore'), ['backup_file' => $file, 'passphrase' => 'correct horse battery', 'password' => 'password', 'confirmation' => 'RESTORE', 'code' => $this->code()])
+            ->assertSessionHas('backup_status');
+
+        $this->assertSame('completed', $download->fresh()->status, 'A finished download is not shown as running after a restore.');
+        $this->assertNotNull($download->fresh()->finished_at);
+        $this->assertDatabaseHas('backup_runs', ['kind' => 'restore', 'status' => 'completed']);
+    }
+
+    public function test_a_failed_dump_leaves_no_partial_copy_behind(): void
+    {
+        $work = storage_path('app/backup-work');
+        $before = is_dir($work) ? scandir($work) : [];
+        $this->tool->failDump = true;
+
+        try {
+            app(BackupService::class)->create('correct horse battery');
+            $this->fail('The dump failure must reach the caller.');
+        } catch (BackupException $e) {
+            $this->assertSame('dump_failed', $e->reason);
+        }
+
+        $after = is_dir($work) ? scandir($work) : [];
+        $this->assertSame([], array_values(array_diff($after, $before)), 'An unencrypted partial dump stays on the server after a failed backup.');
+    }
+
     public function test_a_failed_restore_changes_nothing_and_says_so(): void
     {
         $admin = $this->admin();
@@ -271,6 +311,8 @@ class FakeDumpTool implements DatabaseDumpTool
 
     public bool $failRestore = false;
 
+    public bool $failDump = false;
+
     /** @var list<string> */
     public array $dumps = [];
 
@@ -288,6 +330,9 @@ class FakeDumpTool implements DatabaseDumpTool
     {
         $this->dumps[] = $connection;
         file_put_contents($path, 'FAKE-DUMP:'.$connection.':'.bin2hex(random_bytes(8)));
+        if ($this->failDump) {
+            throw new BackupException('dump_failed'); // like pg_dump stopping part-way: the partial file is on disk
+        }
     }
 
     public function restore(string $connection, string $path): void
