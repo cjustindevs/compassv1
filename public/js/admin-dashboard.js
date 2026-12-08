@@ -508,69 +508,6 @@
         filterResources();
     }
 
-    const backupPage = document.querySelector('[data-backup-page]');
-    if (backupPage) {
-        const restorePickerDialog = document.getElementById('restore-picker-dialog');
-        const restoreWarningDialog = document.getElementById('restore-warning-dialog');
-        const restoreConfirmDialog = document.getElementById('restore-confirm-dialog');
-        const pickedRestoreButton = backupPage.querySelector('[data-continue-picked-restore]');
-        const continueRestoreButton = backupPage.querySelector('[data-continue-restore]');
-        const confirmationInput = backupPage.querySelector('[data-restore-confirmation-input]');
-        const restoreSystemButton = backupPage.querySelector('[data-confirm-system-restore]');
-        const warningSummary = backupPage.querySelector('[data-selected-backup-summary]');
-        const confirmSummary = backupPage.querySelector('[data-confirm-backup-summary]');
-        const canRestore = backupPage.dataset.backupCanRestore === 'true';
-        let selectedSnapshot = null;
-
-        const syncRestoreConfirmation = () => {
-            if (!restoreSystemButton) return;
-            restoreSystemButton.disabled = !canRestore || confirmationInput?.value !== 'RESTORE';
-        };
-
-        const selectSnapshot = (id, summary) => {
-            selectedSnapshot = { id, summary };
-            if (warningSummary) warningSummary.textContent = summary;
-            if (confirmSummary) confirmSummary.textContent = summary;
-        };
-
-        backupPage.querySelectorAll('input[name="restore_snapshot"]').forEach((radio) => {
-            radio.addEventListener('change', () => {
-                selectSnapshot(radio.value, radio.dataset.snapshotSummary);
-                if (pickedRestoreButton) pickedRestoreButton.disabled = false;
-            });
-        });
-
-        backupPage.querySelectorAll('[data-backup-restore]').forEach((button) => {
-            button.addEventListener('click', () => {
-                if (button.disabled) return;
-                selectSnapshot(button.dataset.snapshotId, button.dataset.snapshotSummary);
-                openDialog(restoreWarningDialog, button);
-            });
-        });
-
-        pickedRestoreButton?.addEventListener('click', () => {
-            if (!selectedSnapshot) return;
-            restorePickerDialog?.close();
-            openDialog(restoreWarningDialog, pickedRestoreButton);
-        });
-
-        continueRestoreButton?.addEventListener('click', () => {
-            if (!selectedSnapshot) return;
-            restoreWarningDialog?.close();
-            if (confirmationInput) confirmationInput.value = '';
-            syncRestoreConfirmation();
-            openDialog(restoreConfirmDialog, continueRestoreButton);
-        });
-
-        confirmationInput?.addEventListener('input', syncRestoreConfirmation);
-        restoreConfirmDialog?.addEventListener('close', () => {
-            if (confirmationInput) confirmationInput.value = '';
-            syncRestoreConfirmation();
-        });
-
-        syncRestoreConfirmation();
-    }
-
     const reportsPage = document.querySelector('[data-reports-page]');
     if (reportsPage) {
         const cards = [...reportsPage.querySelectorAll('[data-report-card]')];

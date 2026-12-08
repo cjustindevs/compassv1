@@ -118,6 +118,8 @@ Schedule::call(function () {
 
 Schedule::command('sessions:mark-abandoned')->hourly();
 Schedule::command('identity-vault:purge-expired')->daily()->withoutOverlapping();
+// Automatic encrypted backup to external storage; does nothing until BACKUP_DISK and BACKUP_ENCRYPTION_KEY are set.
+Schedule::command('backups:run')->dailyAt('02:00')->withoutOverlapping(120);
 
 Schedule::call(function () {
     Session::where('session_status', 'active')

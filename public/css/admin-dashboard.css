@@ -588,83 +588,6 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
     .audit-pagination-footer { align-items: flex-start; flex-direction: column; }
 }
 
-/* Backup & Restore */
-.backup-restore-page { min-width: 0; }
-.backup-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 27px; }
-.backup-page-heading h1 { margin: 0; color: #111c2e; font-size: 24px; font-weight: 800; letter-spacing: -.035em; line-height: 1.2; }
-.backup-page-heading p { margin: 7px 0 0; color: var(--admin-muted); font-size: 13px; line-height: 1.5; }
-.backup-page-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
-.backup-page-actions .admin-button { min-height: 43px; border-radius: 14px; }
-
-.backup-card { padding: 22px; border: 1px solid var(--admin-border); border-radius: 19px; background: #fff; box-shadow: 0 2px 5px rgba(22,32,51,.05); }
-.backup-card-header { display: flex; min-height: 34px; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 13px; }
-.backup-card-header h2 { margin: 3px 0 0; color: #1e293c; font-size: 14px; font-weight: 780; }
-.backup-backend-status { display: inline-flex; min-height: 25px; align-items: center; padding: 4px 10px; border: 1px solid #f1d098; border-radius: 999px; background: #fff8e8; color: #9b5f12; font-size: 11px; font-weight: 750; }
-
-.backup-snapshot-list { display: grid; gap: 10px; }
-.backup-snapshot-row { display: grid; min-height: 55px; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #dce3eb; border-radius: 15px; background: #fff; transition: border-color .15s,box-shadow .15s; }
-.backup-snapshot-row:hover { border-color: #c7d1dd; box-shadow: 0 4px 10px rgba(16,24,40,.045); }
-.backup-snapshot-status { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--admin-green); }
-.backup-status-running .backup-snapshot-status, .backup-status-restoring .backup-snapshot-status { color: var(--admin-blue); }
-.backup-status-failed .backup-snapshot-status { color: var(--admin-red); }
-.backup-snapshot-copy { min-width: 0; }
-.backup-snapshot-copy p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; color: #172237; font-size: 12px; font-weight: 680; }
-.backup-snapshot-copy small { display: block; margin-top: 3px; color: var(--admin-muted); font-size: 11px; }
-.backup-snapshot-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; }
-.backup-snapshot-actions a, .backup-snapshot-actions button { display: inline-flex; min-height: 32px; align-items: center; gap: 5px; padding: 5px 3px; border: 0; border-radius: 7px; background: transparent; color: #263247; cursor: pointer; font-size: 11px; font-weight: 680; text-decoration: none; }
-.backup-snapshot-actions a { color: var(--admin-green-dark); }
-.backup-snapshot-actions a:hover, .backup-snapshot-actions a:focus-visible { background: #effaf5; outline: none; }
-.backup-snapshot-actions button:hover:not(:disabled), .backup-snapshot-actions button:focus-visible { background: #f2f5f8; outline: none; }
-.backup-snapshot-actions button:disabled { color: #a5aebb; cursor: not-allowed; }
-
-.backup-state { display: grid; min-height: 320px; place-items: center; align-content: center; gap: 8px; border: 1px dashed #d2d9e2; border-radius: 16px; color: var(--admin-muted); text-align: center; }
-.backup-state > span { display: inline-flex; width: 52px; height: 52px; align-items: center; justify-content: center; border-radius: 50%; background: #edf8f3; color: var(--admin-green-dark); }
-.backup-state[role="alert"] > span { background: #fff1f3; color: var(--admin-red); }
-.backup-state h3 { margin: 4px 0 0; color: #29364a; font-size: 14px; }
-.backup-state p { max-width: 440px; margin: 0 18px 8px; font-size: 11px; line-height: 1.5; }
-
-.backup-operation-note { display: flex; align-items: flex-start; gap: 10px; padding: 13px; border: 1px solid #b5e9ce; border-radius: 12px; background: #f0fcf6; color: #12643c; }
-.backup-operation-note.is-unavailable { border-color: #f1d29d; background: #fff9ed; color: #915a16; }
-.backup-operation-note .admin-icon { flex: 0 0 auto; margin-top: 1px; }
-.backup-operation-note p { margin: 0; font-size: 11px; line-height: 1.55; }
-
-.backup-picker-empty { display: grid; min-height: 155px; place-items: center; align-content: center; gap: 7px; padding: 20px; border: 1px dashed #d4dce6; border-radius: 13px; color: #7c8798; text-align: center; }
-.backup-picker-empty .admin-icon { color: var(--admin-green-dark); }
-.backup-picker-empty strong { color: #303c50; font-size: 12px; }
-.backup-picker-empty p { margin: 0; font-size: 11px; line-height: 1.5; }
-.backup-picker-list { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; }
-.backup-picker-list label { display: flex; min-height: 45px; align-items: center; gap: 10px; padding: 9px 11px; border: 1px solid #dce3eb; border-radius: 11px; color: #2a3649; cursor: pointer; font-size: 11px; font-weight: 650; }
-.backup-picker-list label:has(input:checked) { border-color: #80dbae; background: #f2fcf7; }
-.backup-picker-list input { width: 17px; height: 17px; accent-color: var(--admin-green); }
-
-.backup-restore-warning { gap: 15px; }
-.backup-restore-warning > p { margin: 0; color: #5d687a; font-size: 11px; line-height: 1.65; }
-.backup-selected-snapshot { display: flex; align-items: center; gap: 10px; padding: 12px 13px; border: 1px solid #e6d5ac; border-radius: 12px; background: #fff9eb; color: #8d5813; }
-.backup-selected-snapshot > span { display: inline-flex; flex: 0 0 auto; }
-.backup-selected-snapshot strong { color: #4f3b1c; font-size: 11px; line-height: 1.4; }
-.backup-confirm-field small { color: #7b8595; font-size: 11px; font-weight: 500; line-height: 1.45; }
-.backup-confirm-field input { letter-spacing: .08em; text-transform: uppercase; }
-
-@media (max-width: 760px) {
-    .backup-page-heading { align-items: flex-start; flex-direction: column; }
-    .backup-page-actions { width: 100%; justify-content: flex-start; }
-    .backup-page-actions .admin-button { flex: 1; }
-    .backup-card { padding: 17px 13px; }
-}
-
-@media (max-width: 560px) {
-    .backup-page-actions { align-items: stretch; flex-direction: column; }
-    .backup-page-actions .admin-button { width: 100%; }
-    .backup-card-header { align-items: flex-start; flex-direction: column; }
-    .backup-snapshot-row { grid-template-columns: auto minmax(0,1fr); padding: 13px; }
-    .backup-snapshot-actions { grid-column: 1 / -1; justify-content: flex-start; padding-left: 36px; }
-    .backup-snapshot-actions a, .backup-snapshot-actions button { min-height: 38px; padding-inline: 9px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .backup-snapshot-row { transition: none; }
-}
-
 /* System Health */
 .system-health-page { min-width: 0; }
 .health-page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin: 3px 0 24px; }
@@ -1468,4 +1391,26 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
     .admin-app .vault-facts { grid-template-columns: 1fr; padding: 6px 17px 8px; }
     .admin-app .vault-unavailable { padding: 14px 17px 18px; }
     .admin-app .vault-actions, .admin-app .vault-actions form, .admin-app .vault-actions .admin-button { width: 100%; justify-content: center; }
+}
+/* Backup & Restore: download, restore by upload, automatic copies and history. */
+.admin-app .backup-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.admin-app .backup-heading > div:first-child { max-width: 720px; }
+.admin-app .backup-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.admin-app .backup-page .admin-flash { margin: 0 0 18px; font-size: 14px; }
+.admin-app .backup-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-bottom: 20px; }
+.admin-app .backup-panel > header h2 { font-size: 18px; }
+.admin-app .backup-panel > header p { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 8px 0 0; color: var(--admin-muted); font-size: 14px; line-height: 1.5; }
+.admin-app .backup-points { display: grid; gap: 10px; margin: 0; padding: 16px 22px 20px 40px; color: var(--admin-text); font-size: 14px; line-height: 1.5; }
+.admin-app .user-directory-table.backup-table { min-width: 760px; }
+.admin-app .backup-table :where(th,td):nth-child(n) { width: auto; }
+.admin-app .backup-table :where(th,td):nth-child(1) { width: 170px; white-space: nowrap; }
+.admin-app .backup-table :where(th,td):nth-child(6) { width: 130px; text-align: right; }
+.admin-app .backup-table .directory-user-copy { display: grid; gap: 2px; }
+.admin-app .backup-table .directory-user-copy span, .admin-app .backup-failure { display: block; color: var(--admin-muted); font-size: 13px; line-height: 1.45; }
+.admin-app .backup-table .admin-button { min-height: 36px; padding: 6px 12px; font-size: 13px; }
+.admin-app .backup-identity { margin-top: 4px; }
+@media (max-width: 900px) { .admin-app .backup-layout { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+    .admin-app .backup-actions, .admin-app .backup-actions .admin-button { width: 100%; justify-content: center; }
+    .admin-app .backup-points { padding: 14px 17px 18px 34px; }
 }

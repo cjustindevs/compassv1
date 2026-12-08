@@ -23,10 +23,9 @@ class TechnicalDashboardSummary
                     : ($core('unknown') ? 'Unknown' : 'Operational')));
             }
         } catch (\Throwable $error) { report($error); }
-        $backups = app(BackupCatalog::class)->snapshots();
 
         return ['security_events' => $security, 'failed_admin_logins' => $failedLogins, 'health' => $health,
-            'backup' => $backups->isEmpty() ? 'Not configured' : 'View backup records',
+            'backup' => app(BackupCatalog::class)->summary(),
             'inactive' => User::where('is_active', false)->count(), 'total' => User::count(),
             'audit' => $period->series(AuditLog::whereIn('module', ['auth', 'authentication', 'users', 'security', 'system', 'backups']), 'created_at')];
     }

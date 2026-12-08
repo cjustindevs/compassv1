@@ -13,7 +13,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(\App\Services\Backup\DatabaseDumpTool::class, \App\Services\Backup\PostgresDumpTool::class);
     }
 
     /**

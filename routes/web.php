@@ -791,6 +791,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/roles-permissions', RolePermissionController::class)->name('roles-permissions');
     Route::get('/audit-logs', AuditLogController::class)->name('audit-logs');
     Route::get('/backup-restore', BackupRestoreController::class)->name('backup-restore');
+    Route::post('/backup-restore/download', [BackupRestoreController::class, 'download'])->middleware('throttle:5,1')->name('backup-restore.download');
+    Route::post('/backup-restore/runs/{run}/download', [BackupRestoreController::class, 'downloadStored'])->whereNumber('run')->middleware('throttle:10,1')->name('backup-restore.stored');
+    Route::post('/backup-restore/restore', [BackupRestoreController::class, 'restore'])->middleware('throttle:3,1')->name('backup-restore.restore');
     Route::get('/system-health', SystemHealthController::class)->name('system-health');
     Route::get('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'index'])->name('configuration');
     Route::patch('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'update'])->middleware('throttle:20,1')->name('configuration.update');

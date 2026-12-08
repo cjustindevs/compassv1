@@ -59,7 +59,6 @@ RUN apt-get update \
         unzip \
         ca-certificates \
         libpq-dev \
-        postgresql-client \
         libzip-dev \
         libicu-dev \
         libpng-dev \
@@ -68,6 +67,16 @@ RUN apt-get update \
         libonig-dev \
         libsqlite3-dev \
         libxml2-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# PostgreSQL 17 client tools (pg_dump, pg_restore, psql) for Admin > Backup & Restore.
+# Debian bookworm ships version 15, which cannot copy a PostgreSQL 17 database, so the
+# tools come from the PostgreSQL project's own apt repository.
+RUN install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt bookworm-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends postgresql-client-17 \
     && rm -rf /var/lib/apt/lists/*
 
 
@@ -103,8 +112,8 @@ RUN php -m | grep -i pdo_pgsql \
 
 RUN printf '%s\n' \
     'memory_limit = 192M' \
-    'upload_max_filesize = 5M' \
-    'post_max_size = 6M' \
+    'upload_max_filesize = 64M' \
+    'post_max_size = 65M' \
     'max_execution_time = 120' \
     'display_errors = Off' \
     'log_errors = On' \

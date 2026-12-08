@@ -96,6 +96,27 @@ services:
       - key: IDENTITY_VAULT_RESPONDER_IDS
         sync: false
 
+      # --- Automatic encrypted backups (Admin > Backup & Restore) ---
+      # Off until all of these are set. BACKUP_DISK=s3 works with AWS S3 or
+      # Cloudflare R2 (set AWS_ENDPOINT and AWS_USE_PATH_STYLE_ENDPOINT=true for R2).
+      # BACKUP_ENCRYPTION_KEY: at least 16 characters; keep a copy outside Render.
+      - key: BACKUP_DISK
+        sync: false
+      - key: BACKUP_ENCRYPTION_KEY
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      - key: AWS_BUCKET
+        sync: false
+      - key: AWS_ENDPOINT
+        sync: false
+      - key: AWS_USE_PATH_STYLE_ENDPOINT
+        sync: false
+
       # --- Runtime behavior ---
       - key: QUEUE_CONNECTION
         value: sync
