@@ -79,8 +79,12 @@ class UiComponentsTest extends TestCase
     {
         $html = $this->get(route('login'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('href="'.route('password.request').'" class="text-sm text-green-700 underline-offset-2 hover:underline"', $html);
-        $this->assertStringContainsString('href="'.route('register').'" class="text-green-700 font-medium underline underline-offset-2"', $html);
+        // Login redesign (Dec 12): dark green links; Get Started is always underlined, Forgot password on hover and focus.
+        $this->assertStringContainsString('<a href="'.route('password.request').'">Forgot password?</a>', $html);
+        $this->assertStringContainsString('.auth-login-row a { color: #0e7a45; font-weight: 600; text-decoration: none; }', $html);
+        $this->assertStringContainsString('.auth-login-row a:hover, .auth-login-row a:focus-visible { text-decoration: underline; }', $html);
+        $this->assertStringContainsString('<a href="'.route('register').'">Get Started</a>', $html);
+        $this->assertStringContainsString('.compass-ui body.auth-login .auth-footer a { color: #0e5b37; font-weight: 700; text-decoration: underline;', $html);
         $this->assertStringNotContainsString('text-green-600 font-medium hover:underline">Get Started', $html);
     }
 
