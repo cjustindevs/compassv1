@@ -181,3 +181,78 @@ dialog:focus, dialog:focus-visible { outline: none; }
 #safetyModal[open] { display: flex; flex-direction: column; }
 #safetyModal .safety-modal-header, #safetyModal .safety-modal-footer { flex: none; }
 #safetyModal .safety-modal-body { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; }
+
+/* ===================== Dec 13 consistency pass: every pop-up shares one anatomy =====================
+   Header (title, short line, round close button) · body · footer strip with actions on the right ·
+   phones: a bottom sheet with full-width buttons, main action first. */
+
+/* One close button everywhere: a quiet 40px circle with a thin ring, top right. */
+:is(:root:not([data-admin-theme="dark"]) .admin-dialog-header > .icon-button, dialog[id^="identity-dialog-"] .rv-icon-btn,
+    #conversationModal button[aria-label="Close conversation window"], .consent-header [data-close-seeker-consent], .safety-modal-header [data-close-safety]) {
+    display: inline-grid !important; place-items: center; flex: none; width: 40px !important; height: 40px !important;
+    min-width: 40px; min-height: 40px; padding: 0 !important; border: 1px solid var(--cm-line) !important; border-radius: 50% !important;
+    background: #fff !important; color: #475569 !important; box-shadow: none !important; cursor: pointer;
+}
+:is(:root:not([data-admin-theme="dark"]) .admin-dialog-header > .icon-button, dialog[id^="identity-dialog-"] .rv-icon-btn,
+    #conversationModal button[aria-label="Close conversation window"], .consent-header [data-close-seeker-consent], .safety-modal-header [data-close-safety]):hover { background: #f1f5f9 !important; color: var(--cm-ink) !important; }
+:is(.admin-dialog-header > .icon-button, dialog[id^="identity-dialog-"] .rv-icon-btn, #conversationModal button[aria-label="Close conversation window"], .consent-header [data-close-seeker-consent], .safety-modal-header [data-close-safety]) :is(svg, .compass-icon) { width: 18px; height: 18px; }
+:root[data-admin-theme="dark"] .admin-dialog-header > .icon-button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .14); }
+
+/* Widths: short pop-ups are not stretched to 820px; long forms keep the wide size. */
+dialog.workflow-dialog:not(.people-dialog):not(.duty-dialog):not(.completion-dialog) { width: min(640px, calc(100vw - 32px)); }
+dialog.workflow-dialog.adviser-review-dialog { width: min(560px, calc(100vw - 32px)); }
+
+/* A pop-up never inherits the alignment of the table cell or toolbar it was placed in. */
+dialog:is(.workflow-dialog, .cm-dialog, .focus-panel-dialog, .admin-dialog, .chat-action-dialog) { text-align: left; }
+
+/* Labels sit above their field inside form pop-ups. */
+.workflow-dialog__body > label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--cm-ink); }
+.workflow-dialog__body > :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) { display: block; width: 100%; min-height: 44px; }
+.workflow-dialog__body > small { display: block; margin-top: 6px; font-size: 12px; line-height: 1.5; color: #64748b; }
+
+/* Panels opened from a page section ("Acknowledge / record action"): the main button sits at the right like a footer. */
+.focus-panel-dialog form { display: flex; flex-direction: column; }
+.focus-panel-dialog form > :is(button[type="submit"], .btn-primary, .btn-danger):last-child { align-self: flex-end; margin-top: 12px; min-width: 120px; justify-content: center; }
+
+/* Older overlay pop-ups (Decline Referral, Approve Referral, Update Case Status, ...): same shell as the rest. */
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) { background: var(--cm-backdrop) !important; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); padding: 16px !important; align-items: center; justify-content: center; }
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box {
+    box-sizing: border-box; display: flex; flex-direction: column; width: min(520px, calc(100vw - 32px)) !important; max-width: calc(100vw - 32px) !important;
+    max-height: calc(100dvh - 32px); margin: auto; padding: 0 !important; overflow: hidden; background: #fff; color: var(--cm-ink);
+    border: 1px solid var(--cm-line); border-radius: var(--cm-radius) !important; box-shadow: var(--cm-shadow) !important;
+}
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > div:first-child { flex: none; margin: 0 !important; padding: 22px 24px 0; }
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > div:first-child :is(h2, h3) { margin: 0 !important; font-size: 18px !important; line-height: 1.35 !important; font-weight: 700 !important; color: var(--cm-ink) !important; }
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > p { flex: none; margin: 6px 0 0 !important; padding: 0 24px; font-size: 14px !important; line-height: 1.55; color: var(--cm-text) !important; }
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form { display: flex; flex-direction: column; min-height: 0; margin: 0; padding: 16px 24px 0; overflow-y: auto; }
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form label { font-size: 13px !important; font-weight: 600 !important; color: var(--cm-ink) !important; }
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form :is(textarea, select, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) { border-radius: 10px !important; font-size: 14px; }
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form > div:last-child {
+    position: sticky; bottom: 0; display: flex !important; flex-wrap: wrap; justify-content: flex-end; gap: 10px !important;
+    margin: 12px -24px 0 !important; padding: 14px 24px; background: var(--cm-strip); border-top: 1px solid var(--cm-line);
+}
+.modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form > div:last-child > :is(button, a) { flex: 0 0 auto !important; min-width: 104px; min-height: 42px; justify-content: center; }
+
+/* A pop-up's dim layer always covers the menu (the conversation viewer sat under the sidebar). */
+html.compass-ui :is(#conversationModal, [role="dialog"][aria-modal="true"].fixed.inset-0) { z-index: var(--z-modal, 1000) !important; }
+
+/* Phones: every pop-up is a bottom sheet (admin, consent, crisis resources and identity included). */
+@media (max-width: 480px) {
+    :is(dialog.admin-dialog, dialog[id^="identity-dialog-"], #seekerConsentDialog, #safetyModal) {
+        inset: auto 0 0 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; max-height: 94dvh !important;
+        border-radius: var(--cm-radius) var(--cm-radius) 0 0 !important;
+    }
+    :is(dialog.admin-dialog, dialog[id^="identity-dialog-"], #seekerConsentDialog, #safetyModal)[open] { animation: cm-sheet .24s cubic-bezier(.2, .8, .2, 1); }
+    dialog.admin-dialog .admin-dialog-panel { border-width: 1px 0 0; border-radius: var(--cm-radius) var(--cm-radius) 0 0; max-height: 94dvh; }
+    .modal-overlay:not(#confirmationModal):not(#exercise-modal) { align-items: flex-end !important; padding: 0 !important; }
+    .modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box { width: 100% !important; max-width: 100% !important; max-height: 94dvh; border-width: 1px 0 0; border-radius: var(--cm-radius) var(--cm-radius) 0 0 !important; animation: cm-sheet .24s cubic-bezier(.2, .8, .2, 1); }
+    .modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > div:first-child { padding: 22px 20px 0; }
+    .modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > p { padding: 0 20px; }
+    .modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form { padding: 16px 20px 0; }
+    .modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form > div:last-child { flex-direction: column-reverse; margin: 12px -20px 0 !important; padding: 14px 20px max(14px, env(safe-area-inset-bottom)); }
+    .modal-overlay:not(#confirmationModal):not(#exercise-modal) > .modal-box > form > div:last-child > :is(button, a) { width: 100%; min-height: 46px; }
+    .focus-panel-dialog form > :is(button[type="submit"], .btn-primary, .btn-danger):last-child { align-self: stretch; min-height: 46px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    :is(dialog.admin-dialog, dialog[id^="identity-dialog-"], #seekerConsentDialog, #safetyModal)[open], .modal-overlay > .modal-box { animation: none !important; }
+}
