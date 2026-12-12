@@ -32,9 +32,16 @@ class Referral extends Model
         app(IdentityVaultService::class)->releaseForReferral($this);
     }
 
+    /** Encrypted token for links (route parameter), so referral numbers cannot be guessed from a URL. Never shown as text. */
     public function getCaseReferenceAttribute(): string
     {
         return bin2hex(Crypt::encryptString((string) $this->id));
+    }
+
+    /** Readable case reference shown on screen, e.g. CASE-0036. */
+    public function getCaseLabelAttribute(): string
+    {
+        return 'CASE-'.str_pad((string) $this->id, 4, '0', STR_PAD_LEFT);
     }
 
     protected $table = 'referrals';

@@ -60,7 +60,7 @@
         <div class="rd-flash rd-flash--err">{{ session('error') }}</div>
     @endif
 
-    <x-ui.card title="Summary" :subtitle="'Case reference '.$referral->case_reference">
+    <x-ui.card title="Summary">
         <x-slot:actions>
             <x-ui.badge :tone="$priorityTone[$referral->priority_level] ?? 'neutral'">{{ ucfirst($referral->priority_level) }} priority</x-ui.badge>
             <x-ui.badge :tone="$statusTone">{{ $statusLabel }}</x-ui.badge>
@@ -71,7 +71,7 @@
             <div><dt>Professional</dt><dd>{{ $referral->professional?->full_name ?? 'Not yet assigned' }}</dd></div>
             <div><dt>Referred</dt><dd>{{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}</dd></div>
             <div><dt>Referral</dt><dd>#{{ $referral->id }}</dd></div>
-            <div><dt>Case reference</dt><dd>{{ $referral->case_reference }}</dd></div>
+            <div><dt>Case reference</dt><dd>{{ $referral->case_label }}</dd></div>
         </dl>
     </x-ui.card>
 

@@ -389,6 +389,21 @@ class AdviserRedesignPagesTest extends TestCase
         $this->assertStringContainsString('ui-card', $html);
     }
 
+    public function test_referral_detail_shows_a_short_case_reference_once_not_the_link_token(): void
+    {
+        $adviser = $this->adviser();
+        $referral = $this->pendingReferral($adviser, 'low');
+        $label = 'CASE-'.str_pad((string) $referral->id, 4, '0', STR_PAD_LEFT);
+
+        $this->assertSame($label, $referral->case_label);
+        $html = $this->actingAs($adviser->user)->get(route('adviser.referral.show', $referral->case_reference))->assertOk()->getContent();
+
+        $this->assertSame(1, substr_count($html, $label));
+        $this->assertStringContainsString('<dt>Case reference</dt><dd>'.$label.'</dd>', $html);
+        $this->assertStringNotContainsString('Case reference 6579', $html, 'The encrypted link token is never shown as text.');
+        $this->assertDoesNotMatchRegularExpression('#<dd>[0-9a-f]{40,}</dd>#', $html);
+    }
+
     public function test_original_wording_is_kept_on_redesigned_pages(): void
     {
         $adviser = $this->adviser();
