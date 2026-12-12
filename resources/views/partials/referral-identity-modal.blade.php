@@ -29,8 +29,8 @@
         background: linear-gradient(180deg, #f4fbf7, #fff);
     }
     #{{ $identityDialogId }} .rv-modal__eyebrow {
-        display: inline-flex; align-items: center; gap: 6px; margin: 0 0 6px;
-        font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #027039;
+        display: inline-flex; align-items: center; gap: 6px; margin: 0 0 4px;
+        font-size: 13px; font-weight: 600; color: #087341;
     }
     #{{ $identityDialogId }} h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.3; }
     #{{ $identityDialogId }} .rv-modal__sub { margin: 5px 0 0; font-size: 13px; line-height: 1.6; color: #64748b; }
@@ -41,18 +41,21 @@
     }
     #{{ $identityDialogId }} .rv-icon-btn:hover { background: #f1f5f3; color: #163b2d; }
     #{{ $identityDialogId }} .rv-modal__body { padding: 18px 22px 20px; max-height: 58dvh; overflow-y: auto; }
-    #{{ $identityDialogId }} .rv-steps { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
-    #{{ $identityDialogId }} .rv-steps li { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #94a3b8; }
+    #{{ $identityDialogId }} .rv-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0 0 18px; padding: 0; list-style: none; }
+    #{{ $identityDialogId }} .rv-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; line-height: 1.3; text-align: center; color: #64748b; }
     #{{ $identityDialogId }} .rv-steps li::before {
-        content: ''; width: 20px; height: 20px; flex-shrink: 0; border-radius: 50%;
-        background: #e2e8f0; color: #fff; font-size: 11px; font-weight: 700;
-        display: grid; place-items: center;
+        content: ''; position: relative; z-index: 1; width: 24px; height: 24px; flex-shrink: 0; border-radius: 50%;
+        background: #fff; border: 2px solid #d5e3da; box-sizing: border-box;
     }
-    #{{ $identityDialogId }} .rv-steps li[data-done] { color: #027039; }
-    #{{ $identityDialogId }} .rv-steps li[data-done]::before { content: '\f00c'; background: #04a052; }
-    #{{ $identityDialogId }} .rv-steps li[data-current] { color: #163b2d; font-weight: 600; }
-    #{{ $identityDialogId }} .rv-steps li[data-current]::before { content: '\f111'; background: #04a052; }
-    #{{ $identityDialogId }} .rv-steps li:not(:last-child)::after { content: ''; width: 18px; height: 1px; background: #e2e8f0; }
+    #{{ $identityDialogId }} .rv-steps li:not(:first-child)::after { content: ''; position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: #d5e3da; }
+    #{{ $identityDialogId }} .rv-steps li[data-done], #{{ $identityDialogId }} .rv-steps li[data-current] { color: #0e5b37; }
+    #{{ $identityDialogId }} .rv-steps li[data-done]::after, #{{ $identityDialogId }} .rv-steps li[data-current]::after { background: #2fa36b; }
+    #{{ $identityDialogId }} .rv-steps li[data-done]::before {
+        border-color: #2fa36b;
+        background: #2fa36b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 14px no-repeat;
+    }
+    #{{ $identityDialogId }} .rv-steps li[data-current] { font-weight: 700; }
+    #{{ $identityDialogId }} .rv-steps li[data-current]::before { border-color: #087341; background: #fff radial-gradient(circle, #087341 0 4px, transparent 4.5px); box-shadow: 0 0 0 3px #dcf3e5; }
     #{{ $identityDialogId }} .rv-card {
         border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px 16px; margin: 0 0 14px; background: #fbfdfc;
     }
@@ -71,7 +74,7 @@
     #{{ $identityDialogId }} fieldset { border: 0; padding: 0; margin: 0 0 14px; }
     #{{ $identityDialogId }} legend { padding: 0; font-size: 13px; font-weight: 700; color: #163b2d; margin-bottom: 4px; }
     #{{ $identityDialogId }} .rv-hint { margin: 0 0 12px; font-size: 12px; line-height: 1.6; color: #64748b; }
-    #{{ $identityDialogId }} .rv-grid { display: grid; gap: 12px; }
+    #{{ $identityDialogId }} .rv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
     #{{ $identityDialogId }} .rv-field label { display: block; font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 5px; }
     #{{ $identityDialogId }} .rv-req { color: #b91c1c; }
     #{{ $identityDialogId }} .rv-opt { color: #94a3b8; font-weight: 500; }
@@ -88,7 +91,11 @@
         background: #eaf8f0; border: 1px solid #d0f0d8; border-radius: 14px;
         font-size: 13px; line-height: 1.65; color: #163b2d;
     }
-    #{{ $identityDialogId }} .rv-consent input { margin: 2px 0 0; width: 17px; height: 17px; flex-shrink: 0; accent-color: #04a052; }
+    #{{ $identityDialogId }} .rv-consent input { margin: 2px 0 0; width: 17px; height: 17px; flex-shrink: 0; accent-color: #087341; color: #087341; border-radius: 4px; }
+    #{{ $identityDialogId }} .rv-consent--gate { margin: 4px 0 8px; }
+    #{{ $identityDialogId }} .rv-gate-hint { margin: 0 0 14px; }
+    #{{ $identityDialogId }} [data-identity-fields]:not([hidden]) { margin-top: 6px; padding-top: 14px; border-top: 1px solid #e3ebe6; }
+    #{{ $identityDialogId }} section[data-focus-panel] { margin: 0 0 14px; }
     #{{ $identityDialogId }} .rv-alert { margin: 12px 0 0; font-size: 13px; line-height: 1.6; color: #b91c1c; }
     #{{ $identityDialogId }} .rv-alert:empty { display: none; }
     #{{ $identityDialogId }} .rv-done { display: none; text-align: center; padding: 8px 0 4px; }
@@ -114,12 +121,12 @@
         #{{ $identityDialogId }} { width: calc(100vw - 16px); max-height: 92dvh; }
         #{{ $identityDialogId }} .rv-modal__body { max-height: 56dvh; }
         #{{ $identityDialogId }} .rv-modal__foot .rv-btn { flex: 1 1 auto; justify-content: center; }
+        #{{ $identityDialogId }} .rv-grid { grid-template-columns: minmax(0, 1fr); }
     }
     #{{ $identityDialogId }}[open], section#{{ $identityDialogId }} { display:flex;flex-direction:column;box-sizing:border-box; }
     #{{ $identityDialogId }} .rv-modal__head,#{{ $identityDialogId }} .rv-modal__foot { flex-shrink:0; }
     #{{ $identityDialogId }} form { display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;margin:0; }
     #{{ $identityDialogId }} .rv-modal__body { flex:1;min-height:0;max-height:none;overflow-y:auto; }
-    #{{ $identityDialogId }} .rv-steps { flex-wrap:wrap; }
     #{{ $identityDialogId }} .rv-full{grid-column:1/-1}
     #{{ $identityDialogId }} .rv-field select{width:100%;min-height:44px;border:1px solid #d4e1d8;border-radius:9px;padding:10px;background:#fff;font:inherit}
     #{{ $identityDialogId }} .rv-emergency-contact{border-top:1px solid #e1e9e4;margin-top:18px;padding-top:12px}
@@ -150,6 +157,11 @@
 
             <p class="rv-hint">Details are encrypted in the Identity Vault. Your assigned Adviser controls release to the assigned Professional. Helpers and Moderators cannot view them. Retention: up to {{ config('identity_vault.retention_days') }} days. Withdrawing referral consent stops future Professional access.</p>
             <section data-focus-panel data-focus-label="View referral consent">@include('partials.referral-consent-terms')</section>
+            <label class="rv-consent rv-consent--gate">
+                <input type="checkbox" name="identity_disclosure" value="1" required @checked($identitySaved) @disabled($identitySaved)>
+                <span>I voluntarily consent to storing these details and their authorized disclosure for this referral.</span>
+            </label>
+            <p class="rv-hint rv-gate-hint" data-identity-gate-hint @if($identitySaved) hidden @endif>Tick the box to open the contact form.</p>
             <fieldset data-identity-fields hidden disabled>
                 <legend>Help Seeker information</legend>
                 <div class="rv-grid">
@@ -168,10 +180,6 @@
                 </div></div>
             </fieldset>
 
-            <label class="rv-consent">
-                <input type="checkbox" name="identity_disclosure" value="1" required @checked($identitySaved) @disabled($identitySaved)>
-                <span>I voluntarily consent to storing these details and their authorized disclosure for this referral.</span>
-            </label>
 
             <p class="rv-alert" role="alert" data-identity-result></p>
 
@@ -230,6 +238,8 @@
         if (submit) submit.disabled = !consented;
         const fields = form.querySelector('[data-identity-fields]');
         if (fields) { fields.hidden = !consented; fields.disabled = !consented; }
+        const gateHint = form.querySelector('[data-identity-gate-hint]');
+        if (gateHint) gateHint.hidden = consented;
     });
 
     document.addEventListener('submit', async event => {
