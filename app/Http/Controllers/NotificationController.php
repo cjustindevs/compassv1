@@ -122,6 +122,27 @@ class NotificationController extends Controller
         ]);
     }
 
+    /** The few latest notifications for the bell dropdown, so the current page (and an open chat) stays put. */
+    public function recent(Request $request): JsonResponse
+    {
+        // Same unread count as the bell badge (notifications.unread-count).
+        $unread = Notification::where('user_account_id', $request->user()->id)->unread()->count();
+
+        return response()->json([
+            'unread' => $unread,
+            'items' => Notification::withoutDuplicateCompletionReminders()->where('user_account_id', $request->user()->id)
+                ->latest()->latest('id')->limit(8)->get()->map(fn (Notification $notice) => [
+                'id' => $notice->id,
+                'title' => (string) $notice->title,
+                'message' => \Illuminate\Support\Str::limit((string) $notice->message, 140),
+                'link' => $notice->link,
+                'read' => (bool) $notice->is_read,
+                'time' => $notice->created_at?->diffForHumans(),
+                'read_url' => route('notifications.read', $notice->id, false),
+            ])->values(),
+        ]);
+    }
+
     public function feed(Request $request): JsonResponse
     {
         $data = $request->validate(['after' => 'nullable|integer|min:0']);
