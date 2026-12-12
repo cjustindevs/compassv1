@@ -12,7 +12,9 @@ class ProfileTest extends TestCase
 
     public function test_profile_page_is_displayed(): void
     {
-        $user = User::factory()->create();
+        // A fixed role: the factory picks a random one, and some roles have their own profile page
+        // (a Professional is sent to theirs), which made this test fail depending on test order.
+        $user = User::factory()->create(['role' => 'moderator']);
 
         $response = $this
             ->actingAs($user)
