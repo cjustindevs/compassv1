@@ -51,13 +51,13 @@
             <div class="user-avatar">{{ $avatarText }}</div>
             <div class="user-info">
                 <div class="user-name">{{ $displayName }}</div>
-                <div class="user-role">Professional · View profile</div>
+                <div class="user-role">Professional</div>
+                <div class="availability-dot">
+                    <span class="dot {{ $isAvailable ? 'online' : 'offline' }}"></span>
+                    {{ $isAvailable ? 'Available' : 'Unavailable' }}
+                </div>
             </div>
         </a>
-        <div class="availability-dot">
-            <span class="dot {{ $isAvailable ? 'online' : 'offline' }}"></span>
-            {{ $isAvailable ? 'Available' : 'Unavailable' }}
-        </div>
         <div class="user-stats">
             <div class="stat">
                 <span class="value" id="sidePending">{{ $pending }}</span>
