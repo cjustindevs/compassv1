@@ -389,6 +389,30 @@ class AdviserRedesignPagesTest extends TestCase
         $this->assertStringContainsString('ui-card', $html);
     }
 
+    public function test_referral_detail_makeover_shows_progress_one_action_card_and_a_facts_panel(): void
+    {
+        $adviser = $this->adviser();
+        $referral = $this->pendingReferral($adviser, 'low');
+
+        $html = $this->actingAs($adviser->user)->get(route('adviser.referral.show', $referral->case_reference))->assertOk()->getContent();
+
+        // Progress tracker: the Adviser review is the current step.
+        $this->assertStringContainsString('data-referral-progress', $html);
+        $this->assertMatchesRegularExpression('#<li class="rd-step is-current"\s+aria-current="step"\s*>\s*<span class="rd-step-dot"[^>]*>2</span>\s*<span class="rd-step-label">Adviser review</span>#', $html);
+        $this->assertSame(1, substr_count($html, 'aria-current="step"'));
+
+        // The review actions sit together in "What to do now", not at the bottom of the page.
+        $next = substr($html, strpos($html, 'id="referralNextStepTitle"'), 6000);
+        foreach (['Review and approve referral', 'Request Revision', 'Reject Referral'] as $action) {
+            $this->assertStringContainsString($action, $next, $action);
+        }
+
+        // Facts once, in the side panel.
+        $this->assertStringContainsString('<aside class="rd-side" aria-label="Referral facts">', $html);
+        $this->assertSame(1, substr_count($html, '<dt>Professional</dt>'));
+        $this->assertStringNotContainsString('Professional coordination', $html);
+    }
+
     public function test_referral_detail_shows_a_short_case_reference_once_not_the_link_token(): void
     {
         $adviser = $this->adviser();

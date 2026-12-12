@@ -119,7 +119,9 @@ class AdviserProfessionalActionUiTest extends TestCase
             ->assertSee('href="#professionalAssignment"', false)->assertSee('id="professionalAssignment"', false)->assertSee('Assign and notify Professional');
         $referral->update(['professional_id' => $pro->id, 'professional_notified_at' => now()]);
         $this->get($page)->assertOk()->assertSee('Review identity release')->assertSee('id="professionalIdentityRelease"', false)
-            ->assertSee('<details open><summary>Identity release permissions', false);
+            ->assertSee('Identity release permissions')
+            // The release section opens by itself while it is the step to do (Dec 12 page makeover).
+            ->assertSee('<details class="rd-fold"  open ><summary>Identity release permissions', false);
         $referral->update(['identity_disclosed' => true]);
         $this->get($page)->assertOk()->assertSee('Professional handoff recorded.');
         $referral->update(['status' => 'closed']);
