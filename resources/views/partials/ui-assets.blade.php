@@ -37,8 +37,9 @@
             $bellMeta = [
                 'url' => match ($bellRole) { 'helper' => route('helper.notifications'), 'adviser' => route('adviser.notifications'), 'moderator' => route('moderator.notifications'), default => route('notifications') },
                 'countUrl' => route('notifications.unread-count'),
-                // Helpers and Seekers preview recent notifications in a dropdown instead of leaving the page (QA Dec 12).
-                'dropdown' => in_array($bellRole, ['helper', 'seeker'], true),
+                // Every role previews recent notifications in a dropdown instead of leaving the page (QA Dec 12);
+                // "View all notifications" in the dropdown opens the full page.
+                'dropdown' => true,
                 'recentUrl' => route('notifications.recent'),
                 'count' => \App\Models\Notification::where('user_account_id', auth()->id())->unread()->count(),
             ];

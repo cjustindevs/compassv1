@@ -41,10 +41,17 @@ class NotificationDropdownTest extends TestCase
         $this->getJson(route('notifications.recent'))->assertUnauthorized();
     }
 
-    public function test_bell_opens_a_dropdown_for_helpers_and_seekers_only(): void
+    public function test_bell_opens_a_dropdown_for_every_role(): void
     {
+        foreach (['seeker', 'helper', 'adviser', 'moderator', 'professional'] as $role) {
+            $user = User::factory()->create(['role' => $role, 'is_active' => true]);
+            $html = $this->actingAs($user)->get(route('settings'))->getContent();
+            if (preg_match('/<meta name="compass-bell" content="([^"]+)"/', $html, $meta)) {
+                $this->assertTrue(json_decode(html_entity_decode($meta[1]), true)['dropdown'], $role);
+            }
+        }
         $assets = file_get_contents(resource_path('views/partials/ui-assets.blade.php'));
-        $this->assertStringContainsString("'dropdown' => in_array(\$bellRole, ['helper', 'seeker'], true)", $assets);
+        $this->assertStringContainsString("'dropdown' => true,", $assets);
 
         $js = file_get_contents(public_path('js/notification-bell.js'));
         $this->assertStringContainsString('View all notifications', $js);
