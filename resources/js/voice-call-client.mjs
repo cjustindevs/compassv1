@@ -373,17 +373,28 @@ export class VoiceCallClient {
         });
     }
 
+    // True when Call would place an outgoing call right now (no call in progress, nothing incoming).
+    canPlaceCall() {
+        const active = this.call && ['ringing','connecting','connected'].includes(this.call.status);
+        return !this.ended && !this.pc && !active && this.available && (this.signalReady || this.httpReady);
+    }
+
     async checkMicrophone() {
         if (this.busy || this.pc || this.ended) return;
         this.busy = true; this.render();
+        let allowed = false;
         try {
             const stream = await this.captureMicrophone();
             stream.getTracks().forEach(track => track.stop());
             this.microphoneState = 'Microphone allowed. Check finished; microphone released.';
+            allowed = true;
         } catch (error) {
             if (!this.ended) this.lastError = this.microphoneError(error);
             this.microphoneState = this.lastError || this.microphoneState;
         } finally { this.busy = false; this.render(); }
+        // QA Dec 12: once the microphone is allowed, ring straight away instead of waiting for a second
+        // click on Call. An incoming call still needs Accept, and nothing rings while calls are unavailable.
+        if (allowed && this.canPlaceCall()) await this.begin(false);
     }
 
     async prepare() {

@@ -13,7 +13,7 @@
         'decline' => ['phone', 'Decline', 'voice-btn voice-btn--end', 'hidden'],
         'mute' => ['microphone', 'Mute', 'voice-btn', 'hidden aria-pressed="false"'],
         'play' => ['play', 'Play audio', 'voice-btn', 'hidden'],
-        'microphone' => ['microphone', 'Check microphone', 'voice-btn', 'disabled'],
+        'microphone' => ['microphone', 'Allow microphone and call', 'voice-btn', 'disabled'],
         'leave' => ['phone', 'Leave call', 'voice-btn voice-btn--end', 'hidden'],
     ];
 @endphp

@@ -259,6 +259,30 @@ test('Check microphone requests capture from the click without signaling readine
     assert.equal(r.requests.length,0);assert.match(r.elements['microphone-status'].textContent,/Microphone allowed/);
 });
 
+test('allowing the microphone rings the session partner right away when a call can be placed',async()=>{
+    const r=room();r.client.render();
+    await r.client.checkMicrophone();
+    assert.equal(r.requests.some(request=>request.url==='/start'),true);
+    assert.equal(r.client.call.status,'ringing');
+    assert.equal(r.elements.badge.textContent,'Ringing');
+});
+
+test('allowing the microphone during an incoming call never answers it without Accept',async()=>{
+    const r=room();
+    r.setState({available:true,session:{ended:false},call:{id:'incoming-call',status:'ringing',is_caller:false}});
+    await r.client.poll();
+    await r.client.checkMicrophone();
+    assert.equal(r.requests.some(request=>request.url==='/start'||request.url==='/action'),false);
+    assert.equal(r.client.call.status,'ringing');assert.equal(r.client.pc,null);
+});
+
+test('a refused microphone does not place a call',async()=>{
+    const r=room();
+    r.env.navigator.mediaDevices.getUserMedia=async()=>{const e=new Error('denied');e.name='NotAllowedError';throw e;};
+    await r.client.checkMicrophone();
+    assert.equal(r.requests.some(request=>request.url==='/start'),false);
+});
+
 test('a silent Safari permission request times out, avoids a duplicate request, and stops a late granted stream',async()=>{
     const r=room();let grant,timeout,requests=0;
     r.env.navigator.userAgent='Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/604.1';
@@ -297,7 +321,7 @@ test('blocked Safari permission, missing hardware, and page policy produce disti
     blocked.env.navigator.mediaDevices.getUserMedia=async()=>{captured=true;};
     await blocked.client.begin(false);assert.equal(captured,false);assert.match(blocked.elements.status.textContent,/embedded page/);
     assert.equal(blocked.requests.length,0);
-    const unsupported=room();unsupported.env.document={featurePolicy:{allowsFeature:()=>false}};
+    const unsupported=room();unsupported.client.available=false;unsupported.env.document={featurePolicy:{allowsFeature:()=>false}};
     await unsupported.client.checkMicrophone();assert.equal(unsupported.track.stopped,true);
     assert.match(unsupported.elements['microphone-status'].textContent,/Microphone allowed/);
 });
