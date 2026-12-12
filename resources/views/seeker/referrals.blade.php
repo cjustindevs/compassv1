@@ -30,7 +30,7 @@
         @media(min-width:769px){.sidebar-overlay{display:none!important}}@media(max-width:1100px){.referral-overview{grid-template-columns:1fr}.main-content{padding-left:24px;padding-right:24px}}@media(max-width:768px){.main-content{margin-left:0;padding:16px 16px 40px}.hamburger{display:block}.referral-card{padding:16px}.referral-details dl{grid-template-columns:1fr}.referral-actions>*{flex:1 1 auto}.referral-actions form .page-button{width:100%}.referral-heading{flex-wrap:wrap}}
         /* QA Dec 12: tidier cards, less text at once. */
         .referrals-group-title{font-size:15px;font-weight:700;color:#163b2d;margin:22px 0 10px}
-        .referral-heading h2{font-size:17px}.referral-heading .referral-meta+.referral-meta{margin-top:2px}
+        .referral-heading h2{font-size:18px}.referral-heading .referral-meta+.referral-meta{margin-top:2px}
         .referral-card .referral-facts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
         .referral-card .referral-facts>div{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;background:#f1f6f3}
         .referral-card .referral-facts dt{margin:0;font-size:12px;color:#5f7168}.referral-card .referral-facts dd{margin:0;font-size:13px;font-weight:600;color:#163b2d}
