@@ -338,6 +338,8 @@
         .chat-header .chat-session-end .end-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 12px;border:1px solid #b91c1c;border-radius:8px;background:#b91c1c;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
         .chat-header .chat-session-end .end-btn:hover{background:#991b1b}
         @media(max-width:640px){.compass-ui .chat-wrapper .chat-header{flex-wrap:wrap;gap:8px 12px;padding:max(12px,env(safe-area-inset-top)) 14px 12px}.chat-header .back-btn span{display:none}.chat-header-actions{flex-basis:100%}.chat-header .chat-session-end .end-btn{min-height:44px}}
+        /* Very small phones (under 375px): the timer gets its own line so it is never pushed off the left edge. */
+        @media(max-width:374px){.chat-header-actions{flex-wrap:wrap;gap:8px 10px}.chat-header-actions .session-timer{flex-basis:100%}.chat-header .chat-session-end .end-btn{padding:8px 10px}}
     </style>
 
     @vite(['resources/js/app.js', 'resources/js/chat.js'])
