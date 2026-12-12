@@ -46,7 +46,7 @@ class HelperEligibilityService
             $reasons[] = 'Availability is not set to Available.';
         }
         if ($helper->assignmentBlockers()->when($session, fn ($q) => $q->where('id', '!=', $session->id))->exists()) {
-            $reasons[] = 'Another assignment or active session already occupies your capacity.';
+            $reasons[] = 'You already have a session in progress or waiting for you.';
         }
         if ($helper->getRemainingCapacity() === 0) {
             $reasons[] = 'The two-session duty-shift limit has been reached.';
@@ -129,7 +129,7 @@ class HelperEligibilityService
             str_contains($reason, 'not on an official duty shift') => 'Off duty',
             str_contains($reason, 'readiness check') => 'Readiness required',
             str_contains($reason, 'not set to Available') => 'Not available',
-            str_contains($reason, 'already occupies your capacity') => 'In session',
+            str_contains($reason, 'session in progress or waiting for you') => 'In session',
             str_contains($reason, 'two-session duty-shift limit') => 'At capacity (2/2)',
             str_contains($reason, 'different competency or adviser review') => 'Unavailable for this request',
             str_contains($reason, 'conflict prevents this assignment') => 'Conflict prevented',
