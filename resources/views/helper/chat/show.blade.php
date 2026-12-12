@@ -303,6 +303,7 @@
 @endsection
 
 @section('content')
+@include('partials.chat-reactions-sprite')
 @include('partials.sensitive-guard', ['page' => 'Helper chat', 'target' => $session])
 @include('session.connection-status')
 

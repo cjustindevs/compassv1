@@ -41,6 +41,11 @@ class Message extends Model
         return $this->belongsTo(Session::class, 'session_id', 'id');
     }
 
+    public function reactions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(MessageReaction::class);
+    }
+
     public function senderUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sender_id', 'id');

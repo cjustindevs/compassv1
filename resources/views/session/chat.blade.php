@@ -345,6 +345,7 @@
     @include('partials.ui-assets')
 </head>
 <body>
+@include('partials.chat-reactions-sprite')
 @include('partials.sensitive-guard', ['page' => 'Support chat', 'target' => $session, 'log' => auth()->user()?->role !== 'seeker', 'watermark' => auth()->user()?->role !== 'seeker'])
 
     <input type="hidden" id="sessionId" value="{{ $session->id }}">

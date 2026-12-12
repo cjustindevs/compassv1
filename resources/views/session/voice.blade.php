@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="{{ asset('css/voice-room.css') }}?v={{ filemtime(public_path('css/voice-room.css')) }}">
 </head>
 <body class="voice-session" data-voice-room data-user-role="{{ auth()->user()->role }}">
+@include('partials.chat-reactions-sprite')
 @include('partials.sensitive-guard', ['page' => 'Voice session', 'target' => $session, 'log' => auth()->user()?->role !== 'seeker', 'watermark' => auth()->user()?->role !== 'seeker'])
     <input type="hidden" id="sessionId" value="{{ $session->id }}">
     <input type="hidden" id="currentUserId" value="{{ auth()->id() }}">

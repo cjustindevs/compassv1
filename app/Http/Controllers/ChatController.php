@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Events\MessageSent;
 use App\Models\Message;
+use App\Models\MessageReaction;
 use App\Models\Session;
 use App\Services\ChatTranscriptionService;
 use App\Traits\BroadcastsSafely;
@@ -89,8 +90,43 @@ class ChatController extends Controller
                 'sent_datetime_iso' => ($message->sent_datetime ?? now())->toIso8601String(),
                 'is_transcript' => (bool) $message->is_transcript,
                 'audio_url' => $message->audio_url,
+                'reactions' => [],
             ],
         ]);
+    }
+
+    /**
+     * React to a chat message with a P-DAF face (one per person per message). Sending the same
+     * reaction again, or none, removes it. Only the seeker and helper of a live session can react;
+     * a reaction sends no notification.
+     */
+    public function react(Request $request)
+    {
+        $data = $request->validate([
+            'message_id' => 'required|integer',
+            'reaction' => ['nullable', 'string', \Illuminate\Validation\Rule::in(\App\Support\ChatReactions::IDS)],
+        ]);
+        $message = Message::with('session')->findOrFail($data['message_id']);
+        $session = $message->session;
+        $user = Auth::user();
+        \Illuminate\Support\Facades\Gate::authorize('participate', $session);
+        abort_unless($this->isSeeker($session, $user) || $this->isHelper($session, $user), 403);
+        app(\App\Services\SessionDurationService::class)->expire($session);
+        if (! $session->isActive() || ! $session->helper_accepted_at) {
+            return response()->json(['error' => 'Reactions are available during an active session.'], 409);
+        }
+
+        $existing = MessageReaction::where('message_id', $message->id)->where('user_account_id', $user->id)->first();
+        if (! $data['reaction'] || ($existing && $existing->reaction === $data['reaction'])) {
+            $existing?->delete();
+        } else {
+            MessageReaction::updateOrCreate(['message_id' => $message->id, 'user_account_id' => $user->id], ['reaction' => $data['reaction']]);
+        }
+
+        $reactions = MessageReaction::present(MessageReaction::where('message_id', $message->id)->orderBy('id')->get());
+        $this->broadcastSafely(new \App\Events\MessageReactionsUpdated($session->id, $message->id, $reactions));
+
+        return response()->json(['success' => true, 'message_id' => $message->id, 'reactions' => $reactions]);
     }
 
     /**
@@ -109,7 +145,7 @@ class ChatController extends Controller
         $state = app(\App\Services\SessionDurationService::class)->state($session);
 
         if ($this->isHelper($session,$user) && !$session->isActive()) return response()->json(['success'=>true,'messages'=>[],'session'=>$state]);
-        $messages = Message::where('session_id', $sessionId)
+        $messages = Message::with('reactions')->where('session_id', $sessionId)
             ->orderBy('sent_datetime', 'asc')
             ->orderBy('id', 'asc')
             ->get()
@@ -124,6 +160,7 @@ class ChatController extends Controller
                 'sent_datetime_iso' => ($message->sent_datetime ?? now())->toIso8601String(),
                 'is_transcript' => (bool) $message->is_transcript,
                 'audio_url' => $message->audio_url,
+                'reactions' => MessageReaction::present($message->reactions->sortBy('id')),
             ]);
 
         return response()->json([

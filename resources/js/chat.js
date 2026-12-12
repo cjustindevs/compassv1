@@ -1,6 +1,7 @@
 import { uiIcon } from './ui-icon';
 import './bootstrap';
 import '../css/chat-records.css';
+import { ChatReactions } from './chat-reactions';
 /**
  * Consolidated chat logic for both the Seeker and Helper chat rooms.
  *
@@ -37,6 +38,9 @@ class ChatApp {
         this.statusPending = false;
         this.remainingSeconds = null;
         this.statusReceivedAt = null;
+
+        // Reactions (P-DAF faces) on each message: picker, chips and live updates.
+        this.reactions = new ChatReactions(this);
 
         this.initEcho();
         this.loadMessages();
@@ -116,6 +120,9 @@ class ChatApp {
             .listen('MessageSent', (event) => {
                 this.appendMessage(event);
             })
+            .listen('MessageReactionsUpdated', (event) => {
+                this.reactions.update(event.message_id, event.reactions);
+            })
             .listenForWhisper('typing', (event) => {
                 this.showTyping(!!event.typing);
             })
@@ -150,6 +157,7 @@ class ChatApp {
         if (this.messagesPending) return;
         this.messagesPending = true;
         const follow = initial || this.isNearBottom();
+        const startedAt = performance.now();
         fetch(`/api/chat/messages/${this.sessionId}`, {
             headers: { 'Accept': 'application/json' }, cache:'no-store',
         })
@@ -159,7 +167,7 @@ class ChatApp {
                 this.lastMessageSync = Date.now();
                 this.applySessionState(data.session);
                 this.removeEmptyState();
-                data.messages.forEach((msg) => this.renderMessage(msg));
+                data.messages.forEach((msg) => { msg.reactionsAt = startedAt; this.renderMessage(msg); });
                 (data.calls || []).forEach((call) => this.renderCall(call));
                 this.messagesContainer.dataset.historyLoaded = 'true';
                 if (follow) {
@@ -184,7 +192,12 @@ class ChatApp {
     }
 
     renderMessage(msg) {
-        if (!msg || msg.id == null || this.renderedIds.has(msg.id)) return;
+        if (!msg || msg.id == null) return;
+        if (this.renderedIds.has(msg.id)) {
+            // Already shown: only its reactions can have changed.
+            if (Array.isArray(msg.reactions)) this.reactions.update(msg.id, msg.reactions, msg.reactionsAt);
+            return;
+        }
         this.renderedIds.add(msg.id);
 
         const isCurrentUser = this.isCurrentUser(msg);
@@ -214,7 +227,10 @@ class ChatApp {
             <div class="text">${this.escapeHtml(msg.message)}</div>
             <span class="time">${this.formatTime(msg)}</span>
         `;
+        this.reactions.decorate(div, isCurrentUser);
         this.messagesContainer.appendChild(div);
+        this.reactions.update(msg.id, msg.reactions || []);
+        if (this.ended) this.reactions.lock();
 
         if (this.isNearBottom()) {
             this.scrollToBottom();
@@ -294,6 +310,7 @@ class ChatApp {
         if (event.session_id != null && String(event.session_id) !== String(this.sessionId)) return;
         if (this.ended) return;
         this.ended = true;
+        this.reactions?.lock();
         clearInterval(this.statusInterval);
         clearInterval(this.timerInterval);
         clearInterval(this.messageInterval);

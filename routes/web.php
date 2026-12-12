@@ -655,6 +655,7 @@ Route::middleware(['auth'])->prefix('api')->group(function () {
     });
     Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
     Route::post('/chat/typing', [ChatController::class, 'typing'])->name('chat.typing');
+    Route::post('/chat/react', [ChatController::class, 'react'])->middleware('throttle:60,1')->name('chat.react');
     Route::get('/chat/messages/{sessionId}', [ChatController::class, 'getMessages'])->name('chat.messages');
     Route::post('/chat/expire/{sessionId}', [ChatController::class, 'expire'])->whereNumber('sessionId')->name('chat.expire');
     Route::get('/chat/status/{sessionId}', [ChatController::class, 'status'])->whereNumber('sessionId')->name('chat.status');

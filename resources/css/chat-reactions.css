@@ -1,0 +1,76 @@
+/* Chat reactions (P-DAF faces): react button, chips on the bubble edge, and the picker. */
+#chatMessages .message { position: relative; }
+#chatMessages .message.has-reactions { margin-bottom: 18px; }
+#chatMessages .message .rx-face { display: block; flex: none; overflow: visible; }
+
+/* Smile button beside the bubble: on hover or focus, always on touch screens. */
+#chatMessages .msg-react-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    display: grid; place-items: center; width: 30px; height: 30px; padding: 0;
+    border: 1px solid #d5e3da; border-radius: 50%; background: #fff; color: #4a5d53;
+    opacity: 0; cursor: pointer; transition: opacity .15s ease;
+}
+#chatMessages .msg-react-btn::before { content: ""; position: absolute; inset: -7px; }
+#chatMessages .message.is-mine .msg-react-btn { right: calc(100% + 6px); }
+#chatMessages .message:not(.is-mine) .msg-react-btn { left: calc(100% + 6px); }
+#chatMessages .message:hover .msg-react-btn,
+#chatMessages .message.rx-open .msg-react-btn,
+#chatMessages .msg-react-btn:focus-visible { opacity: 1; }
+#chatMessages .msg-react-btn:hover { background: #f3eefd; color: #5b2db8; border-color: #d9c8f7; }
+#chatMessages .msg-react-btn:focus-visible { outline: 2px solid #5b2db8; outline-offset: 2px; }
+#chatMessages.reactions-locked .msg-react-btn { display: none; }
+@media (hover: none) { #chatMessages .msg-react-btn { opacity: .9; } }
+/* Room for the button beside the bubble on narrow screens. */
+@media (max-width: 768px) { #chatMessages .message { max-width: calc(100% - 44px); } }
+
+/* Chips sit on the bubble's lower edge; yours has a purple ring. */
+#chatMessages .msg-reactions { position: absolute; bottom: -16px; display: flex; gap: 3px; }
+#chatMessages .msg-reactions[hidden] { display: none; }
+#chatMessages .message.is-mine .msg-reactions { right: 10px; }
+#chatMessages .message:not(.is-mine) .msg-reactions { left: 10px; }
+#chatMessages .msg-reaction-chip {
+    display: inline-flex; align-items: center; gap: 2px; height: 28px; min-width: 28px; padding: 0 3px;
+    border: 1.5px solid #e1eae4; border-radius: 999px; background: #fff; color: #163b2d;
+    box-shadow: 0 2px 6px rgb(22 59 45 / 14%); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+#chatMessages .msg-reaction-chip span { padding-right: 3px; }
+#chatMessages .msg-reaction-chip.is-mine { border-color: #b79af0; background: #faf7ff; }
+#chatMessages .msg-reaction-chip:disabled { cursor: default; }
+#chatMessages .msg-reaction-chip:focus-visible { outline: 2px solid #5b2db8; outline-offset: 2px; }
+
+/* Picker: six quick faces and + for all of them. */
+.rx-picker {
+    position: fixed; z-index: 1250; padding: 6px; max-width: calc(100vw - 16px);
+    border: 1px solid #e1eae4; border-radius: 22px; background: #fff;
+    box-shadow: 0 12px 32px rgb(22 59 45 / 20%); font-family: inherit;
+}
+.rx-picker[hidden] { display: none; }
+.rx-quick { display: flex; align-items: center; gap: 2px; }
+.rx-btn, .rx-more {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 2px; flex: none;
+    border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer;
+    transition: transform .12s ease, background .12s ease;
+}
+.rx-btn:hover, .rx-btn:focus-visible { background: #f3eefd; transform: translateY(-2px) scale(1.08); outline: none; }
+.rx-btn:focus-visible { box-shadow: inset 0 0 0 2px #5b2db8; }
+.rx-btn.is-mine, .rx-cell.is-mine { border-color: #7b3fe4; background: #f3eefd; }
+.rx-more { width: 40px; height: 40px; margin-left: 2px; border: 0; background: #f3eefd; color: #5b2db8; }
+.rx-more:focus-visible { outline: 2px solid #5b2db8; outline-offset: 2px; }
+.rx-all { width: min(430px, calc(100vw - 30px)); max-height: min(380px, 60vh); overflow-y: auto; margin-top: 6px; padding: 2px 4px 4px; border-top: 1px solid #edf2ef; }
+.rx-all[hidden] { display: none; }
+.rx-all h3 { margin: 10px 4px 6px; font-size: 12px; font-weight: 700; color: #4a5d53; }
+.rx-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.rx-cell {
+    display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 6px 2px;
+    border: 2px solid transparent; border-radius: 12px; background: transparent; cursor: pointer;
+    font: inherit; font-size: 11px; line-height: 1.2; color: #163b2d; text-align: center;
+}
+.rx-cell:hover, .rx-cell:focus-visible { background: #f3eefd; outline: none; }
+.rx-cell:focus-visible { box-shadow: inset 0 0 0 2px #5b2db8; }
+.rx-picker .rx-face { display: block; overflow: visible; }
+@media (max-width: 480px) {
+    .rx-btn { width: 40px; height: 40px; }
+    .rx-btn .rx-face { width: 32px; height: 32px; }
+    .rx-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) { .rx-btn, .rx-more, #chatMessages .msg-react-btn { transition: none; } .rx-btn:hover, .rx-btn:focus-visible { transform: none; } }
