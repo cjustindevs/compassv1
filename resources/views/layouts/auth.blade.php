@@ -10,7 +10,8 @@
     @stack('styles')
     @include('partials.ui-assets')
 </head>
-<body class="compass-compact auth-page">
+<body class="compass-compact auth-page @yield('body-class')">
+    @yield('backdrop')
     <main class="auth-shell w-full @yield('container-width', 'max-w-md')">
         @include('partials.auth-brand')
         <section class="auth-card">
