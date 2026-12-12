@@ -78,13 +78,40 @@
     .coordination-form label, .referral-release label { font-size: 14px; font-weight: 600; color: #1F2937; }
     .coordination-form textarea, .coordination-form select, .referral-release textarea { width:100%; border:1px solid #d1d5db; border-radius:10px; padding:10px 12px; font:inherit; margin:6px 0 12px; }
     .coordination-form textarea, .referral-release textarea { min-height:76px; }
-    .referral-release .release-intro { font-size:14px; color:#64748b; margin:0 0 12px; }
-    .identity-field-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
-    .identity-field-grid > p { grid-column:1/-1; }
-    .identity-field-grid label { border:1px solid #e2e8e5; border-radius:9px; padding:10px; font-size:14px; font-weight: 500; }
-    .identity-field-grid input { accent-color:#049b50; }
-    .identity-field-grid label:has(input:checked) { background:#edf9f1; border-color:#90d9b0; }
-    .referral-release button:disabled { opacity:.5; cursor:not-allowed; }
+    /* Identity release permissions */
+    .ir-recipient { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #F6F9F7; }
+    .ir-recipient p { margin: 0; font-size: 14px; line-height: 1.5; color: #374151; }
+    .ir-avatar { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #DCF3E5; color: #0E5B37; font-size: 13px; font-weight: 700; }
+    .ir-locked, .ir-done { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.5; }
+    .ir-locked { background: #FFF7E6; border: 1px solid #F5D9A8; color: #7A4A00; }
+    .ir-done { background: #EAF8F0; border: 1px solid #CFE9DA; color: #0E5B37; }
+    .ir-locked .compass-icon, .ir-done .compass-icon { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+    .ir-step { margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+    .ir-step > legend, .ir-legend { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 0; font-size: 15px; font-weight: 700; color: #163B2D; }
+    .ir-num { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 50%; background: #087341; color: #fff; font-size: 12px; font-weight: 700; }
+    .ir-step:disabled .ir-num, .ir-step:has(textarea:disabled) .ir-num, .referral-release:has(.ir-locked) .ir-final .ir-num { background: #9CA3AF; }
+    .ir-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .ir-preset, .ir-suggest { min-height: 36px; padding: 6px 12px; border: 1px solid #CFE3D6; border-radius: 999px; background: #fff; color: #087341; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .ir-preset:hover, .ir-suggest:hover { background: #F0F8F3; }
+    .ir-preset:disabled, .ir-suggest:disabled { color: #9CA3AF; border-color: #E5E7EB; cursor: not-allowed; background: #fff; }
+    .ir-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ir-group { margin: 0; padding: 10px 12px 12px; border: 1px solid #E1EAE4; border-radius: 12px; min-width: 0; }
+    .ir-group legend { padding: 0 4px; font-size: 13px; font-weight: 700; color: #4A5D53; }
+    .ir-field { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; margin-top: 4px; border: 1px solid transparent; border-radius: 9px; font-size: 14px; font-weight: 500; color: #1F2937; cursor: pointer; }
+    .ir-field:hover { background: #F6F9F7; }
+    .ir-field input { width: 18px; height: 18px; flex: none; accent-color: #087341; color: #087341; border-radius: 4px; }
+    .ir-field:has(input:checked) { background: #EDF9F1; border-color: #9DD9B6; }
+    .ir-step:disabled .ir-field { cursor: not-allowed; color: #6B7280; }
+    .ir-summary { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: #0E5B37; }
+    .ir-summary.is-empty { color: #B45309; }
+    .referral-release textarea { width: 100%; min-height: 84px; margin: 0; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font: inherit; }
+    .referral-release textarea:disabled { background: #F9FAFB; cursor: not-allowed; }
+    .ir-reason-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+    .ir-count { font-size: 12px; color: #6B7280; }
+    .ir-count.is-ok { color: #087341; font-weight: 600; }
+    .ir-final { padding-top: 14px; border-top: 1px solid #EDF2EF; margin-bottom: 0; }
+    .ir-final .rd-note { margin: 0 0 12px; }
+    .referral-release button[type="submit"]:disabled { opacity: .5; cursor: not-allowed; }
     .referral-detail-page :is(input,select,textarea,button,summary,a):focus-visible { outline:2px solid #049b50; outline-offset:3px; }
 
     @media (max-width: 1100px) {
@@ -102,7 +129,7 @@
         .rd-step-state { margin-left: auto; }
     }
     @media (max-width: 768px) {
-        .identity-field-grid { grid-template-columns: 1fr; }
+        .ir-groups { grid-template-columns: minmax(0, 1fr); }
         .rd-next-actions > * { flex: 1 1 100%; justify-content: center; }
         .rd-panel dl > div { grid-template-columns: 104px minmax(0, 1fr); }
     }
@@ -197,18 +224,7 @@
 
             @if ($referral->approved_at && $referral->help_seeker_consent && $referral->professional_id && !in_array($referral->status, ['completed', 'closed', 'declined']) && $isResponsibleAdviser)
                 @php($releaseIsNow = $identityReady && ! $referral->identity_disclosed)
-                <form id="professionalIdentityRelease" class="referral-release" method="POST" action="{{ route('identity.release', $referral) }}">
-                    @csrf
-                    <details class="rd-fold" @if($releaseIsNow) open @endif><summary>Identity release permissions <small>{{ $referral->identity_disclosed ? 'Released' : ($identityReady ? 'Ready to authorize' : 'Waiting for contact details') }}</small></summary>
-                    <div class="rd-fold-body"><p class="release-intro">Choose the contact details {{ $referral->professional->full_name }} needs for coordination. Identity values remain private.</p>
-                    <fieldset class="my-3" @disabled(! $identityReady)><legend class="font-semibold">Select only the necessary information</legend><div class="identity-field-grid">
-                        @foreach(\App\Services\IdentityVaultService::FIELDS as $field)
-                            <label class="flex items-center gap-2"><input type="checkbox" name="fields[]" value="{{ $field }}" @checked(in_array($field,['phone_number','email']))> {{ ucwords(str_replace('_',' ',$field)) }}</label>
-                        @endforeach
-                    </div></fieldset>
-                    <label class="block my-3">Purpose of this disclosure<textarea name="reason" required minlength="20" maxlength="1000" class="block w-full rounded border-gray-300" placeholder="Explain why these fields are needed for this referral.">{{ old('reason') }}</textarea></label>
-                    <button class="btn-primary" type="submit" @disabled(! $identityReady)>Authorize identity release</button></div></details>
-                </form>
+                @include('adviser.partials.identity-release')
             @endif
 
             <x-ui.card title="Why this referral">
