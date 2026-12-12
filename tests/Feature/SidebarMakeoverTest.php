@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 
-/** Sidebar makeover of December 9, 2026: compact rows, a clear active item and a one-row footer. */
+/** Sidebar footer of December 9, 2026: the menu keeps its original look; the footer is one row with a log-out icon. */
 class SidebarMakeoverTest extends TestCase
 {
     private function css(): string
@@ -12,17 +12,14 @@ class SidebarMakeoverTest extends TestCase
         return file_get_contents(public_path('css/compass-sidebar.css'));
     }
 
-    public function test_rows_are_compact_so_the_whole_menu_fits_on_a_laptop(): void
+    public function test_menu_keeps_its_original_look(): void
     {
         $css = $this->css();
-        $this->assertStringContainsString("html.compass-ui:not([data-admin-theme=\"dark\"]) :is(.sidebar, .admin-sidebar) {\n    background: #f4f9f6;", str_replace("\r\n", "\n", $css));
-        $this->assertMatchesRegularExpression('/\.compass-ui :is\(\.sidebar, \.admin-sidebar\) \.nav-item \{\s*min-height: 36px;/', $css);
-        $this->assertStringContainsString('text-transform: none;', $css);
-    }
-
-    public function test_active_item_is_a_white_tab_with_the_green_bar(): void
-    {
-        $this->assertStringContainsString('box-shadow: inset 3px 0 0 var(--admin-accent, #04a052), 0 0 0 1px #d8e8de', $this->css());
+        // The Dec 9 restyle of the menu (green panel, white active tab, sentence-case groups) was taken back.
+        $this->assertStringNotContainsString('background: #f4f9f6;', $css);
+        $this->assertStringNotContainsString('text-transform: none;', $css);
+        $this->assertStringNotContainsString('0 0 0 1px #d8e8de', $css);
+        $this->assertStringContainsString('.compass-ui .sidebar .nav-item { min-height: 36px; padding-top: 7px; padding-bottom: 7px; }', $css);
     }
 
     public function test_footer_is_one_row_with_a_log_out_icon_and_the_words_kept_for_screen_readers(): void

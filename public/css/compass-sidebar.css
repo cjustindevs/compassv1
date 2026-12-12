@@ -15,62 +15,10 @@
 }
 html.reduced-motion :is(.sidebar, .admin-sidebar, .main-content, .admin-main) { transition: none !important; }
 
-/* ── Sidebar makeover (Dec 9): a soft green panel, 36px rows so the whole menu fits on a laptop,
-   a clear active item, sentence-case group names and a one-row footer (avatar, name, log-out icon).
-   These rules sit before the collapsed-rail rules below, which win in the icon rail.
-   Colours are light-theme only; the Admin dark theme keeps its own tokens. ── */
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) {
-    background: #f4f9f6;
-    border-right: 1px solid #e0ebe4;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-}
-.compass-ui :is(.sidebar, .admin-sidebar) .sidebar-header { padding-bottom: 14px; margin-bottom: 4px; }
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) :is(.sidebar-header, .sidebar-footer) { border-color: #e0ebe4; }
-.compass-ui :is(.sidebar, .admin-sidebar) .sidebar-nav { padding-top: 2px; }
-
-/* Rows */
-.compass-ui :is(.sidebar, .admin-sidebar) .nav-item {
-    min-height: 36px;
-    margin: 0 0 2px;
-    padding: 7px 12px;
-    gap: 12px;
-    border-radius: 10px;
-    font-size: 14px;
-    line-height: 1.25;
-    transform: none;
-}
-.compass-ui .admin-sidebar .nav-item { margin-bottom: 0; }
-.compass-ui :is(.sidebar, .admin-sidebar) .nav-item:hover { transform: none; }
-.compass-ui :is(.sidebar, .admin-sidebar) .nav-item:focus-visible { outline: 2px solid var(--admin-accent, #087341); outline-offset: -2px; }
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-item { color: #44544b; }
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-item :is(.compass-icon, .admin-icon, i) { color: #7b8b83; }
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-item:hover { background: rgba(4, 120, 60, .07); color: #163b2d; }
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-item:hover :is(.compass-icon, .admin-icon, i) { color: var(--admin-accent, #04a052); }
-/* Active page: a white tab with the green bar, lifted off the green panel. */
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-item.active {
-    background: #fff;
-    color: var(--admin-accent-dark, #08603a);
-    font-weight: 600;
-    box-shadow: inset 3px 0 0 var(--admin-accent, #04a052), 0 0 0 1px #d8e8de, 0 1px 3px rgba(22, 59, 45, .10);
-}
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-item.active :is(.compass-icon, .admin-icon, i) { color: var(--admin-accent, #04a052); }
-
-/* Group names in sentence case instead of spaced capitals. */
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-section,
-:root[data-admin-theme="dark"] .admin-sidebar .nav-section {
-    padding: 14px 12px 4px;
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 16px;
-    letter-spacing: 0;
-    text-transform: none;
-}
-html.compass-ui:not([data-admin-theme="dark"]) :is(.sidebar, .admin-sidebar) .nav-section { color: #5f7168; }
-
-/* Footer: one row (avatar + name opens the profile or settings, log-out icon on the right);
-   the stats strip and the install button take their own rows below it. */
+/* ── Sidebar footer (Dec 9): the menu keeps its original look; only the footer is one row
+   (avatar + name opens the profile or settings, log-out icon on the right). These rules sit
+   before the collapsed-rail rules below, which win in the icon rail. The stats strip and the
+   install button take their own rows below it. ── */
 .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-footer {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -315,15 +263,13 @@ html.dark .compass-ui :is(.sidebar, .admin-sidebar) .sidebar-more, html.dark :is
     :is(html.compass-ui .sidebar.collapsed, html.compass-ui.sidebar-collapsed-preload .sidebar, html.compass-ui .admin-sidebar.collapsed) .sidebar-more span { display: none; }
 }
 
-/* Short laptop screens (1366x768 and similar): the stats strip goes so the whole menu fits or nearly
-   fits (QA Dec 7); the Helper keeps it because it shows their duty status. Very short windows also
-   get slimmer rows and group gaps (the icon rail keeps its own sizes). */
+/* Short laptop screens (1366x768 and similar): tighter rows and a compact footer so the whole menu
+   fits or nearly fits (QA Dec 7). The Helper keeps the stats row because it shows their duty status. */
 @media (min-width: 769px) and (max-height: 860px) {
+    .compass-ui .sidebar .nav-item { min-height: 36px; padding-top: 7px; padding-bottom: 7px; }
+    .compass-ui .sidebar .nav-section { padding-top: 12px; padding-bottom: 4px; line-height: 16px; }
     .compass-ui .sidebar .user-stats:not([data-helper-sidebar-stats]) { display: none; }
-}
-@media (min-width: 769px) and (max-height: 720px) {
-    html.compass-ui:not(.sidebar-collapsed-preload) :is(.sidebar, .admin-sidebar):not(.collapsed) .nav-item { min-height: 32px; padding-top: 5px; padding-bottom: 5px; }
-    html.compass-ui:not(.sidebar-collapsed-preload) :is(.sidebar, .admin-sidebar):not(.collapsed) .nav-section { padding-top: 10px; }
+    .compass-ui .sidebar .sidebar-footer { padding-top: 6px; margin-top: 4px; }
 }
 
 /* Sidebar logo laid out like the landing page: P-DAF seal | divider | COMPASS wordmark over the

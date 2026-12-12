@@ -13,7 +13,7 @@
     'subtitle' => '',
 ])
 
-<img src="{{ asset('images/compass/logo-icon.png') }}" alt="COMPASS" class="brand-logo-icon" loading="eager">
+<img src="{{ asset('images/compass/logo-icon.png') }}?v=2" alt="COMPASS" class="brand-logo-icon" loading="eager">
 {{-- Same lockup as the landing page: P-DAF seal | COMPASS wordmark + partnership line. --}}
 <picture class="brand-seal">
     <source srcset="{{ asset('images/pdaf/pdaf-seal-160.webp') }}" type="image/webp">
