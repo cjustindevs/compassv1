@@ -27,6 +27,13 @@ class SeekerConsentController extends Controller {
     }
     public function referrals(Request $request) {
         Gate::authorize('seeker-workflow');
-        return view('seeker.referrals',['referrals'=>Referral::whereHas('session',fn($q)=>$q->where('seeker_id',$request->user()->helpSeeker->id))->latest('id')->get()]);
+        $seekerId = $request->user()->helpSeeker->id;
+        // QA Dec 12: a live chat stays one click away ("Back to Chat") while reading a referral.
+        $liveChat = \App\Models\Session::where('seeker_id', $seekerId)->where('session_status', \App\Models\Session::STATUS_ACTIVE)
+            ->whereNotNull('helper_id')->whereNotNull('helper_accepted_at')->latest('id')->first();
+        return view('seeker.referrals',[
+            'referrals'=>Referral::whereHas('session',fn($q)=>$q->where('seeker_id',$seekerId))->latest('id')->get(),
+            'chatUrl'=>$liveChat ? route('session.chat', ['session_id' => $liveChat->id]) : null,
+        ]);
     }
 }
