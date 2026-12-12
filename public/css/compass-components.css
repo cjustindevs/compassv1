@@ -296,7 +296,7 @@ summary.ui-icon-btn::-webkit-details-marker { display: none; }
 .ui-dropdown-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; min-width: 200px; padding: 6px; border: 1px solid var(--compass-border); border-radius: var(--radius-md); background: #fff; box-shadow: var(--shadow-2); display: grid; gap: 2px; }
 .ui-dropdown-menu > a, .ui-dropdown-menu > button { display: block; padding: 10px 12px; border: 0; border-radius: 6px; background: none; color: var(--compass-text); font-size: var(--text-base); font-weight: 600; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .ui-dropdown-menu > a:hover, .ui-dropdown-menu > a:focus-visible, .ui-dropdown-menu > button:hover { background: var(--compass-green-soft); color: var(--compass-green-dark); outline: none; }
-@media (max-width: 480px) { .ui-dropdown-menu { left: 0; right: auto; } }
+@media (max-width: 480px) { .ui-dropdown-menu { left: 0; right: auto; max-width: calc(100vw - 24px); } }
 @media (prefers-reduced-motion: reduce) { .ui-dropdown-caret { transition: none; } }
 
 /* Shared tables: a word only breaks when it cannot fit on its own line (never mid-name). */
