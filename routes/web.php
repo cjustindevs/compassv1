@@ -840,6 +840,8 @@ Route::post('/seeker/appointments/{appointment}/response', [SeekerAppointmentCon
 Route::middleware('auth')->group(function () {
     Route::get('/session/{session}/connection', [SessionReconnectionController::class, 'state'])->name('reconnections.state');
     Route::post('/session/{session}/heartbeat', [SessionReconnectionController::class, 'heartbeat'])->name('reconnections.heartbeat');
+    Route::post('/session/{session}/seeker-left', [SessionReconnectionController::class, 'seekerLeft'])->middleware('throttle:10,1')->name('reconnections.seeker-left');
+    Route::post('/presence', [SessionReconnectionController::class, 'presence'])->middleware('throttle:20,1')->name('presence');
     Route::post('/session/{session}/connection-choice', [SessionReconnectionController::class, 'choose'])->name('reconnections.choose');
     Route::get('/moderator/reconnections', [SessionReconnectionController::class, 'index'])->name('moderator.reconnections');
     Route::get('/helper/reconnections', [SessionReconnectionController::class, 'index'])->name('helper.reconnections');

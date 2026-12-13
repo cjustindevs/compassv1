@@ -226,4 +226,93 @@ class SessionReconnectionTest extends TestCase
         $this->actingAs($this->seekerUser)->postJson(route('session.notices.claim',$this->session),['event'=>'helper_disconnected'])->assertOk()->assertJsonPath('show',false);
     }
 
+    private function seekerLastSeen(int $minutes): void
+    {
+        $this->session->forceFill(['helper_heartbeat_at' => now(), 'seeker_heartbeat_at' => now()->subMinutes($minutes)])->save();
+    }
+
+    public function test_the_seeker_page_reports_presence_and_the_helper_sees_when_they_are_away(): void
+    {
+        $this->session->forceFill(['helper_heartbeat_at' => now()])->save();
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.heartbeat', $this->session))->assertNoContent();
+        $this->assertTrue($this->session->fresh()->seeker_heartbeat_at->gte(now()->subSecond()));
+        $this->assertNull($this->getJson(route('reconnections.state', $this->session))->json('seeker'), 'The Seeker does not get the Helper-only view.');
+
+        $this->actingAs($this->helperUser)->getJson(route('reconnections.state', $this->session))->assertJson(['seeker' => ['away' => false, 'can_end' => false]]);
+        $this->seekerLastSeen(5);
+        $this->getJson(route('reconnections.state', $this->session))->assertJson(['seeker' => ['away' => true, 'absent_minutes' => 5, 'can_end' => false]]);
+        $this->postJson(route('reconnections.seeker-left', $this->session))->assertStatus(409);
+        $this->assertTrue($this->session->fresh()->isActive());
+
+        $this->seekerLastSeen(11);
+        $this->getJson(route('reconnections.state', $this->session))->assertJson(['seeker' => ['away' => true, 'can_end' => true]]);
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.seeker-left', $this->session))->assertForbidden();
+        $this->actingAs($this->helperUser)->postJson(route('reconnections.seeker-left', $this->session))
+            ->assertOk()->assertJson(['redirect' => '/helper/session/'.$this->session->id.'/notes']);
+        $session = $this->session->fresh();
+        $this->assertSame('completed', $session->session_status);
+        $this->assertSame('seeker_disconnected', $session->completion_reason);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $this->seekerUser->id, 'title' => 'Your session ended while you were away']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'session_completed', 'target_id' => $session->id]);
+        $this->assertSame('This session ended because the Seeker was away.', app(SessionDurationService::class)->state($session)['message']);
+    }
+
+    public function test_a_returning_seeker_keeps_the_session_open(): void
+    {
+        $this->seekerLastSeen(11);
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.heartbeat', $this->session))->assertNoContent();
+        $this->actingAs($this->helperUser)->postJson(route('reconnections.seeker-left', $this->session))->assertStatus(409);
+        $this->assertTrue($this->session->fresh()->isActive());
+    }
+
+    public function test_the_helper_is_told_at_ten_minutes_and_the_session_ends_on_its_own_at_twenty(): void
+    {
+        $this->seekerLastSeen(11);
+        app(SessionReconnectionService::class)->detect();
+        app(SessionReconnectionService::class)->detect();
+        $this->assertSame(1, Notification::where('user_account_id', $this->helperUser->id)->where('title', 'The Seeker has been away for 10 minutes')->count());
+        $this->assertTrue($this->session->fresh()->isActive());
+
+        $this->seekerLastSeen(21);
+        app(SessionReconnectionService::class)->detect();
+        $this->assertSame('seeker_disconnected', $this->session->fresh()->completion_reason);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $this->helperUser->id, 'title' => 'Session ended: the Seeker left']);
+    }
+
+    public function test_sessions_without_seeker_presence_and_emergency_sessions_are_never_ended_for_absence(): void
+    {
+        $this->session->forceFill(['helper_heartbeat_at' => now(), 'start_time' => now()->subMinutes(60)])->save();
+        app(SessionReconnectionService::class)->detect();
+        $this->assertTrue($this->session->fresh()->isActive(), 'A session from before presence tracking is left alone.');
+
+        $this->session->forceFill(['risk_level' => 'emergency', 'requires_immediate_action' => true])->save();
+        $this->seekerLastSeen(25);
+        app(SessionReconnectionService::class)->detect();
+        $this->assertTrue($this->session->fresh()->isActive());
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $this->helperUser->id, 'title' => 'The Seeker has been away for 10 minutes']);
+        $this->actingAs($this->helperUser)->getJson(route('reconnections.state', $this->session))->assertJson(['seeker' => ['away' => true, 'emergency' => true, 'can_end' => false]]);
+        $this->postJson(route('reconnections.seeker-left', $this->session))->assertStatus(409);
+    }
+
+    public function test_any_page_keeps_the_helper_present_and_resolves_an_interruption(): void
+    {
+        $incident = $this->incident();
+        $this->actingAs($this->helperUser)->postJson(route('presence'))->assertNoContent();
+        $this->assertSame('reconnected', $incident->fresh()->status);
+        $this->assertTrue($this->session->fresh()->helper_heartbeat_at->gte(now()->subSecond()));
+        $this->actingAs($this->seekerUser)->postJson(route('presence'))->assertNoContent();
+        $this->assertNotNull($this->session->fresh()->seeker_heartbeat_at);
+    }
+
+    public function test_a_seeker_who_left_does_not_trigger_helper_not_responding(): void
+    {
+        $this->session->forceFill(['helper_heartbeat_at' => now(), 'start_time' => now()->subMinutes(30), 'last_helper_message_at' => now()->subMinutes(9), 'seeker_heartbeat_at' => now()->subMinutes(7)])->save();
+        Message::create(['session_id' => $this->session->id, 'sender_id' => $this->seekerUser->id, 'sender' => 'seeker', 'message_text' => 'brb', 'sent_datetime' => now()->subMinutes(8)]);
+        $this->artisan('sessions:check-no-response')->assertSuccessful();
+        $this->assertNull($this->session->fresh()->no_response_escalated_at);
+
+        $this->session->forceFill(['seeker_heartbeat_at' => now()])->save();
+        $this->artisan('sessions:check-no-response')->assertSuccessful();
+        $this->assertNotNull($this->session->fresh()->no_response_escalated_at);
+    }
 }

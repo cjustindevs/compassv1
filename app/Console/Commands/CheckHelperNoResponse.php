@@ -37,6 +37,10 @@ class CheckHelperNoResponse extends Command
                     if (! $session->isActive() || $session->no_response_escalated_at) {
                         return;
                     }
+                    // A Seeker who has left is not waiting on the Helper.
+                    if (app(\App\Services\SessionReconnectionService::class)->seekerAway($session)) {
+                        return;
+                    }
                     // A live audio conversation is a response even when nobody types.
                     $connected = VoiceCall::where('session_id', $session->id)->where('status', 'connected')
                         ->whereNotNull('connected_at')->get();

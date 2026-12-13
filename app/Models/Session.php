@@ -196,6 +196,7 @@ class Session extends Model
         'created_date' => 'datetime',
         'last_helper_message_at' => 'datetime',
         'helper_heartbeat_at' => 'datetime',
+        'seeker_heartbeat_at' => 'datetime',
         'no_response_escalated_at' => 'datetime',
         'voice_recording_consent' => 'boolean',
         'helper_recording_consent_at' => 'datetime',

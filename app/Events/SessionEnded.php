@@ -66,9 +66,9 @@ class SessionEnded implements ShouldBroadcastNow
         return [
             'session_id' => $this->session->id,
             'ended_by' => $this->endedBy,
-            'message' => $this->session->auto_completed
+            'message' => $this->session->completion_reason === 'seeker_disconnected' ? 'This session ended because the Seeker was away.' : ($this->session->auto_completed
                 ? 'The '.\App\Support\ProgramRules::sessionMinutes().'-minute session limit has been reached.'
-                : 'The session has been ended by the ' . $this->endedBy . '.',
+                : 'The session has been ended by the ' . $this->endedBy . '.'),
             'seeker_redirect' => '/session/evaluation?session_id='.$this->session->id,
             'helper_redirect' => '/helper/session/' . $this->session->id . '/notes',
         ];

@@ -17,6 +17,7 @@ class SessionReconnectionController extends Controller
         $minutes = $incident ? $service->absentMinutes($session, $incident) : 0;
 
         return response()->json(['incident_id'=>$incident?->id, 'absent_minutes'=>$minutes, 'show_absence_notice'=>$minutes >= 10,
+            'seeker' => $request->user()->role === 'helper' ? $service->seekerState($session) : null,
             'recovered_seconds' => $incident?->status === 'reconnected' && $incident->resolved_at ? max(0, (int) $incident->resolved_at->diffInSeconds(now(), false)) : null,
             'status' => $incident?->status, 'active' => $session->isActive(), 'can_choose' => $session->isActive() && $incident && in_array($incident->status, ['interrupted', 'waiting', 'requested', 'offered']) && $incident->detected_at->lte(now()->subMinutes(2)), 'transferred' => (bool) $incident?->continuation_id])->header('Cache-Control','no-store, private');
     }
@@ -24,6 +25,29 @@ class SessionReconnectionController extends Controller
     public function heartbeat(Session $session, SessionReconnectionService $service)
     {
         $service->heartbeat($session);
+
+        return response()->noContent();
+    }
+
+    /** The Helper ends the session because the Seeker has been away for ten minutes. */
+    public function seekerLeft(Request $request, Session $session, SessionReconnectionService $service)
+    {
+        abort_unless($request->user()->is_active && $request->user()->role === 'helper' && $request->user()->helper?->id === $session->helper_id, 403);
+        abort_unless($service->endForSeekerAbsence($session), 409, 'The session can no longer be ended this way. The Seeker may be back.');
+
+        return response()->json(['redirect' => '/helper/session/'.$session->id.'/notes']);
+    }
+
+    /** App-wide presence: any COMPASS page keeps the person's active sessions marked as present. */
+    public function presence(Request $request, SessionReconnectionService $service)
+    {
+        $user = $request->user();
+        $column = $user->role === 'helper' ? 'helper_id' : ($user->role === 'seeker' ? 'seeker_id' : null);
+        $owner = $user->role === 'helper' ? $user->helper?->id : $user->helpSeeker?->id;
+        if ($column && $owner && $user->is_active) {
+            Session::where($column, $owner)->where('session_status', Session::STATUS_ACTIVE)->whereNotNull('helper_accepted_at')
+                ->get()->each(fn ($session) => $service->heartbeat($session));
+        }
 
         return response()->noContent();
     }

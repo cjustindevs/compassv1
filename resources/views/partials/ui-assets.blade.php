@@ -46,6 +46,22 @@
         @endphp
         <meta name="compass-bell" content="{{ json_encode($bellMeta) }}">
         <script src="{{ asset('js/notification-bell.js') }}?v={{ filemtime(public_path('js/notification-bell.js')) }}" defer></script>
+        @php
+            // While a Helper or Seeker has a session in progress, every COMPASS page tells the server they are
+            // still here, so opening notes or the dashboard is not mistaken for a lost connection.
+            $presenceUser = auth()->user();
+            $presenceOwner = match ($presenceUser->role) { 'helper' => ['helper_id', $presenceUser->helper?->id], 'seeker' => ['seeker_id', $presenceUser->helpSeeker?->id], default => [null, null] };
+            $presenceActive = $presenceOwner[1] && \App\Models\Session::where($presenceOwner[0], $presenceOwner[1])
+                ->where('session_status', \App\Models\Session::STATUS_ACTIVE)->whereNotNull('helper_accepted_at')->exists();
+        @endphp
+        @if($presenceActive)
+        <script>
+        (()=>{const ping=()=>{if(document.getElementById('connectionNotice'))return; // the session page sends its own
+        fetch(@json(route('presence')),{method:'POST',credentials:'same-origin',headers:{'X-CSRF-TOKEN':@json(csrf_token()),'Accept':'application/json'}}).catch(()=>{});};
+        document.addEventListener('DOMContentLoaded',ping);setInterval(ping,30000);
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping();});})();
+        </script>
+        @endif
         @endunless
     @endauth
 @endonce

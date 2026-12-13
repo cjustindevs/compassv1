@@ -19,6 +19,83 @@ class SessionReconnectionService
     // real disconnection instead of flagging an alive helper on every tick.
     public const HEARTBEAT_STALE_SECONDS = 120;
 
+    // A Seeker is shown as away after the same silence. After ten minutes the Helper may end the
+    // session; after twenty it ends on its own. Emergency sessions are never ended this way: the
+    // responsible Adviser is told instead.
+    public const SEEKER_END_MINUTES = 10;
+
+    public const SEEKER_AUTO_CLOSE_MINUTES = 20;
+
+    /** Seconds since the Seeker's page last reported in; null before it ever has. */
+    public function seekerAbsentSeconds(Session $session): ?int
+    {
+        return $session->seeker_heartbeat_at ? max(0, (int) $session->seeker_heartbeat_at->diffInSeconds(now(), false)) : null;
+    }
+
+    public function seekerAway(Session $session): bool
+    {
+        return ($this->seekerAbsentSeconds($session) ?? 0) >= self::HEARTBEAT_STALE_SECONDS;
+    }
+
+    private function emergency(Session $session): bool
+    {
+        return (bool) ($session->requires_immediate_action || $session->risk_level === 'emergency');
+    }
+
+    /** What the Helper's page shows about the Seeker's connection. */
+    public function seekerState(Session $session): array
+    {
+        $seconds = $this->seekerAbsentSeconds($session);
+        $away = $session->isActive() && ($seconds ?? 0) >= self::HEARTBEAT_STALE_SECONDS;
+
+        return ['away' => $away, 'absent_minutes' => $away ? intdiv($seconds, 60) : 0, 'emergency' => $this->emergency($session),
+            'can_end' => $away && ! $this->emergency($session) && $seconds >= self::SEEKER_END_MINUTES * 60,
+            'auto_close_minutes' => self::SEEKER_AUTO_CLOSE_MINUTES];
+    }
+
+    /**
+     * End a session because the Seeker left: by the Helper after ten minutes away, or automatically after twenty.
+     * Returns false when the session no longer qualifies (the Seeker came back, it already ended, or it is an emergency).
+     */
+    public function endForSeekerAbsence(Session $session, bool $automatic = false): bool
+    {
+        $ended = DB::transaction(function () use ($session, $automatic) {
+            $session = Session::lockForUpdate()->findOrFail($session->id);
+            $minutes = $automatic ? self::SEEKER_AUTO_CLOSE_MINUTES : self::SEEKER_END_MINUTES;
+            if (! $session->isActive() || $this->emergency($session) || ($this->seekerAbsentSeconds($session) ?? 0) < $minutes * 60) {
+                return false;
+            }
+            if (app(SessionDurationService::class)->expire($session)) {
+                return false;
+            }
+            $away = intdiv($this->seekerAbsentSeconds($session), 60);
+            $session->update(['session_status' => Session::STATUS_COMPLETED, 'completion_status' => 'completed', 'completion_reason' => 'seeker_disconnected', 'end_time' => now(),
+                'duration' => min(\App\Support\ProgramRules::sessionMinutes(), max(1, (int) $session->start_time->diffInMinutes(now())))]);
+            $session->queue?->update(['completed_at' => now()]);
+            SupportAudit::record('session_completed', $session, ['reason' => 'seeker_disconnected', 'automatic' => $automatic, 'away_minutes' => $away]);
+            app(SessionDurationService::class)->notifyDocumentationCompletion($session);
+            if ($helper = $session->helper) {
+                $helper->syncSessionCounters();
+                if (! $helper->activeSessions()->exists()) {
+                    app(HelperWorkflowMaintenance::class)->restoreOperationalStatus($helper);
+                }
+                if ($automatic) {
+                    Notification::create(['user_account_id' => $helper->user_account_id, 'title' => 'Session ended: the Seeker left',
+                        'message' => 'The Seeker was away for '.$away.' minutes, so the session ended. Complete the summary and reflection.', 'notification_type' => 'session', 'link' => '/helper/session/'.$session->id.'/notes']);
+                }
+            }
+            Notification::create(['user_account_id' => $session->seeker?->user_account_id, 'title' => 'Your session ended while you were away',
+                'message' => 'You were away for '.$away.' minutes, so the session ended. If you still need support, you can start a new request.', 'notification_type' => 'session', 'link' => '/seeker/requests']);
+
+            return true;
+        });
+        if ($ended) {
+            app(SessionDurationService::class)->announceEnded($session->fresh(), $automatic ? 'system' : 'helper');
+        }
+
+        return $ended;
+    }
+
     public function absentMinutes(Session $session, SessionReconnection $incident): int
     {
         $lastSeen = $session->helper_heartbeat_at ?? $session->start_time ?? $incident->detected_at;
@@ -49,6 +126,12 @@ class SessionReconnectionService
 
     public function heartbeat(Session $session): void
     {
+        $user = Auth::user();
+        if ($user?->is_active && $user->role === 'seeker' && $user->helpSeeker?->id === $session->seeker_id) {
+            abort_unless(Session::whereKey($session->id)->where('session_status', Session::STATUS_ACTIVE)->update(['seeker_heartbeat_at' => now()]) === 1, 409);
+
+            return;
+        }
         abort_unless(Auth::user()?->is_active && Auth::user()->role === 'helper' && Auth::user()->helper?->id === $session->helper_id, 403);
         DB::transaction(function () use ($session) {
             $session = Session::lockForUpdate()->findOrFail($session->id);
@@ -99,6 +182,7 @@ class SessionReconnectionService
                 }
             });
         });
+        $this->detectSeekerAbsence();
         Session::where('session_status', 'active')->whereRaw('COALESCE(helper_heartbeat_at, start_time) <= ?', [now()->subSeconds(self::HEARTBEAT_STALE_SECONDS)])->eachById(function ($row) {
             DB::transaction(function () use ($row) {
                 $session = Session::lockForUpdate()->findOrFail($row->id);
@@ -115,6 +199,40 @@ class SessionReconnectionService
                 $this->notice($session->seeker->user_account_id, 'Your Helper is reconnecting', '/session/chat');
             });
         });
+    }
+
+    /** Seekers who left: tell the Helper at ten minutes, end at twenty (emergencies go to the Adviser instead). */
+    private function detectSeekerAbsence(): void
+    {
+        Session::where('session_status', Session::STATUS_ACTIVE)->whereNotNull('seeker_heartbeat_at')
+            ->where('seeker_heartbeat_at', '<=', now()->subMinutes(self::SEEKER_END_MINUTES))->eachById(function ($session) {
+                $since = $session->seeker_heartbeat_at->getTimestamp();
+                if ($this->emergency($session)) {
+                    $adviser = $session->supportEmergencyAlert?->adviser ?? $session->emergencyAlerts()->latest('id')->first()?->adviser ?? $session->helper?->adviser;
+                    $this->once($adviser?->user_account_id, 'seeker-away:'.$session->id.':'.$since, 'Seeker disconnected during an emergency session',
+                        'The Seeker in session '.$session->reference_number.' has been away for '.self::SEEKER_END_MINUTES.' minutes. The session stays open; follow the emergency plan.', '/adviser/emergencies');
+                    $this->once($session->helper?->user_account_id, 'seeker-away:'.$session->id.':'.$since, 'The Seeker has been away for '.self::SEEKER_END_MINUTES.' minutes',
+                        'Keep the session open. The responsible Adviser has been told.', '/helper/chat');
+
+                    return;
+                }
+                if ($session->seeker_heartbeat_at->lte(now()->subMinutes(self::SEEKER_AUTO_CLOSE_MINUTES))) {
+                    $this->endForSeekerAbsence($session, true);
+
+                    return;
+                }
+                $this->once($session->helper?->user_account_id, 'seeker-away:'.$session->id.':'.$since, 'The Seeker has been away for '.self::SEEKER_END_MINUTES.' minutes',
+                    'You can end the session from the chat. It ends on its own after '.self::SEEKER_AUTO_CLOSE_MINUTES.' minutes away.', '/helper/chat');
+            });
+    }
+
+    /** One notification per user and event key. */
+    private function once(?int $userId, string $key, string $title, string $message, string $link): void
+    {
+        if ($userId) {
+            Notification::withoutGlobalScopes()->firstOrCreate(['user_account_id' => $userId, 'popup_event_key' => $key],
+                ['title' => $title, 'message' => $message, 'notification_type' => 'session', 'link' => $link]);
+        }
     }
 
     public function choose(Session $session, string $decision): void

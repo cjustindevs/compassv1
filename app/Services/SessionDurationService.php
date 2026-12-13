@@ -25,7 +25,7 @@ class SessionDurationService
             'requires_completion' => (bool) $timedOut,
             'remaining_seconds' => $session->isCompleted() ? 0 : ($deadline ? max(0, now()->diffInSeconds($deadline, false)) : null),
             'limit_seconds' => \App\Support\ProgramRules::sessionMinutes() * 60,
-            'message' => $session->auto_completed ? 'The '.\App\Support\ProgramRules::sessionMinutes().'-minute session limit has been reached.' : 'This session has ended.',
+            'message' => $session->completion_reason === 'seeker_disconnected' ? 'This session ended because the Seeker was away.' : ($session->auto_completed ? 'The '.\App\Support\ProgramRules::sessionMinutes().'-minute session limit has been reached.' : 'This session has ended.'),
             'warning' => $session->start_time && now()->gte($session->start_time->copy()->addMinutes(max(1, \App\Support\ProgramRules::sessionMinutes() - 5))),
             'seeker_redirect' => $session->completion_reason === 'connection_handoff' ? '/session/chat'
                 : (in_array($session->session_status, ['cancelled', 'no_show'], true) ? '/seeker/requests' : '/session/evaluation?session_id='.$session->id),
@@ -92,7 +92,12 @@ class SessionDurationService
         }
         return $expired;
     }
-    private function notifyDocumentationCompletion(Session $session): void
+    public function announceEnded(Session $session, string $endedBy): void
+    {
+        $this->broadcastSafely(new SessionEnded($session, $endedBy));
+    }
+
+    public function notifyDocumentationCompletion(Session $session): void
     {
         if (!$session->helper?->user_account_id) return;
         // Called while the session row is locked: repeated completion/expiry is idempotent.
