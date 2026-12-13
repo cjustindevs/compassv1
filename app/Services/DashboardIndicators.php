@@ -26,7 +26,9 @@ class DashboardIndicators
             $this->card('Active accounts', User::where('is_active', true)->count(), 'Enabled accounts; not online users', link: route('admin.users', ['status'=>'active'])) + ['icon'=>'user-check'],
             $this->card('Inactive accounts', User::where('is_active', false)->count(), 'Disabled accounts', link: route('admin.users', ['status'=>'inactive'])) + ['icon'=>'user-minus'],
             // Critical or Degraded is tinted like other cards that need action; Operational stays plain.
-            $this->textCard('System status', $technical['health'], 'Latest System Health check', route('admin.system-health'))
+            // Name what needs attention so the card explains itself; the System Health page has the details.
+            $this->textCard('System status', $technical['health'], ($technical['health_issues'] ?? [])
+                ? 'Needs attention: '.implode(', ', $technical['health_issues']) : 'Latest System Health check', route('admin.system-health'))
                 + ['icon'=>'activity', 'alert'=>in_array($technical['health'], ['Critical', 'Degraded'], true)],
         ];
     }

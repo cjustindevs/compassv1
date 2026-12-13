@@ -73,6 +73,30 @@ class SystemHealthTest extends TestCase
             ->assertDontSee('Background tasks are not running');
     }
 
+    public function test_dashboard_status_card_names_the_services_that_need_attention(): void
+    {
+        $snapshot = (new SystemHealthMonitor)->snapshot();
+        foreach ($snapshot['services'] as $i => $service) {
+            $snapshot['services'][$i]['status'] = $service['id'] === 'db-identity_vault' ? 'warning' : 'healthy';
+        }
+        $this->app->instance(SystemHealthMonitor::class, new class($snapshot) extends SystemHealthMonitor
+        {
+            public function __construct(private readonly array $snapshot) {}
+
+            public function snapshot(): array
+            {
+                return $this->snapshot;
+            }
+        });
+
+        $technical = app(\App\Services\TechnicalDashboardSummary::class)->data(\App\Services\AnalyticsPeriod::fromRequest(request()));
+        $card = collect(app(\App\Services\DashboardIndicators::class)->admin(\App\Services\AnalyticsPeriod::fromRequest(request()), $technical))
+            ->firstWhere('label', 'System status');
+
+        $this->assertSame('Degraded', $card['value']);
+        $this->assertSame('Needs attention: Identity Vault database', $card['detail']);
+    }
+
     public function test_overall_status_is_calculated_from_provider_service_states(): void
     {
         $administrator = User::factory()->create(['role' => 'admin']);

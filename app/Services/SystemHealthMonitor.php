@@ -62,8 +62,12 @@ class SystemHealthMonitor
     {
         $id = 'db-'.($connection ?: 'default');
         try {
+            // Connect first: opening the connection (and waking a free cloud database that went to sleep
+            // after a few idle minutes) is a one-off, not slowness. Only the query round trip is timed.
+            $db = DB::connection($connection);
+            $db->getPdo();
             $start = microtime(true);
-            DB::connection($connection)->select('select 1');
+            $db->select('select 1');
             $ms = (int) round((microtime(true) - $start) * 1000);
 
             return $this->service($id, $name, $ms > 500 ? 'warning' : 'healthy', 'Connected · '.$ms.' ms'.($ms > 500 ? ' (slow)' : ''));
