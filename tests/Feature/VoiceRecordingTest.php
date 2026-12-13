@@ -89,6 +89,13 @@ class VoiceRecordingTest extends TestCase
         $this->postJson(route('voice.start', $session))->assertOk();
     }
 
+    public function test_the_consent_scope_fits_its_database_column(): void
+    {
+        // consent_records.scope is varchar(100); PostgreSQL rejects longer text (SQLite does not check).
+        $this->assertLessThanOrEqual(100, mb_strlen(VoiceRecordingService::SEEKER_SCOPE));
+        $this->assertLessThanOrEqual(100, mb_strlen('Supervising Adviser may listen live.'));
+    }
+
     public function test_the_helper_agrees_once_before_calling_or_answering(): void
     {
         [$seeker, $helper, $session] = $this->room(true, false);

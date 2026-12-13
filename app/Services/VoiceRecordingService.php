@@ -15,7 +15,8 @@ use Illuminate\Support\Str;
  */
 class VoiceRecordingService
 {
-    public const SEEKER_SCOPE = 'Voice session recorded for Adviser supervision, competency evaluation, quality assurance, referral review, emergency verification and incident investigation. Encrypted; deleted after the retention period.';
+    // Stored in consent_records.scope, which holds at most 100 characters (PostgreSQL enforces it).
+    public const SEEKER_SCOPE = 'Voice calls recorded and encrypted for Adviser supervision and review; deleted after retention.';
 
     public const MIMES = ['audio/webm', 'audio/webm;codecs=opus', 'audio/ogg', 'audio/ogg;codecs=opus', 'audio/mp4', 'audio/mp4;codecs=mp4a.40.2'];
 
