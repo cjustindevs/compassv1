@@ -590,6 +590,24 @@ class AdviserRedesignPagesTest extends TestCase
         $this->assertStringContainsString('tab=cases', $html);
     }
 
+    public function test_schedule_filters_are_labelled_alike_and_the_date_says_what_it_shows(): void
+    {
+        $adviser = $this->adviser();
+        $this->helperFor($adviser);
+        $this->actingAs($adviser->user)->get(route('adviser.schedule', ['date' => '2026-12-14']))->assertOk()
+            // The date picks where the 30-day duty list starts.
+            ->assertSee('<label for="viewDate">Duties from</label>', false)
+            ->assertSee('Duties from Dec 14 to Jan 13, 2027', false)
+            // Duty Schedules and Helper Workload use the same labelled filter row.
+            ->assertSee('<label for="duty-helper">Helper</label>', false)->assertSee('<label for="duty-history">Duties shown</label>', false)
+            ->assertSee('<label for="workload-search">Search Helper</label>', false)
+            ->assertSee('class="ui-filter-bar schedule-filter"', false)->assertSee('class="ui-filter-bar helper-workload-filter schedule-filter"', false)
+            // An empty list explains itself.
+            ->assertSee('No duties from Dec 14 to Jan 13, 2027');
+        $this->get(route('adviser.schedule', ['date' => '2026-12-14', 'tab' => 'sessions']))->assertOk()
+            ->assertSee('<label for="viewDate">Sessions on</label>', false)->assertSee('No support sessions booked on Dec 14, 2026');
+    }
+
     public function test_schedule_dialog_has_no_testing_notice_and_dialog_radios_keep_their_size(): void
     {
         config(['app.enforce_duty_hours' => false]);

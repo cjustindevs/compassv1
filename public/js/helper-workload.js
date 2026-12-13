@@ -22,10 +22,15 @@
                 const limit = Number(helper.limit) || 0, used = Number(helper.used) || 0;
                 const bar = element('span', ''); bar.className = 'ui-capacity'; bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', used + ' of ' + limit + ' sessions used');
                 const fill = document.createElement('i'); fill.style.width = (limit ? Math.min(100, Math.round(used / limit * 100)) : 0) + '%'; bar.append(fill);
-                row.children[2].prepend(bar);
+                const count = element('span', `${used} / ${limit}`), wrap = element('span', ''); wrap.className = 'schedule-capacity'; wrap.append(bar, count); row.children[2].replaceChildren(wrap);
                 body.append(row);
             }
-            if (!data.helpers.length) { const row=element('tr',''),cell=element('td','No Helpers match these filters.'); cell.colSpan=5;row.append(cell);body.append(row); }
+            if (!data.helpers.length) {
+                const row = element('tr', ''), cell = element('td', ''), box = element('div', ''), text = element('div', '');
+                row.className = 'schedule-empty-row'; box.className = 'schedule-empty'; cell.colSpan = 5;
+                text.append(element('strong', 'No Helpers match these filters'), element('span', 'Clear the search or choose All statuses.'));
+                box.append(text); cell.append(box); row.append(cell); body.append(row);
+            }
             root.querySelector('[data-workload-pages]').innerHTML = data.pagination;
             root.querySelector('[data-workload-summary]').textContent = data.summary;
         } catch { /* Preserve current filters and duty-form input during an outage. */ }

@@ -15,3 +15,27 @@
 .duty-choice label:has(:focus-visible),.duty-weekdays label:has(:focus-visible){outline:2px solid #087341;outline-offset:2px}
 .duty-weekdays label{padding:8px 12px}
 .duty-weekdays{gap:8px;margin:6px 0 10px}.duty-weekdays label{margin:0}
+
+/* QA Dec 14: Duty Schedules and Helper Workload share one heading, one labelled filter row and one empty state. */
+.duty-date-form{display:flex;align-items:center;gap:8px;margin:0}
+.duty-date-form label{margin:0;font-size:13px;font-weight:600;color:#173a2b;white-space:nowrap}
+.duty-page .duty-date-form input{height:42px;min-height:42px;padding:0 10px;border-radius:10px;font-size:14px}
+.duty-date-form .btn-secondary{min-height:42px;height:42px}
+.schedule-section-head h2{margin:0}
+.duty-page .schedule-section-head p{margin:4px 0 16px}
+.schedule-filter.ui-filter-bar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin:0 0 16px}
+.schedule-filter .ui-field{flex:0 1 240px;min-width:180px;gap:6px}
+.duty-card .schedule-filter .ui-field label,.schedule-filter .ui-field label{display:block;margin:0;font-size:13px;font-weight:600;color:#173a2b}
+.duty-page .schedule-filter .ui-field :is(input,select){box-sizing:border-box;width:100%;height:42px;min-height:42px;border-radius:10px;font-size:14px}
+.schedule-filter .ui-filter-buttons{display:flex;gap:8px}
+.schedule-filter .ui-filter-buttons :is(button,a){height:42px;min-height:42px}
+.duty-page .duty-table{margin:0}
+.schedule-empty{display:flex;align-items:center;gap:14px;padding:18px 4px;text-align:left}
+.schedule-empty>.compass-icon{flex:none;box-sizing:content-box;padding:10px;border-radius:50%;background:#eaf8f0;color:#078649}
+.schedule-empty strong{display:block;font-size:14px;font-weight:650;color:#173a2b}
+.schedule-empty span{display:block;margin-top:2px;font-size:13px;color:#64748b}
+.schedule-empty .btn-secondary{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+.schedule-empty-row td{border-bottom:0!important;background:#fbfdfc}
+.schedule-capacity{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+.schedule-capacity .ui-capacity{width:88px;margin:0}
+@media(max-width:600px){.duty-date-form{flex-wrap:wrap;width:100%}.duty-date-form input{flex:1}.schedule-filter .ui-field{flex:1 1 100%}.schedule-empty{flex-wrap:wrap}.schedule-empty .btn-secondary{margin-left:0}}

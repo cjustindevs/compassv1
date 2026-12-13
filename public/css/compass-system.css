@@ -195,7 +195,10 @@ html.compass-ui.dark .analytics-period-showing strong { color: #e2f3e8; }
 }
 html.compass-ui .ui-filter-bar .ui-field { display: grid; gap: 6px; }
 html.compass-ui .ui-filter-bar .ui-field > label { font-size: var(--cs-small); font-weight: 600; color: #334155; }
-html.compass-ui .ui-filter-bar .ui-field :is(input, select) { height: var(--cs-control); padding: 0 12px; border: 1px solid #cbd5e1; border-radius: var(--cs-radius); background: #fff; font-size: var(--cs-body); min-width: 0; width: 100%; }
+html.compass-ui .ui-filter-bar .ui-field :is(input, select) { height: var(--cs-control); padding: 0 12px; border: 1px solid #cbd5e1; border-radius: var(--cs-radius); background-color: #fff; font-size: var(--cs-body); min-width: 0; width: 100%; }
+/* Keep room for the dropdown arrow and the search icon that .ui-field draws (the shorthand above used to erase them). */
+html.compass-ui .ui-filter-bar .ui-field :is(select, [data-control="select"]) { padding-right: 38px; }
+html.compass-ui .ui-filter-bar .ui-field [data-control="search"] { padding-left: 38px; }
 html.compass-ui .ui-filter-bar .ui-filter-buttons { display: flex; gap: 8px; }
 html.compass-ui .ui-filter-bar .ui-filter-buttons > :is(a, button) { display: inline-flex; align-items: center; justify-content: center; height: var(--cs-control); padding: 0 16px; text-decoration: none; }
 
