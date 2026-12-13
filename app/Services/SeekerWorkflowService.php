@@ -87,9 +87,15 @@ class SeekerWorkflowService {
             if ($session->submitted_at) return $session;
             abort_unless($session->workflow_state==='session_preferences_required' && $session->concern_id && (!$session->requires_adviser_review || $session->permitsParallelScreeningSupport()) && $session->risk_level!=='emergency',409,'Complete the required steps before submitting.');
             $mode = $data['support_mode'] ?? 'chat';
-            abort_unless($mode === 'chat' || ($mode === 'voice' && app(VoiceConfiguration::class)->ready() && in_array($data['voice_participation'] ?? null,[true,1,'1','yes','on','true'],true)),422,'Voice participation must be available and accepted.');
-            if ($mode === 'voice') { app(ConsentService::class)->decide($user,'voice_participation','accepted',$session->id,null,'Live audio only; no recording or automatic transcription.'); app(ConsentService::class)->decide($user,'voice_supervision','accepted',$session->id,null,'Supervising Adviser may listen live; no recording.'); }
-            $session->update(['workflow_state'=>'ready_for_submission','session_type'=>$mode,'voice_consent_obtained'=>$mode==='voice','voice_recording_consent'=>false]);
+            $agreed = fn ($value) => in_array($value,[true,1,'1','yes','on','true'],true);
+            abort_unless($mode === 'chat' || ($mode === 'voice' && app(VoiceConfiguration::class)->ready() && $agreed($data['voice_participation'] ?? null) && $agreed($data['voice_recording'] ?? null)),422,'Voice participation and recording consent are required for voice.');
+            if ($mode === 'voice') {
+                // Separate records for voice participation, recording and live supervision (no automatic transcription).
+                app(ConsentService::class)->decide($user,'voice_participation','accepted',$session->id,null,'Live audio with the assigned Helper.');
+                app(ConsentService::class)->decide($user,'voice_recording','accepted',$session->id,null,VoiceRecordingService::SEEKER_SCOPE);
+                app(ConsentService::class)->decide($user,'voice_supervision','accepted',$session->id,null,'Supervising Adviser may listen live.');
+            }
+            $session->update(['workflow_state'=>'ready_for_submission','session_type'=>$mode,'voice_consent_obtained'=>$mode==='voice','voice_recording_consent'=>$mode==='voice']);
             $user->update(['preferred_language'=>$data['preferred_language'],'preferred_communication_mode'=>$mode]);
             $session->update(['workflow_state'=>'submitted','submitted_at'=>now(),'preferred_language'=>$data['preferred_language']]);
             \App\Models\SeekerRequestDraft::where('seeker_id', $session->seeker_id)->delete();

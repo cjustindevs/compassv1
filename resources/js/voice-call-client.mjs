@@ -1,4 +1,5 @@
 import { ListenerLinks } from './voice-listener-links.mjs';
+import { CallRecorder } from './voice-call-recorder.mjs';
 
 // Icon buttons keep their icon: write the label into the hidden label span and the accessible name/tooltip.
 // Plain buttons (no label span) get their text replaced, as before.
@@ -53,6 +54,15 @@ export class VoiceCallClient {
         this.listeners = new ListenerLinks(this.env, payload => this.request('signal', payload));
         this.listenerIds = []; this.iceServers = null;
         this.supervisedNotice = root.querySelector('[data-voice-supervised]');
+        // Every voice call is recorded (Privacy Notice, Appendix Q). The Helper's browser records both voices.
+        this.recordingNotice = root.querySelector('[data-voice-recording]');
+        this.recording = null; this.remoteStream = null; this.recordingProblem = false;
+        this.recordingAgreed = false; this.agreementRequest = null; this.onAgreementNeeded = null;
+        this.recorder = config.role === 'helper' && config.recordingStart ? new CallRecorder(this.env, {
+            start: (callId, mime) => this.request('recordingStart', {call_id:callId, mime}),
+            unavailable: (callId, reason) => this.request('recordingStart', {call_id:callId, unavailable:reason}),
+            upload: (recordingId, seq, blob) => this.uploadChunk(recordingId, seq, blob),
+        }) : null;
         this.buttons = Object.fromEntries(['start','accept','decline','mute','leave','play'].map(name => [name,root.querySelector(`[data-voice-${name}]`)]));
         this.buttons.start.addEventListener('click', () => this.begin(false));
         this.buttons.accept.addEventListener('click', () => this.begin(true));
@@ -92,6 +102,25 @@ export class VoiceCallClient {
             if (error.name === 'AbortError') throw new Error('The call service did not respond. Retry the connection or use messages.');
             throw error;
         } finally { if (timeout !== null) this.env.clearTimeout(timeout); }
+    }
+
+    async uploadChunk(recordingId, seq, blob) {
+        const url = this.config.recordingChunk.replace('__RECORDING__', encodeURIComponent(recordingId)).replace('__SEQ__', String(seq));
+        const response = await this.env.fetch(url, {method:'POST', credentials:'same-origin', cache:'no-store',
+            headers:{'Accept':'application/json', 'Content-Type':'application/octet-stream', 'X-CSRF-TOKEN':this.env.csrf},
+            body:blob, keepalive:(blob.size || 0) < 60000});
+        if (!response.ok) { const error = new Error('Recording upload failed.'); error.status = response.status; throw error; }
+    }
+
+    // Starts once audio is connected and both voices are available; harmless to call again.
+    startRecording() {
+        if (!this.recorder || !this.recording?.record || !this.pc || !this.stream || !this.remoteStream || !this.call || this.ended) return;
+        if (this.pc.connectionState !== 'connected') return;
+        const callId = this.call.id;
+        this.recorder.start(callId, this.stream, this.remoteStream).then(ok => {
+            if (this.call?.id !== callId) return;
+            this.recordingProblem = !ok; this.renderPresentation();
+        });
     }
 
     connect(echo) {
@@ -201,6 +230,15 @@ export class VoiceCallClient {
         this.renderDetails();
         // Both participants always see when a supervising Adviser is listening.
         if (this.supervisedNotice) this.supervisedNotice.hidden = !(this.listenerIds?.length && this.pc);
+        // Both participants see that the call is recorded while it is on.
+        if (this.recordingNotice) {
+            const live = !!this.pc && ['connecting','connected','reconnecting'].includes(this.uiState);
+            this.recordingNotice.hidden = !live;
+            const text = this.recordingNotice.querySelector?.('[data-voice-recording-text]');
+            if (text) text.textContent = this.recordingProblem
+                ? 'Recording could not start on this device. The call continues, and this is noted in the session record.'
+                : 'This call is recorded for supervision and quality review.';
+        }
     }
 
     updateDuration() {
@@ -276,9 +314,11 @@ export class VoiceCallClient {
             if (this.ended || generation !== this.generation) return;
             this.signalCursor = Math.max(this.signalCursor, data.signal_cursor || 0);
             this.listenerIds = Array.isArray(data.listeners) ? data.listeners : [];
+            this.recording = data.recording || null;
             const inCall = this.pc && this.stream && next && ['connecting','connected'].includes(next.status);
             try { await this.listeners.sync(this.listenerIds, inCall ? {stream:this.stream, iceServers:this.iceServers, callId:next.id} : null); }
             catch { /* supervision must never interrupt the call itself */ }
+            if (inCall) this.startRecording();
             if (!next || !['ringing','connecting','connected'].includes(next.status)) {
                 this.stopMedia();
                 if (!this.available) this.message(data.voice_consent_required ? 'Voice consent is needed. You can continue using messages.' : 'Voice is unavailable. Continue using text chat.', 'unavailable');
@@ -420,7 +460,9 @@ export class VoiceCallClient {
             if (this.pc !== peer) return;
             if (event.track.kind !== 'audio') { event.track.stop(); return; }
             this.audio.srcObject = event.streams[0] || new this.env.MediaStream([event.track]);
+            this.remoteStream = this.audio.srcObject;
             this.play();
+            this.startRecording();
         };
         peer.onconnectionstatechange = () => {
             if (this.pc !== peer) return;
@@ -428,6 +470,7 @@ export class VoiceCallClient {
                 this.connectedSince ??= this.env.now?.() ?? Date.now();
                 this.message('Connected · live audio', 'connected');
                 this.request('action',{call_id:this.call.id,action:'connected'}).catch(error => this.fail(error.message));
+                this.startRecording();
                 this.env.clearTimeout(this.reconnectTimer);
                 this.env.clearTimeout(this.audioDeadlineTimer); this.audioDeadlineTimer = null;
             } else if (peer.connectionState === 'disconnected') {
@@ -453,12 +496,19 @@ export class VoiceCallClient {
 
     async begin(accept) {
         if (this.busy || this.ended || !(this.signalReady || this.httpReady) || !this.available) return;
+        // The Helper agrees to the recording once per session before the first call (opens a dialog).
+        if (this.config.role === 'helper' && this.recording?.agreement_required && !this.recordingAgreed) {
+            if (this.onAgreementNeeded) this.onAgreementNeeded(accept);
+            else this.message('Agree that this call is recorded before you call.', 'failed');
+            return;
+        }
         this.callFailure = null;
         this.lastError = null;
         this.busy = true; this.render();
         try {
             this.message('Allow microphone access to continue…', 'permission');
             await this.prepare();
+            if (this.agreementRequest) { const agreement = this.agreementRequest; this.agreementRequest = null; await agreement; }
             const generation = this.generation;
             const data = accept ? await this.request('action',{call_id:this.call.id,action:'accept'}) : await this.request('start',{});
             if (this.ended || generation !== this.generation) return;
@@ -468,11 +518,21 @@ export class VoiceCallClient {
             this.message(accept ? 'Connecting audio…' : 'Waiting for your session partner to answer…', accept ? 'connecting' : 'ringing');
         } catch (error) {
             if (this.ended) { this.stopMedia(); return; }
+            this.agreementRequest = null;
+            if (this.recording?.agreement_required) this.recordingAgreed = false;
             if (accept && this.call) await this.request('action',{call_id:this.call.id,action:'decline'}).catch(() => {});
             this.stopMedia();
             this.callFailure = this.microphoneError(error);
             this.message(this.callFailure, 'failed');
         } finally { this.busy = false; this.render(); }
+    }
+
+    // Called from the agreement dialog's button: the tap also opens the microphone, as Call would.
+    agreeAndBegin(accept) {
+        this.recordingAgreed = true;
+        this.agreementRequest = this.request('recordingConsent', {agree:true});
+        this.agreementRequest.catch(() => {});
+        return this.begin(accept);
     }
 
     async sendSignal(type, payload) {
@@ -586,6 +646,7 @@ export class VoiceCallClient {
     stopMedia() {
         this.generation++;
         this.listeners?.closeAll(); this.listenerIds = [];
+        this.recorder?.stop(); this.remoteStream = null; this.recordingProblem = false;
         this.env.clearTimeout(this.reconnectTimer);
         this.env.clearTimeout(this.audioDeadlineTimer); this.audioDeadlineTimer = null;
         const peer = this.pc; this.pc = null;

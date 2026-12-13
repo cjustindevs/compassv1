@@ -54,6 +54,7 @@ function initialize() {
             const csrf = document.querySelector('meta[name="csrf-token"]').content;
             client = new VoiceCallClient(root,config,{window,document,navigator,RTCPeerConnection:window.RTCPeerConnection,
                 MediaStream:window.MediaStream,AbortController:window.AbortController,csrf,fetch:window.fetch.bind(window),
+                AudioContext:window.AudioContext || window.webkitAudioContext,MediaRecorder:window.MediaRecorder,
                 setInterval:window.setInterval.bind(window),clearInterval:window.clearInterval.bind(window),
                 setTimeout:window.setTimeout.bind(window),clearTimeout:window.clearTimeout.bind(window)});
         } catch {
@@ -78,11 +79,24 @@ function initialize() {
         root.querySelector('[data-voice-consent-save]')?.addEventListener?.('click', async event => {
             const error = root.querySelector('[data-voice-consent-error]');
             if (!root.querySelector('[data-voice-consent-check]').checked) { error.textContent = 'Confirm voice consent to enable calls.'; return; }
+            if (!root.querySelector('[data-voice-recording-check]')?.checked) { error.textContent = 'Voice calls are recorded. Agree to the recording, or keep using messages.'; return; }
             event.target.disabled = true; error.textContent = '';
-            try { await client.request('consent', {voice_participation:true}); consentDialog.close(); client.poll(); }
+            try { await client.request('consent', {voice_participation:true, voice_recording:true}); consentDialog.close(); client.poll(); }
             catch (issue) { error.textContent = issue.message; }
             finally { event.target.disabled = false; }
         });
+        // Helper: agree to the recording once per session; the agree tap also starts (or answers) the call.
+        const agreement = root.querySelector('[data-voice-agreement-dialog]');
+        if (agreement) {
+            let answering = false;
+            client.onAgreementNeeded = accept => { answering = accept; root.querySelector('[data-voice-agreement-error]').textContent = ''; if (!agreement.open) agreement.showModal(); };
+            root.querySelector('[data-voice-agreement-cancel]')?.addEventListener?.('click', () => agreement.close());
+            root.querySelector('[data-voice-agreement-save]')?.addEventListener?.('click', () => {
+                if (!root.querySelector('[data-voice-agreement-check]').checked) { root.querySelector('[data-voice-agreement-error]').textContent = 'Agree that this call is recorded to continue.'; return; }
+                agreement.close();
+                client.agreeAndBegin(answering);
+            });
+        }
         if (!config.socket.key) { client.connect(null); return; }
         try {
             const pusher = new Pusher(config.socket.key,{cluster:'mt1',wsHost:config.socket.host || window.location.hostname,

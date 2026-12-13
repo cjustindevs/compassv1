@@ -652,6 +652,11 @@ Route::middleware(['auth'])->prefix('api')->group(function () {
         Route::post('/start', [VoiceCallController::class, 'start'])->middleware('throttle:voice-start')->name('voice.start');
         Route::post('/action', [VoiceCallController::class, 'action'])->middleware('throttle:voice-action')->name('voice.action');
         Route::post('/signal', [VoiceCallController::class, 'signal'])->middleware('throttle:voice-signal')->name('voice.signal');
+        // Call recording (Helper's browser): agreement, start of a recording, encrypted 10-second pieces.
+        Route::post('/recording-consent', [\App\Http\Controllers\VoiceRecordingController::class, 'consent'])->middleware('throttle:voice-start')->name('voice.recording.consent');
+        Route::post('/recordings', [\App\Http\Controllers\VoiceRecordingController::class, 'start'])->middleware('throttle:voice-recording')->name('voice.recording.start');
+        Route::post('/recordings/{recording}/chunks/{seq}', [\App\Http\Controllers\VoiceRecordingController::class, 'chunk'])
+            ->whereUuid('recording')->whereNumber('seq')->middleware('throttle:voice-recording')->name('voice.recording.chunk');
     });
     Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
     Route::post('/chat/typing', [ChatController::class, 'typing'])->name('chat.typing');

@@ -34,9 +34,11 @@ class VoiceSupervisionTest extends TestCase
         $session = Session::create(['seeker_id' => $profile->id, 'helper_id' => $helper->id, 'session_type' => 'voice', 'session_status' => 'active',
             'workflow_state' => 'session_active', 'helper_accepted_at' => now()->subMinute(), 'start_time' => now()->subMinute()]);
         $this->actingAs($seeker);
-        $purposes = ['privacy_policy', 'informed_consent', 'voice_participation'];
+        $purposes = ['privacy_policy', 'informed_consent', 'voice_participation', 'voice_recording'];
         if ($supervisionConsent) $purposes[] = 'voice_supervision';
-        foreach ($purposes as $purpose) app(ConsentService::class)->decide($seeker, $purpose, 'accepted', in_array($purpose, ['voice_participation', 'voice_supervision'], true) ? $session->id : null);
+        foreach ($purposes as $purpose) app(ConsentService::class)->decide($seeker, $purpose, 'accepted', in_array($purpose, ['voice_participation', 'voice_recording', 'voice_supervision'], true) ? $session->id : null);
+        // Voice calls are recorded: the Helper agreed for this session.
+        $session->update(['helper_recording_consent_at' => now()]);
         VoiceTurnCredential::create(['payload' => [['urls' => 'turn:relay.metered.ca:443?transport=tcp', 'username' => 'temporary-user', 'credential' => 'temporary-password']],
             'ready_at' => now()->subMinute(), 'expires_at' => now()->addHours(2)]);
 
@@ -104,7 +106,7 @@ class VoiceSupervisionTest extends TestCase
     {
         [$seeker, $helper, $session] = $this->room(false);
         ConsentRecord::where('purpose', 'voice_participation')->delete();
-        $this->actingAs($seeker)->postJson(route('voice.consent', $session), ['voice_participation' => true])->assertOk();
+        $this->actingAs($seeker)->postJson(route('voice.consent', $session), ['voice_participation' => true, 'voice_recording' => true])->assertOk();
         $this->assertDatabaseHas('consent_records', ['session_id' => $session->id, 'purpose' => 'voice_supervision', 'decision' => 'accepted']);
     }
 
@@ -114,8 +116,10 @@ class VoiceSupervisionTest extends TestCase
         $session->update(['session_type' => 'chat']);
         $html = $this->actingAs($seeker)->get(route('session.chat'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<p class="voice-call-supervised" data-voice-supervised role="status" hidden>/', $html);
-        $this->assertStringContainsString('A COMPASS Adviser is listening for supervision. Calls are not recorded.', $html);
-        $this->assertStringContainsString('I agree to voice calls and live supervision.', $html);
+        $this->assertStringContainsString('A COMPASS Adviser is listening for supervision.</p>', $html);
+        $this->assertStringContainsString('My supervising COMPASS Adviser may listen live', $html);
+        $this->assertStringContainsString('I agree that my voice calls in this session are recorded.', $html);
+        $this->assertStringNotContainsString('Calls are not recorded', $html);
         $this->assertStringNotContainsString('Audio is not recorded or transcribed. I can leave', $html);
     }
 

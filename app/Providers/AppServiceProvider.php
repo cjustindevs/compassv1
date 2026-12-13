@@ -35,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
                 }
             });
         }
-        foreach (['state'=>60,'credentials'=>10,'start'=>6,'action'=>60,'signal'=>120] as $action => $limit) {
+        foreach (['state'=>60,'credentials'=>10,'start'=>6,'action'=>60,'signal'=>120,'recording'=>30] as $action => $limit) {
             \Illuminate\Support\Facades\RateLimiter::for('voice-'.$action, fn (\Illuminate\Http\Request $request) =>
                 \Illuminate\Cache\RateLimiting\Limit::perMinute($limit)->by('voice:'.$action.':'.($request->user()?->id ?? $request->ip())));
         }

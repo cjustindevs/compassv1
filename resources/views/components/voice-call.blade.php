@@ -5,7 +5,10 @@
     $voiceConfig = ['sessionId'=>$session->id, 'userId'=>auth()->id(), 'socket'=>$configuration->publicSocket(),
         'state'=>route('voice.state',$session), 'credentials'=>route('voice.credentials',$session),
         'start'=>route('voice.start',$session), 'action'=>route('voice.action',$session), 'signal'=>route('voice.signal',$session),
-        'consent'=>route('voice.consent',$session), 'requestConsent'=>route('voice.consent-request',$session), 'role'=>auth()->user()->role];
+        'consent'=>route('voice.consent',$session), 'requestConsent'=>route('voice.consent-request',$session), 'role'=>auth()->user()->role,
+        // Call recording: the Helper's browser agrees, starts a recording and uploads its pieces.
+        'recordingConsent'=>route('voice.recording.consent',$session), 'recordingStart'=>route('voice.recording.start',$session),
+        'recordingChunk'=>url('/api/voice/'.$session->id.'/recordings/__RECORDING__/chunks/__SEQ__')];
     // Round icon controls (QA: icons instead of text). The label stays for screen readers and as the tooltip.
     $controls = [
         'start' => ['phone', 'Call', 'voice-btn voice-btn--go', 'disabled'],
@@ -24,10 +27,12 @@
         <div class="voice-call-heading"><h2>Voice support</h2><span class="voice-call-badge" data-voice-badge>Checking</span><time data-voice-duration hidden aria-label="Call duration">00:00</time></div>
         <h3 data-voice-title>Getting your call ready</h3>
         <p data-voice-status role="status" aria-live="polite">Checking call availability…</p>
-        <small>Calls are not recorded. Your supervising COMPASS Adviser may listen live to keep support safe. Leaving the call keeps this support session and text chat open.</small>
+        <small>Voice calls are recorded and encrypted for supervision and quality review, then deleted after the retention period. Your supervising COMPASS Adviser may also listen live to keep support safe. Leaving the call keeps this support session and text chat open.</small>
     </div>
     {{-- Live supervision is never hidden: both participants see this while an Adviser is listening. --}}
-    <p class="voice-call-supervised" data-voice-supervised role="status" hidden><x-ui-icon name="eye" /> A COMPASS Adviser is listening for supervision. Calls are not recorded.</p>
+    <p class="voice-call-supervised" data-voice-supervised role="status" hidden><x-ui-icon name="eye" /> A COMPASS Adviser is listening for supervision.</p>
+    {{-- Both participants see this whenever the call is on. --}}
+    <p class="voice-call-recording" data-voice-recording role="status" hidden><span class="voice-call-recording-dot" aria-hidden="true"></span> <span data-voice-recording-text>This call is recorded for supervision and quality review.</span></p>
     <div class="voice-call-actions">
         <button type="button" class="voice-consent-btn" data-voice-consent hidden>{{ auth()->user()->role === 'seeker' ? 'Enable voice calls' : 'Request voice call' }}</button>
         @foreach($controls as $name => [$icon, $label, $class, $state])
@@ -45,11 +50,24 @@
     @if(auth()->user()->role === 'seeker')
     <dialog data-voice-consent-dialog class="cm-dialog" data-tone="primary" aria-label="Voice participation consent">
         <div class="cm-scroll">
-            <div class="cm-head"><span class="cm-icon" aria-hidden="true"><x-ui-icon name="phone" /></span><div><h2 class="cm-title">Enable voice calls?</h2><p class="cm-text">I agree to live audio with my assigned Helper. My supervising COMPASS Adviser may listen live to keep support safe, and I will see a notice whenever they do. Calls are not recorded or transcribed. I can leave the call and continue with messages.</p></div></div>
-            <div class="cm-body"><label class="cm-check"><input type="checkbox" data-voice-consent-check> I agree to voice calls and live supervision.</label></div>
+            <div class="cm-head"><span class="cm-icon" aria-hidden="true"><x-ui-icon name="phone" /></span><div><h2 class="cm-title">Enable voice calls?</h2><p class="cm-text">Voice calls in COMPASS are recorded. The recording is encrypted, used only for Adviser supervision, competency evaluation, quality assurance, referral review, emergency verification and incident investigation, and deleted after the retention period. Calls are not transcribed. If you prefer not to be recorded, keep using messages.</p></div></div>
+            <div class="cm-body">
+                <label class="cm-check"><input type="checkbox" data-voice-consent-check> I agree to live audio with my assigned Helper. My supervising COMPASS Adviser may listen live, and I will see a notice when they do.</label>
+                <label class="cm-check"><input type="checkbox" data-voice-recording-check> I agree that my voice calls in this session are recorded.</label>
+            </div>
         </div>
         <p class="cm-error" data-voice-consent-error role="alert"></p>
         <div class="cm-actions"><button type="button" class="cm-btn cm-btn--secondary" data-voice-consent-cancel>Keep using messages</button><button type="button" class="cm-btn cm-btn--primary" data-voice-consent-save>Enable voice</button></div>
+    </dialog>
+    @endif
+    @if(auth()->user()->role === 'helper')
+    <dialog data-voice-agreement-dialog class="cm-dialog" data-tone="primary" aria-label="Call recording agreement">
+        <div class="cm-scroll">
+            <div class="cm-head"><span class="cm-icon" aria-hidden="true"><x-ui-icon name="microphone" /></span><div><h2 class="cm-title">This call will be recorded</h2><p class="cm-text">The Seeker agreed to recorded voice calls. Your browser records both voices while the call is on; the recording is encrypted and only your supervising Adviser can open it, with a stated purpose, for supervision and evaluation. Keep this page open during the call.</p></div></div>
+            <div class="cm-body"><label class="cm-check"><input type="checkbox" data-voice-agreement-check> I agree that my voice calls in this session are recorded.</label></div>
+        </div>
+        <p class="cm-error" data-voice-agreement-error role="alert"></p>
+        <div class="cm-actions"><button type="button" class="cm-btn cm-btn--secondary" data-voice-agreement-cancel>Not now</button><button type="button" class="cm-btn cm-btn--primary" data-voice-agreement-save>Agree and call</button></div>
     </dialog>
     @endif
     <script type="application/json" data-voice-config>@json($voiceConfig)</script>

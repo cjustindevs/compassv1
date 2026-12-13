@@ -12,8 +12,9 @@ class VoiceCallService
     {
         $consent = ConsentRecord::where('seeker_id',$session->seeker_id)->where('session_id',$session->id)
             ->where('purpose','voice_participation')->latest('id')->first();
+        // A voice call is always recorded (Privacy Notice, Appendix Q), so voice needs both agreements.
         return $consent && $consent->version === ConsentService::VERSION && $consent->consent_given
-            && !$consent->withdrawn && $consent->decision === 'accepted';
+            && !$consent->withdrawn && $consent->decision === 'accepted' && app(VoiceRecordingService::class)->seekerConsented($session);
     }
     public function authorize(User $user, Session $session): void
     {
@@ -27,6 +28,13 @@ class VoiceCallService
         $consent = ConsentRecord::where('seeker_id',$session->seeker_id)->where('session_id',$session->id)
             ->where('purpose','voice_participation')->latest('id')->first();
         abort_unless($consent && $consent->version === ConsentService::VERSION && $consent->consent_given && !$consent->withdrawn && $consent->decision === 'accepted', 409, 'Voice participation consent is required.');
+        abort_unless(app(VoiceRecordingService::class)->seekerConsented($session), 409, 'Voice calls are recorded, so recording consent is required.');
+    }
+
+    /** The Helper agrees to the recording once per session, before their first call. */
+    private function requireHelperAgreement(User $user, Session $session): void
+    {
+        abort_if($user->role === 'helper' && !app(VoiceRecordingService::class)->helperConsented($session), 409, 'Agree that this call is recorded before you call.');
     }
 
     public function stale(VoiceCall $call): bool
@@ -44,6 +52,7 @@ class VoiceCallService
             $call->update(['status'=>$status, 'end_reason'=>$reason, 'ended_at'=>now()]);
             VoiceSignalPacket::where('call_id', $call->id)->delete();
             app(VoiceSupervisionService::class)->endForCall($call->id);
+            app(VoiceRecordingService::class)->finishCall($call->id);
             SupportAudit::record('voice_call_'.$status, Session::findOrFail($call->session_id), ['call_id'=>$call->id,'reason'=>$reason]);
         }
         return $call;
@@ -83,6 +92,7 @@ class VoiceCallService
                 'voice_consent_required'=>!$this->hasConsent($session),
                 'voice_requested'=>\App\Models\AuditLog::where('target_type',$session->getTable())->where('target_id',$session->id)->where('action','voice_consent_requested')->exists(),
                 'session'=>app(SessionDurationService::class)->state($session->fresh()),
+                'recording'=>$this->recordingState($user, $session->fresh()),
                 'call'=>$call ? $this->present($call,$user) : null,
                 // Advisers listening live (receive-only). Each participant sends them a copy of their own audio,
                 // and sees a notice while the list is not empty.
@@ -97,6 +107,7 @@ class VoiceCallService
         return DB::transaction(function () use ($user,$session) {
             $session = Session::whereKey($session->id)->lockForUpdate()->firstOrFail();
             $this->authorize($user,$session);
+            $this->requireHelperAgreement($user,$session);
             $open = VoiceCall::where('session_id',$session->id)->whereIn('status',VoiceCall::OPEN)->first();
             if ($open && $this->stale($open)) { $this->timeOut($open); $open=null; }
             abort_if($open !== null,409,'A call is already in progress.');
@@ -126,6 +137,7 @@ class VoiceCallService
             }
             if ($action === 'accept') {
                 abort_unless($user->id === $call->callee_user_id && $call->status === 'ringing',409);
+                $this->requireHelperAgreement($user,$session);
                 $call->update(['status'=>'connecting','accepted_at'=>now(),'caller_seen_at'=>now(),'callee_seen_at'=>now()]);
             } elseif ($action === 'connected') {
                 abort_unless(in_array($call->status,['connecting','connected'],true),409);
@@ -134,6 +146,21 @@ class VoiceCallService
             }
             return $call;
         });
+    }
+
+    /**
+     * Recording state for the call panel: every voice call is recorded; the Helper's browser does the
+     * recording, once the Helper has agreed for this session.
+     *
+     * @return array{required:bool,agreement_required:bool,record:bool}
+     */
+    private function recordingState(User $user, Session $session): array
+    {
+        $recordings = app(VoiceRecordingService::class);
+        $helper = $user->role === 'helper' && (int) $session->helper?->user_account_id === (int) $user->id;
+
+        return ['required'=>true, 'agreement_required'=>$helper && !$recordings->helperConsented($session),
+            'record'=>$helper && $recordings->helperConsented($session) && $recordings->seekerConsented($session)];
     }
 
     /**

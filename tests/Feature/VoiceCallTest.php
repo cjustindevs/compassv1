@@ -28,7 +28,9 @@ class VoiceCallTest extends TestCase
         $session = Session::create(['seeker_id'=>$profile->id,'helper_id'=>$helper->id,'session_type'=>'voice','session_status'=>'active',
             'workflow_state'=>'session_active','helper_accepted_at'=>now()->subMinute(),'start_time'=>now()->subMinute()]);
         $this->actingAs($seeker);
-        foreach (['privacy_policy','informed_consent','voice_participation'] as $purpose) app(ConsentService::class)->decide($seeker,$purpose,'accepted',$purpose==='voice_participation'?$session->id:null);
+        foreach (['privacy_policy','informed_consent','voice_participation','voice_recording'] as $purpose) app(ConsentService::class)->decide($seeker,$purpose,'accepted',in_array($purpose,['voice_participation','voice_recording'],true)?$session->id:null);
+        // Voice calls are recorded: the Helper agreed for this session.
+        $session->update(['helper_recording_consent_at'=>now()]);
         VoiceTurnCredential::create(['payload'=>[['urls'=>'turn:relay.metered.ca:443?transport=tcp','username'=>'temporary-user','credential'=>'temporary-password']],
             'ready_at'=>now()->subMinute(),'expires_at'=>now()->addHours(2)]);
         return [$seeker,$helperUser,$session];
@@ -132,12 +134,15 @@ class VoiceCallTest extends TestCase
         $concern=ConcernCategory::create(['concern_name'=>'Study stress','is_active'=>true]);
         $session->update(['helper_id'=>null,'session_status'=>'screening_completed','start_time'=>null,'helper_accepted_at'=>null,
             'workflow_state'=>'session_preferences_required','concern_id'=>$concern->id,'risk_level'=>'low']);
-        $this->post(route('request.preferences.process'),['support_mode'=>'voice','preferred_language'=>'English'])->assertSessionHasErrors('voice_participation');
-        $this->post(route('request.preferences.process'),['support_mode'=>'voice','preferred_language'=>'English','voice_participation'=>'1'])->assertRedirect(route('request.matching'));
+        $this->post(route('request.preferences.process'),['support_mode'=>'voice','preferred_language'=>'English'])->assertSessionHasErrors(['voice_participation','voice_recording']);
+        // Voice calls are recorded: agreeing to the call alone is not enough.
+        $this->post(route('request.preferences.process'),['support_mode'=>'voice','preferred_language'=>'English','voice_participation'=>'1'])->assertSessionHasErrors('voice_recording');
+        $this->post(route('request.preferences.process'),['support_mode'=>'voice','preferred_language'=>'English','voice_participation'=>'1','voice_recording'=>'1'])->assertRedirect(route('request.matching'));
         $this->assertSame('voice',$session->fresh()->session_type);
         $this->assertSame('voice',$session->fresh()->queue->preferred_session_type);
-        $this->assertFalse($session->fresh()->voice_recording_consent);
+        $this->assertTrue($session->fresh()->voice_recording_consent);
         $this->assertDatabaseHas('consent_records',['session_id'=>$session->id,'purpose'=>'voice_participation','decision'=>'accepted']);
+        $this->assertDatabaseHas('consent_records',['session_id'=>$session->id,'purpose'=>'voice_recording','decision'=>'accepted']);
     }
 
     public function test_preferences_show_voice_even_when_unavailable_and_enable_it_only_after_preparation(): void
@@ -368,9 +373,10 @@ class VoiceCallTest extends TestCase
         $this->postJson(route('voice.consent-request',$session))->assertOk();
         $this->assertSame(1,\App\Models\Notification::where('popup_event_key','voice-consent:'.$session->id)->count());
         $this->actingAs($seeker)->postJson(route('voice.consent',$session),[])->assertUnprocessable();
-        $this->postJson(route('voice.consent',$session),['voice_participation'=>true])->assertOk();
+        $this->postJson(route('voice.consent',$session),['voice_participation'=>true])->assertUnprocessable()->assertJsonValidationErrors('voice_recording');
+        $this->postJson(route('voice.consent',$session),['voice_participation'=>true,'voice_recording'=>true])->assertOk();
         $count=ConsentRecord::count();
-        $this->postJson(route('voice.consent',$session),['voice_participation'=>true])->assertOk();
+        $this->postJson(route('voice.consent',$session),['voice_participation'=>true,'voice_recording'=>true])->assertOk();
         $this->assertSame($count,ConsentRecord::count());
         $call=$this->postJson(route('voice.start',$session))->assertOk()->json('call.id');
         $this->actingAs($helper)->postJson(route('voice.action',$session),['call_id'=>$call,'action'=>'accept'])->assertOk();

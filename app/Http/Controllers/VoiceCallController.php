@@ -16,18 +16,25 @@ class VoiceCallController extends Controller
     {
         \Illuminate\Support\Facades\Gate::authorize('participate',$session);
         abort_unless($request->user()->role === 'seeker' && $request->user()->is_active,403);
-        $request->validate(['voice_participation'=>'required|accepted']);
+        $request->validate(['voice_participation'=>'required|accepted','voice_recording'=>'required|accepted'],
+            ['voice_recording.required'=>'Voice calls are recorded. Agree to the recording to enable voice, or keep using messages.',
+             'voice_recording.accepted'=>'Voice calls are recorded. Agree to the recording to enable voice, or keep using messages.']);
         DB::transaction(function () use ($request,$session) {
             $case = Session::lockForUpdate()->findOrFail($session->id);
             \Illuminate\Support\Facades\Gate::authorize('participate',$case);
             app(\App\Services\SessionDurationService::class)->expire($case);
             abort_unless($case->isActive() && $case->helper_accepted_at && $case->start_time,409);
             abort_unless(app(\App\Services\ConsentService::class)->isFull($case->seeker),409,'Current support consent is required.');
-            if (!$this->calls->hasConsent($case)) app(\App\Services\ConsentService::class)->decide($request->user(),'voice_participation','accepted',$case->id);
-            // The same agreement now names live supervision: the supervising Adviser may listen; nothing is recorded.
-            if (!app(\App\Services\VoiceSupervisionService::class)->hasConsent($case)) app(\App\Services\ConsentService::class)->decide($request->user(),'voice_supervision','accepted',$case->id,null,'Supervising Adviser may listen live; no recording.');
+            $consents = app(\App\Services\ConsentService::class);
+            $recordings = app(\App\Services\VoiceRecordingService::class);
+            if (!$this->calls->hasConsent($case)) $consents->decide($request->user(),'voice_participation','accepted',$case->id,null,'Live audio with the assigned Helper.');
+            // Voice calls are recorded (Privacy Notice, Appendix Q): a separate consent record for the recording.
+            if (!$recordings->seekerConsented($case)) $consents->decide($request->user(),'voice_recording','accepted',$case->id,null,\App\Services\VoiceRecordingService::SEEKER_SCOPE);
+            // The same agreement names live supervision: the supervising Adviser may listen.
+            if (!app(\App\Services\VoiceSupervisionService::class)->hasConsent($case)) $consents->decide($request->user(),'voice_supervision','accepted',$case->id,null,'Supervising Adviser may listen live.');
+            $case->update(['voice_consent_obtained'=>true,'voice_recording_consent'=>true]);
         });
-        return response()->json(['message'=>'Voice enabled. You can start or accept a call.']);
+        return response()->json(['message'=>'Voice enabled. Calls in this session are recorded. You can start or accept a call.']);
     }
 
     public function requestConsent(Request $request, Session $session)
