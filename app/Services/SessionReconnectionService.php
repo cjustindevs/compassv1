@@ -347,7 +347,7 @@ class SessionReconnectionService
             }if (! app(HelperEligibilityService::class)->allows($helper, $session) || ! $helper->canHandleRiskLevel($session->matchingRiskLevel()) || (($session->requires_immediate_action || $session->risk_level === 'emergency') && !$session->permitsEmergencySupport() && !$session->permitsParallelScreeningSupport()) || DB::table('helper_conflicts')->where('helper_id', $helper->id)->where('seeker_id', $session->seeker_id)->exists()) {
                 throw ValidationException::withMessages(['connection' => 'Eligibility changed. Ask the Moderator to review this replacement.']);
             }
-            $continuation = Session::create(['seeker_id' => $session->seeker_id, 'helper_id' => $helper->id, 'concern_id' => $session->concern_id, 'concern_category' => $session->concern_category, 'risk_level' => $session->risk_level, 'session_type' => $session->session_type, 'peer_support_approved_at' => $session->peer_support_approved_at, 'requires_closer_monitoring' => $session->requires_closer_monitoring, 'session_status' => 'active', 'start_time' => $session->start_time, 'helper_accepted_at' => now(), 'created_date' => now(), 'submitted_at' => $session->submitted_at, 'review_adviser_id' => $helper->adviser_id]);
+            $continuation = Session::create(['seeker_id' => $session->seeker_id, 'helper_id' => $helper->id, 'concern_id' => $session->concern_id, 'concern_category' => $session->concern_category, 'risk_level' => $session->risk_level, 'session_type' => $session->session_type, 'preferred_language' => $session->preferred_language, 'voice_recording_consent' => $session->voice_recording_consent, 'peer_support_approved_at' => $session->peer_support_approved_at, 'requires_closer_monitoring' => $session->requires_closer_monitoring, 'session_status' => 'active', 'start_time' => $session->start_time, 'helper_accepted_at' => now(), 'created_date' => now(), 'submitted_at' => $session->submitted_at, 'review_adviser_id' => $helper->adviser_id]);
             if ($session->permitsEmergencySupport()) {
                 $alert = $session->supportEmergencyAlert ?? $session->emergencyAlerts()->whereNotIn('status', ['resolved','closed'])->latest('id')->firstOrFail();
                 $continuation->forceFill([
@@ -358,7 +358,11 @@ class SessionReconnectionService
                 ])->save();
                 SupportAudit::record('emergency_support_continued', $alert, ['original_session_id'=>$session->id,'continuation_id'=>$continuation->id]);
             }
-            $continuation->forceFill(['helper_heartbeat_at' => now()])->save();
+            $continuation->forceFill(['helper_heartbeat_at' => now(), 'seeker_heartbeat_at' => $session->seeker_heartbeat_at])->save();
+            // The Seeker's voice agreements were given for this conversation, so they carry over; the new Helper
+            // still agrees to the recording themselves before their first call.
+            \App\Models\ConsentRecord::where('session_id', $session->id)->whereIn('purpose', ['voice_participation', 'voice_recording'])->orderBy('id')->get()
+                ->each(fn ($consent) => $consent->replicate()->fill(['session_id' => $continuation->id])->save());
             $session->forceFill(['session_status' => 'completed', 'completion_status' => 'completed', 'end_time' => now(), 'completion_reason' => 'connection_handoff'])->save();
             $incident->update(['status' => 'transferred', 'continuation_id' => $continuation->id, 'resolved_at' => now()]);
             $session->helper?->syncSessionCounters();

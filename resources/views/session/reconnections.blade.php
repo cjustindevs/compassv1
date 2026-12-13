@@ -40,6 +40,9 @@
             @endif
             <a class="ru-button" href="{{ route('moderator.sessions.show',$incident->session_id) }}">View session status</a>
         @else
+            @if($incident->status === 'offered' && $incident->session->isActive() && auth()->user()->helper)
+                @include('session.partials.handoff-brief', ['brief' => app(\App\Services\SessionHandoffService::class)->brief($incident->session, auth()->user()->helper), 'open' => true])
+            @endif
             <p class="ru-muted">Earlier private messages are not shared. Please introduce yourself when the new chat opens.</p>
             <form method="POST" action="{{ route('reconnections.accept',$incident) }}" class="ru-actions" data-connection-form>@csrf<button type="submit" name="accept" value="1">Accept and open chat</button><button type="submit" name="accept" value="0" class="cr-secondary">Decline offer</button></form>
         @endif

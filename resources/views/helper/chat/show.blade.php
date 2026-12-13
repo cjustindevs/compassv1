@@ -356,6 +356,10 @@
             <ul data-coach-list aria-live="polite"></ul>
         </section>
         @endif
+        @php $handoffBrief = app(\App\Services\SessionHandoffService::class)->forContinuation($session, auth()->user()->helper); @endphp
+        @if($handoffBrief)
+            @include('session.partials.handoff-brief', ['brief' => $handoffBrief])
+        @endif
         <x-voice-call :session="$session" />
         <!-- Messages -->
         <div class="chat-window">

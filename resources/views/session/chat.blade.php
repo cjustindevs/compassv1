@@ -384,6 +384,7 @@
             </div>
         </div>
 
+        @include('session.partials.earlier-conversation', ['earlier' => app(\App\Services\SessionHandoffService::class)->earlierMessages($session)])
         <x-voice-call :session="$session" />
         <!-- Messages -->
         <div class="chat-messages" id="chatMessages">

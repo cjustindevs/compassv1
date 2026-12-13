@@ -117,7 +117,7 @@ class HelperSessionController extends Controller
             ->with('success', 'Session started. You can now communicate with the help seeker.');
     }
 
-    private function getScreeningSummary(Session $session): array
+    public function getScreeningSummary(Session $session): array
     {
         // Never borrow a newer screening from another request by this Seeker.
         $records = $session->screeningResponses->sortBy('id');

@@ -35,9 +35,10 @@ class SeekerHistoryService
     }
 
     /** What the Helper reading the brief should know before starting. */
-    public function forBrief(Session $session, Helper $viewer): array
+    /** $exclude: sessions that are part of this one (an interrupted session a replacement Helper continues). */
+    public function forBrief(Session $session, Helper $viewer, array $exclude = []): array
     {
-        $past = Session::with(['concern', 'report'])->where('seeker_id', $session->seeker_id)->whereKeyNot($session->id)
+        $past = Session::with(['concern', 'report'])->where('seeker_id', $session->seeker_id)->whereKeyNot($session->id)->whereNotIn('id', $exclude)
             ->whereIn('session_status', self::FINISHED)->orderByDesc('id')->get();
         $zone = config('app.schedule_timezone', 'Asia/Manila');
 

@@ -152,6 +152,45 @@ class SessionReconnectionTest extends TestCase
         $this->actingAs($this->seekerUser)->withSession(['session_id' => $this->session->id])->get('/session/chat')->assertOk()->assertViewHas('session', fn ($s) => $s->id === $next->id);
     }
 
+    public function test_the_replacement_helper_gets_a_brief_and_the_seeker_keeps_their_earlier_messages(): void
+    {
+        $i = $this->incident();
+        Message::create(['session_id' => $this->session->id, 'sender_id' => $this->seekerUser->id, 'sender' => 'seeker', 'message_text' => 'Private original conversation', 'sent_datetime' => now()]);
+        $u = $this->replacement();
+        $this->travel(2)->minutes();
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.choose', $this->session), ['decision' => 'replace'])->assertOk();
+
+        $this->actingAs($u)->get('/helper/reconnections')->assertOk()->assertSee('Handoff brief')->assertDontSee('Private original conversation');
+        $this->post(route('reconnections.accept', $i), ['accept' => 1])->assertSessionHasNoErrors();
+        $next = Session::findOrFail($i->fresh()->continuation_id);
+        $this->get('/helper/chat/'.$next->id)->assertOk()->assertSee('Handoff brief')->assertDontSee('Private original conversation');
+        $brief = app(\App\Services\SessionHandoffService::class)->forContinuation($next, $u->helper);
+        $this->assertSame(0, $brief['history']['total'], 'The interrupted session is part of this conversation, not an earlier one.');
+
+        $this->actingAs($this->seekerUser)->withSession(['session_id' => $next->id])->get('/session/chat')->assertOk()
+            ->assertSee('Private original conversation')->assertSee("Your new Helper can't see the messages above.", false);
+    }
+
+    public function test_voice_agreements_carry_over_to_the_continued_session(): void
+    {
+        $this->session->update(['session_type' => 'voice', 'voice_recording_consent' => true]);
+        foreach (['voice_participation', 'voice_recording'] as $purpose) {
+            \App\Models\ConsentRecord::create(['seeker_id' => $this->session->seeker_id, 'session_id' => $this->session->id, 'purpose' => $purpose, 'scope' => 'Voice',
+                'decision' => 'accepted', 'version' => \App\Services\ConsentService::VERSION, 'consent_given' => true, 'consent_date' => now(), 'withdrawn' => false]);
+        }
+        $this->assertTrue(app(\App\Services\VoiceCallService::class)->hasConsent($this->session));
+        $i = $this->incident();
+        $u = $this->replacement();
+        $this->travel(2)->minutes();
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.choose', $this->session), ['decision' => 'replace'])->assertOk();
+        $this->actingAs($u)->post(route('reconnections.accept', $i), ['accept' => 1])->assertSessionHasNoErrors();
+        $next = Session::findOrFail($i->fresh()->continuation_id);
+        $this->assertSame('voice', $next->session_type);
+        $this->assertTrue($next->voice_recording_consent);
+        $this->assertTrue(app(\App\Services\VoiceCallService::class)->hasConsent($next));
+        $this->assertFalse(app(\App\Services\VoiceRecordingService::class)->helperConsented($next), 'The new Helper agrees to the recording themselves.');
+    }
+
     public function test_emergency_replacement_preserves_original_review_without_copying_messages(): void
     {
         $alert = app(\App\Services\EmergencyEscalationService::class)->escalateEmergency($this->session, $this->session->seeker);
