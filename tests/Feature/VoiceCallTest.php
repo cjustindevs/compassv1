@@ -421,6 +421,8 @@ class VoiceCallTest extends TestCase
             'caller_user_id' => $seeker->id, 'callee_user_id' => $helper->id,
             'status' => 'ended', 'connected_at' => now()->subMinutes(18), 'ended_at' => now()->subMinute(),
         ]);
+        // After the call the Seeker writes, and that message goes unanswered.
+        \App\Models\Message::create(['session_id' => $session->id, 'sender_id' => $seeker->id, 'sender' => 'seeker', 'message_text' => 'Thank you, one more thing.', 'sent_datetime' => now()]);
 
         $this->artisan('sessions:check-no-response')->assertSuccessful();
         $this->assertNull($session->fresh()->no_response_escalated_at);
@@ -429,7 +431,7 @@ class VoiceCallTest extends TestCase
         $this->assertNotNull($session->fresh()->no_response_escalated_at);
         $notice = \App\Models\Notification::where('user_account_id', $moderator->id)
             ->where('title', 'Helper not responding')->sole();
-        $this->assertStringContainsString('16 minutes when detected', $notice->message);
+        $this->assertStringContainsString('15 minutes when detected', $notice->message);
         $this->artisan('sessions:check-no-response')->assertSuccessful();
         $this->assertSame(1, \App\Models\Notification::where('user_account_id', $moderator->id)
             ->where('title', 'Helper not responding')->count());

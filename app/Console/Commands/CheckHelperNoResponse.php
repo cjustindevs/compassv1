@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Helper;
+use App\Models\Message;
 use App\Models\Notification;
 use App\Models\Session;
 use App\Models\User;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 class CheckHelperNoResponse extends Command
 {
     protected $signature = 'sessions:check-no-response';
-    protected $description = 'Escalate active sessions where the helper has not responded within five minutes';
+    protected $description = 'Escalate active sessions where the Seeker has waited five minutes for a Helper reply';
 
     public function handle(): int
     {
@@ -50,11 +51,24 @@ class CheckHelperNoResponse extends Command
                     if ($audioAt && $audioAt->gt($lastResponse)) {
                         $lastResponse = $audioAt;
                     }
-                    // Give a completed call the same response window as a message.
-                    if ($lastResponse->gt(now()->subMinutes(5))) {
+                    // A Helper is only "not responding" when someone is waiting on them: either they have not
+                    // replied at all since the session started, or the Seeker's latest message is unanswered.
+                    // Two people pausing quietly, or a Seeker who has left, is not a Helper failure.
+                    $responded = $session->last_helper_message_at || $audioAt;
+                    $lastSeeker = Message::where('session_id', $session->id)->where('sender', 'seeker')->max('sent_datetime');
+                    $lastSeeker = $lastSeeker ? \Illuminate\Support\Carbon::parse($lastSeeker) : null;
+                    if (! $responded) {
+                        $waitingSince = $session->start_time;
+                    } elseif ($lastSeeker && $lastSeeker->gt($lastResponse)) {
+                        $waitingSince = $lastSeeker;
+                    } else {
                         return;
                     }
-                    $minutes = max(5, (int) $lastResponse->diffInMinutes(now()));
+                    // Give a completed call the same response window as a message.
+                    if ($waitingSince->gt(now()->subMinutes(5))) {
+                        return;
+                    }
+                    $minutes = max(5, (int) $waitingSince->diffInMinutes(now()));
 
                     $session->update(['no_response_escalated_at' => now()]);
 
@@ -65,7 +79,7 @@ class CheckHelperNoResponse extends Command
                         Notification::create([
                             'user_account_id' => $userId,
                             'title' => 'Helper not responding',
-                            'message' => 'Session #' . $session->id . ': no Helper response for ' . $minutes . ' minutes when detected. Open the session for current status.',
+                            'message' => 'Session #' . $session->id . ': the Seeker has waited for a Helper reply for ' . $minutes . ' minutes when detected. Open the session for current status.',
                             'notification_type' => 'session',
                             'type_icon' => 'fa-comment-slash',
                             'link' => '/adviser/sessions/' . $session->id,
@@ -76,7 +90,7 @@ class CheckHelperNoResponse extends Command
                         Notification::create([
                             'user_account_id' => $moderatorUserId,
                             'title' => 'Helper not responding',
-                            'message' => 'Session #' . $session->id . ': no Helper response for ' . $minutes . ' minutes when detected. Review the current connection before reassigning.',
+                            'message' => 'Session #' . $session->id . ': the Seeker has waited for a Helper reply for ' . $minutes . ' minutes when detected. Review the current connection before reassigning.',
                             'notification_type' => 'session',
                             'type_icon' => 'fa-comment-slash',
                             'link' => '/moderator/queue',

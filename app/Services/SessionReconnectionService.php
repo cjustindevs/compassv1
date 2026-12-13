@@ -56,6 +56,10 @@ class SessionReconnectionService
             $session->forceFill(['helper_heartbeat_at' => now()])->save();
             $incident = $this->current($session);
             if ($incident && in_array($incident->status, ['interrupted', 'waiting', 'requested', 'offered'])) {
+                // A replacement Helper holding an offer is told it was withdrawn, instead of it silently vanishing.
+                if ($incident->status === 'offered' && $incident->offered_helper_id) {
+                    $this->notice(Helper::find($incident->offered_helper_id)?->user_account_id, 'Replacement offer withdrawn: the original Helper reconnected', '/helper/reconnections');
+                }
                 $incident->update(['status' => 'reconnected', 'resolved_at' => now()]);
                 SupportAudit::record('helper_reconnected', $session);
                 $this->staff($session, 'Helper reconnected');

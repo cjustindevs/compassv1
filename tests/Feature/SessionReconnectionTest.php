@@ -79,7 +79,17 @@ class SessionReconnectionTest extends TestCase
         $this->actingAs($replacement)->postJson(route('reconnections.heartbeat', $this->session))->assertForbidden();
         $this->actingAs($this->helperUser)->postJson(route('reconnections.heartbeat', $this->session))->assertNoContent();
         $this->assertSame('reconnected', $i->fresh()->status);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $replacement->id, 'title' => 'Replacement offer withdrawn: the original Helper reconnected']);
         $this->actingAs($replacement)->postJson(route('reconnections.accept', $i), ['accept' => true])->assertUnprocessable();
+    }
+
+    public function test_the_reconnected_notice_is_only_shown_briefly(): void
+    {
+        $this->incident();
+        $this->actingAs($this->helperUser)->postJson(route('reconnections.heartbeat', $this->session))->assertNoContent();
+        $this->getJson(route('reconnections.state', $this->session))->assertOk()->assertJson(['status' => 'reconnected', 'recovered_seconds' => 0]);
+        $this->travel(2)->minutes();
+        $this->assertSame(120, $this->getJson(route('reconnections.state', $this->session))->json('recovered_seconds'));
     }
 
     public function test_grace_period_and_duplicate_choice(): void

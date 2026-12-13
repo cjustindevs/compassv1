@@ -706,9 +706,16 @@ class ConsentReferralEmergencyTest extends TestCase
 
         $session->forceFill([
             'start_time' => now()->subMinutes(30),
-            'last_helper_message_at' => now()->subMinutes(6),
+            'last_helper_message_at' => now()->subMinutes(7),
         ])->save();
+        \App\Models\Message::where('session_id', $session->id)->update(['sent_datetime' => now()->subMinutes(20)]);
 
+        // Both people quiet: nobody is waiting on the Helper, so nothing escalates.
+        $this->artisan('sessions:check-no-response')->assertSuccessful();
+        $this->assertNull($session->fresh()->no_response_escalated_at);
+
+        // The Seeker's message has gone unanswered for six minutes.
+        \App\Models\Message::create(['session_id' => $session->id, 'sender_id' => $seekerUser->id, 'sender' => 'seeker', 'message_text' => 'Are you there?', 'sent_datetime' => now()->subMinutes(6)]);
         $this->artisan('sessions:check-no-response')->assertSuccessful();
         $session->refresh();
         $this->assertNotNull($session->no_response_escalated_at);
@@ -722,5 +729,19 @@ class ConsentReferralEmergencyTest extends TestCase
         $session->refresh();
         $this->assertNotNull($session->last_helper_message_at);
         $this->assertNull($session->no_response_escalated_at, 'A helper message must clear the last escalation.');
+    }
+
+    public function test_a_helper_who_never_replies_after_the_session_starts_is_escalated(): void
+    {
+        Event::fake();
+
+        [, $helper] = $this->readyHelper();
+        $session = $this->activeSession($helper, $this->seekerUser());
+        $session->forceFill(['start_time' => now()->subMinutes(6), 'last_helper_message_at' => null])->save();
+
+        $this->artisan('sessions:check-no-response')->assertSuccessful();
+        $this->assertNotNull($session->fresh()->no_response_escalated_at);
+        $this->assertStringContainsString('waited for a Helper reply for 6 minutes',
+            Notification::where('user_account_id', $helper->adviser->user_account_id)->where('title', 'Helper not responding')->latest('id')->value('message'));
     }
 }

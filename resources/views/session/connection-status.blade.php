@@ -52,9 +52,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  const active=Boolean(data.active);
  const interrupted=['interrupted','waiting','requested','offered'].includes(data.status);
  const ended=!active&&(interrupted||data.status==='reconnected');
- const recovered=data.status==='reconnected'&&active;
+ // The "connected again" notice is shown briefly, not for the rest of the session.
+ const recovered=data.status==='reconnected'&&active&&data.recovered_seconds!==null&&data.recovered_seconds<90;
  box.hidden=!interrupted&&!recovered&&!ended;
- const text=ended?'This conversation has ended. If you still need support, you can start a new request.':recovered?'Your Helper is connected again. You can continue your conversation.':data.status==='offered' ? 'A replacement Helper is reviewing the offer. We will open the new chat when they accept.':data.status==='requested' ? 'Your Moderator has been notified that you would like another Helper. Please wait while they review availability.':data.status==='waiting' ? 'You chose to keep waiting. We will let you know when your Helper reconnects.':data.can_choose?'Your Helper has not reconnected yet. You can keep waiting or ask the Moderator to find another available Helper.':'We have lost contact with your Helper and notified the Moderator. Please allow two minutes for reconnection before choosing another Helper.';
+ const text=helper?(ended?'This session has ended.':recovered?'You are connected again. The Seeker has been told you are back.':'Your connection dropped and the Seeker was told you are reconnecting. Keep this page open.'):ended?'This conversation has ended. If you still need support, you can start a new request.':recovered?'Your Helper is connected again. You can continue your conversation.':data.status==='offered' ? 'A replacement Helper is reviewing the offer. We will open the new chat when they accept.':data.status==='requested' ? 'Your Moderator has been notified that you would like another Helper. Please wait while they review availability.':data.status==='waiting' ? 'You chose to keep waiting. We will let you know when your Helper reconnects.':data.can_choose?'Your Helper has not reconnected yet. You can keep waiting or ask the Moderator to find another available Helper.':'We have lost contact with your Helper and notified the Moderator. Please allow two minutes for reconnection before choosing another Helper.';
  box.querySelector('[data-connection-text]').textContent=text;
  if(dialog){
  dialog.querySelector('[data-connection-text]').textContent=text;

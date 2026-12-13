@@ -17,6 +17,7 @@ class SessionReconnectionController extends Controller
         $minutes = $incident ? $service->absentMinutes($session, $incident) : 0;
 
         return response()->json(['incident_id'=>$incident?->id, 'absent_minutes'=>$minutes, 'show_absence_notice'=>$minutes >= 10,
+            'recovered_seconds' => $incident?->status === 'reconnected' && $incident->resolved_at ? max(0, (int) $incident->resolved_at->diffInSeconds(now(), false)) : null,
             'status' => $incident?->status, 'active' => $session->isActive(), 'can_choose' => $session->isActive() && $incident && in_array($incident->status, ['interrupted', 'waiting', 'requested', 'offered']) && $incident->detected_at->lte(now()->subMinutes(2)), 'transferred' => (bool) $incident?->continuation_id])->header('Cache-Control','no-store, private');
     }
 
