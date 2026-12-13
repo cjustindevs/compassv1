@@ -60,7 +60,7 @@ class SessionReconnectionTest extends TestCase
         return $u;
     }
 
-    public function test_detection_is_idempotent_and_notifies_moderator(): void
+    public function test_detection_is_idempotent_and_tells_the_seeker_without_notifying_moderators(): void
     {
         $m = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
         $this->incident();
@@ -68,7 +68,8 @@ class SessionReconnectionTest extends TestCase
         app(SessionReconnectionService::class)->detect();
         $this->assertDatabaseCount('session_reconnections', 1);
         $this->assertSame($count, Notification::count());
-        $this->assertDatabaseHas('notifications', ['user_account_id' => $m->id, 'title' => 'Helper connection interrupted']);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $this->seekerUser->id, 'title' => 'Your Helper is reconnecting']);
+        $this->assertSame(0, Notification::where('user_account_id', $m->id)->count(), 'Moderators are not paged for a routine interruption.');
     }
 
     public function test_only_owner_can_heartbeat_and_reconnect_cancels_offer(): void
@@ -137,8 +138,8 @@ class SessionReconnectionTest extends TestCase
         $u = $this->replacement();
         $this->travel(2)->minutes();
         $this->actingAs($this->seekerUser)->postJson(route('reconnections.choose', $this->session), ['decision' => 'replace'])->assertOk();
-        $m = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
-        $this->actingAs($m)->post(route('reconnections.offer', $i))->assertSessionHasNoErrors();
+        // The offer goes out automatically; no Moderator step is needed.
+        $this->assertSame('offered', $i->fresh()->status);
         $this->assertSame($u->helper->id, $i->fresh()->offered_helper_id);
         $deadline = app(SessionDurationService::class)->state($this->session)['remaining_seconds'];
         $this->actingAs($u)->post(route('reconnections.accept', $i), ['accept' => 1])->assertSessionHasNoErrors();
@@ -314,5 +315,56 @@ class SessionReconnectionTest extends TestCase
         $this->session->forceFill(['seeker_heartbeat_at' => now()])->save();
         $this->artisan('sessions:check-no-response')->assertSuccessful();
         $this->assertNotNull($this->session->fresh()->no_response_escalated_at);
+    }
+    public function test_a_declined_or_lapsed_offer_moves_to_the_next_helper_and_moderators_hear_only_when_nobody_is_left(): void
+    {
+        $m = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+        $i = $this->incident();
+        $first = $this->replacement();
+        $this->travel(2)->minutes();
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.choose', $this->session), ['decision' => 'replace'])->assertOk();
+        $this->assertSame($first->helper->id, $i->fresh()->offered_helper_id);
+
+        $second = $this->replacement();
+        $this->actingAs($first)->post(route('reconnections.accept', $i), ['accept' => 0])->assertSessionHasNoErrors();
+        $this->assertSame($second->helper->id, $i->fresh()->offered_helper_id, 'The next eligible Helper is offered at once.');
+        $this->assertSame(0, Notification::where('user_account_id', $m->id)->count());
+
+        // The second lets the offer lapse; nobody else is eligible, so Moderators are told once.
+        $this->travel(3)->minutes();
+        app(SessionReconnectionService::class)->detect();
+        app(SessionReconnectionService::class)->detect();
+        $this->assertSame('requested', $i->fresh()->status);
+        $this->assertSame(1, Notification::where('user_account_id', $m->id)->where('title', 'No replacement Helper available')->count());
+
+        // A Helper who becomes available later is offered it on the next minute.
+        $third = $this->replacement();
+        app(SessionReconnectionService::class)->detect();
+        $this->assertSame($third->helper->id, $i->fresh()->offered_helper_id);
+    }
+
+    public function test_choosing_to_wait_withdraws_an_open_offer(): void
+    {
+        $i = $this->incident();
+        $u = $this->replacement();
+        $this->travel(2)->minutes();
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.choose', $this->session), ['decision' => 'replace'])->assertOk();
+        $this->postJson(route('reconnections.choose', $this->session), ['decision' => 'wait'])->assertOk();
+        $this->assertSame('waiting', $i->fresh()->status);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $u->id, 'title' => 'Replacement offer withdrawn: the Seeker chose to wait']);
+    }
+
+    public function test_an_emergency_replacement_request_goes_to_people_not_automatic_matching(): void
+    {
+        $m = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+        $i = $this->incident();
+        $this->replacement();
+        $this->session->update(['risk_level' => 'emergency']);
+        $this->travel(2)->minutes();
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.choose', $this->session), ['decision' => 'replace'])->assertOk();
+        app(SessionReconnectionService::class)->detect();
+        $this->assertSame('requested', $i->fresh()->status);
+        $this->assertNull($i->fresh()->offered_helper_id);
+        $this->assertSame(1, Notification::where('user_account_id', $m->id)->where('title', 'Seeker in an emergency session asked for another Helper')->count());
     }
 }
