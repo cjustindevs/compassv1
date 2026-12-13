@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Services\ShowcaseData;
+use Illuminate\Console\Command;
+use Throwable;
+
+class ShowcaseDataCommand extends Command
+{
+    protected $signature = 'compass:showcase {action=preview : preview, apply or remove}';
+
+    protected $description = 'Add or remove a realistic, fictional three-month history (sessions, reports, ratings, referrals, identity vault records)';
+
+    public function handle(ShowcaseData $data): int
+    {
+        try {
+            return match ($this->argument('action')) {
+                'apply' => $this->apply($data),
+                'remove' => $this->remove($data),
+                default => $this->preview($data),
+            };
+        } catch (Throwable $error) {
+            // SQL errors can include bindings; keep startup logs free of record data.
+            $this->error('Showcase data could not be changed. Nothing partial was saved to the main database. Check database access and current migrations.');
+            report($error);
+
+            return self::FAILURE;
+        }
+    }
+
+    private function preview(ShowcaseData $data): int
+    {
+        $this->info('Preview only: '.ShowcaseData::BATCH);
+        $this->line('About '.ShowcaseData::SESSIONS.' finished chat and voice sessions over '.ShowcaseData::DAYS.' days, '.ShowcaseData::CANCELLED.' cancelled requests, '
+            .count(ShowcaseData::SEEKERS).' extra Seekers, reports, ratings, Adviser evaluations, referrals, resolved emergencies, duty days and identity-vault records.');
+        $this->line($data->existing() ? 'This batch is already present. Use remove to take it out.' : 'Nothing written. Use apply to add it.');
+
+        return self::SUCCESS;
+    }
+
+    private function apply(ShowcaseData $data): int
+    {
+        $result = $data->import();
+        $this->info($result['created'] ? 'Showcase history added: '.ShowcaseData::BATCH : 'Showcase history already present; skipped.');
+        $this->table(['Table', 'Records'], collect($result['counts'])->map(fn ($count, $table) => [$table, $count])->values()->all());
+
+        return self::SUCCESS;
+    }
+
+    private function remove(ShowcaseData $data): int
+    {
+        $removed = $data->remove();
+        $this->info($removed ? 'Showcase history removed; its accounts were deactivated.' : 'No showcase history to remove.');
+
+        return self::SUCCESS;
+    }
+}

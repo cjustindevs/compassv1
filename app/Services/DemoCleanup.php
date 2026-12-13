@@ -84,10 +84,11 @@ class DemoCleanup
         }
 
         return DB::transaction(function () {
-            $removed = [];
+            // The showcase history goes too; its accounts are on the demo domain and are closed below.
+            $removed = app(ShowcaseData::class)->remove(false);
             // Children were created after their parents, so remove the tables in reverse order.
             foreach (array_reverse($this->batch(), true) as $table => $ids) {
-                $removed[$table] = DB::table($table)->whereIn('id', $ids)->delete();
+                $removed[$table] = ($removed[$table] ?? 0) + DB::table($table)->whereIn('id', $ids)->delete();
             }
 
             $accounts = $this->accounts();

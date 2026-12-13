@@ -106,6 +106,16 @@ if [ "${RUN_DEFENSE_DEMO:-false}" = "true" ]; then
         || echo "[start] Defense import failed; existing records preserved and normal startup continues."
 fi
 
+# Realistic fictional history so the system looks used (SHOWCASE_DATA=apply), or take it out
+# again (SHOWCASE_DATA=remove). Both are safe to leave set: apply skips an existing batch.
+case "${SHOWCASE_DATA:-}" in
+    apply|remove)
+        echo "[start] Showcase history: ${SHOWCASE_DATA}."
+        php artisan compass:showcase "${SHOWCASE_DATA}" --no-interaction \
+            || echo "[start] Showcase history could not be changed; normal startup continues."
+        ;;
+esac
+
 # --- Nginx configuration (inject Render's $PORT) --------------------------
 rm -f /etc/nginx/sites-enabled/default 2>/dev/null || true
 envsubst '${PORT}' < /docker/nginx.conf > /etc/nginx/conf.d/default.conf
