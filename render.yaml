@@ -1,20 +1,14 @@
 # ============================================================================
 # COMPASS -- Render Blueprint (render.yaml)
 #
-# Provisioning: (1) a free managed PostgreSQL database and (2) a free Docker
-# web service. Render's free tier includes ONE free PostgreSQL instance with a
-# single database, which is why everything (main app + identity vault) uses it.
-#
-# Render Dashboard -> New -> Blueprint -> this repo/branch. Render reads this
-# file, creates the DB, then asks you to fill the sync:false secret values.
+# Provisioning: a free Docker web service. The data lives in two separate
+# managed cloud databases (PostgreSQL) on Neon, both in the Singapore region:
+#   * compass-main            -- the main application database (DB_*)
+#   * compass-identity-vault  -- the encrypted identity vault (DB_IDENTITY_*)
+# Render's free Postgres is not used: only one is allowed per workspace and it
+# is deleted after 30 days. Copy each value from the Neon project's Connection
+# details (connection pooling off) into Render -> Environment. Never commit them.
 # ============================================================================
-
-databases:
-  - name: compass-postgres
-    plan: free
-    region: singapore
-    databaseName: compass
-    user: compass
 
 services:
   - type: web
@@ -43,54 +37,39 @@ services:
       - key: APP_URL
         sync: false
 
-      # --- Main PostgreSQL database (Render managed `compass-postgres`) ---
+      # --- Main database: Neon project `compass-main` ---
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_PORT
         value: "5432"
       - key: DB_SSLMODE
-        value: prefer
+        value: require
       - key: DB_HOST
-        fromDatabase:
-          name: compass-postgres
-          property: host
+        sync: false
       - key: DB_DATABASE
-        fromDatabase:
-          name: compass-postgres
-          property: database
+        sync: false
       - key: DB_USERNAME
-        fromDatabase:
-          name: compass-postgres
-          property: user
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: compass-postgres
-          property: password
+        sync: false
 
-      # --- Identity vault (SAME managed Postgres -- free tier allows only ONE
-      #     database. The vault's `idv_*` tables live beside the main tables;
-      #     `docker/start.sh` migrates them with
-      #     `--database=identity_vault --path=database/migrations/identity_vault`. ---
+      # --- Identity vault: a SEPARATE Neon project `compass-identity-vault`. ---
+      #     `docker/start.sh` migrates it on every deploy with
+      #     `--database=identity_vault --path=database/migrations/identity_vault`.
       - key: DB_IDENTITY_CONNECTION
         value: pgsql
       - key: DB_IDENTITY_PORT
         value: "5432"
+      - key: DB_IDENTITY_SSLMODE
+        value: require
       - key: DB_IDENTITY_HOST
-        fromDatabase:
-          name: compass-postgres
-          property: host
+        sync: false
       - key: DB_IDENTITY_DATABASE
-        fromDatabase:
-          name: compass-postgres
-          property: database
+        sync: false
       - key: DB_IDENTITY_USERNAME
-        fromDatabase:
-          name: compass-postgres
-          property: user
+        sync: false
       - key: DB_IDENTITY_PASSWORD
-        fromDatabase:
-          name: compass-postgres
-          property: password
+        sync: false
       - key: IDENTITY_VAULT_ENCRYPTION_KEY
         sync: false
       - key: IDENTITY_VAULT_RESPONDER_IDS
