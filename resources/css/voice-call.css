@@ -80,3 +80,10 @@
 .voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) .voice-call-copy h3 { color:#8f1d27; }
 .voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) .voice-call-visual { color:#c52b35; border-color:#f2cdd1; }
 .voice-call-panel:is([data-voice-outcome="missed"],[data-voice-outcome="no_answer"],[data-voice-outcome="declined"],[data-voice-outcome="declined_by_you"],[data-voice-outcome="failed"]) .voice-call-visual > .compass-icon { transform:rotate(135deg); }
+/* Helper's recording agreement: the four facts as a short, scannable list above the checkbox. */
+.voice-agreement .voice-agreement-facts { list-style:none; margin:0 0 14px; padding:0; display:grid; gap:10px; }
+.voice-agreement .voice-agreement-facts li { display:flex; gap:10px; align-items:flex-start; margin:0; font-size:14px; line-height:1.5; color:#334155; }
+.voice-agreement .voice-agreement-facts .compass-icon { flex:none; margin-top:2px; color:var(--compass-green,#047a3f); }
+.voice-agreement .voice-agreement-facts strong { color:#0f172a; font-weight:600; }
+.voice-agreement [data-voice-agreement-save] { display:inline-flex; align-items:center; gap:6px; }
+.voice-agreement [data-voice-agreement-save]:disabled { opacity:.55; cursor:not-allowed; }

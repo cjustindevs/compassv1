@@ -61,13 +61,21 @@
     </dialog>
     @endif
     @if(auth()->user()->role === 'helper')
-    <dialog data-voice-agreement-dialog class="cm-dialog" data-tone="primary" aria-label="Call recording agreement">
+    <dialog data-voice-agreement-dialog class="cm-dialog voice-agreement" data-tone="primary" aria-labelledby="voice-agreement-title" aria-describedby="voice-agreement-lead">
         <div class="cm-scroll">
-            <div class="cm-head"><span class="cm-icon" aria-hidden="true"><x-ui-icon name="microphone" /></span><div><h2 class="cm-title">This call will be recorded</h2><p class="cm-text">The Seeker agreed to recorded voice calls. Your browser records both voices while the call is on; the recording is encrypted and only your supervising Adviser can open it, with a stated purpose, for supervision and evaluation. Keep this page open during the call.</p></div></div>
-            <div class="cm-body"><label class="cm-check"><input type="checkbox" data-voice-agreement-check> I agree that my voice calls in this session are recorded.</label></div>
+            <div class="cm-head"><span class="cm-icon" aria-hidden="true"><x-ui-icon name="microphone" /></span><div><h2 class="cm-title" id="voice-agreement-title">Calls in this session are recorded</h2><p class="cm-text" id="voice-agreement-lead">The Seeker agreed to a recorded call. Agree once and every call in this session is recorded.</p></div></div>
+            <div class="cm-body">
+                <ul class="voice-agreement-facts">
+                    <li><x-ui-icon name="microphone" size="18" /><span><strong>Both voices</strong> are recorded while the call is connected. Nothing is transcribed.</span></li>
+                    <li><x-ui-icon name="lock" size="18" /><span><strong>Encrypted.</strong> Only your supervising Adviser can play it, after giving a reason.</span></li>
+                    <li><x-ui-icon name="calendar" size="18" /><span><strong>Deleted automatically</strong> after {{ (int) config('voice.recording.retention_days') }} days.</span></li>
+                    <li><x-ui-icon name="monitor" size="18" /><span><strong>Keep this page open.</strong> The recording runs in this browser during the call.</span></li>
+                </ul>
+                <label class="cm-check voice-agreement-check"><input type="checkbox" data-voice-agreement-check> I agree that my voice calls in this session are recorded.</label>
+            </div>
         </div>
         <p class="cm-error" data-voice-agreement-error role="alert"></p>
-        <div class="cm-actions"><button type="button" class="cm-btn cm-btn--secondary" data-voice-agreement-cancel>Not now</button><button type="button" class="cm-btn cm-btn--primary" data-voice-agreement-save>Agree and call</button></div>
+        <div class="cm-actions"><button type="button" class="cm-btn cm-btn--secondary" data-voice-agreement-cancel>Not now</button><button type="button" class="cm-btn cm-btn--primary" data-voice-agreement-save disabled><x-ui-icon name="phone" size="16" /> <span data-voice-agreement-label>Agree and call</span></button></div>
     </dialog>
     @endif
     <script type="application/json" data-voice-config>@json($voiceConfig)</script>

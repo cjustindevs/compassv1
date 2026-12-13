@@ -89,7 +89,19 @@ function initialize() {
         const agreement = root.querySelector('[data-voice-agreement-dialog]');
         if (agreement) {
             let answering = false;
-            client.onAgreementNeeded = accept => { answering = accept; root.querySelector('[data-voice-agreement-error]').textContent = ''; if (!agreement.open) agreement.showModal(); };
+            const check = root.querySelector('[data-voice-agreement-check]');
+            const save = root.querySelector('[data-voice-agreement-save]');
+            const label = root.querySelector('[data-voice-agreement-label]');
+            // The main button stays off until the box is ticked, and says whether it calls or answers.
+            const sync = () => { if (save) save.disabled = !check?.checked; };
+            check?.addEventListener?.('change', () => { sync(); root.querySelector('[data-voice-agreement-error]').textContent = ''; });
+            client.onAgreementNeeded = accept => {
+                answering = accept;
+                root.querySelector('[data-voice-agreement-error]').textContent = '';
+                if (label) label.textContent = accept ? 'Agree and answer' : 'Agree and call';
+                sync();
+                if (!agreement.open) agreement.showModal();
+            };
             root.querySelector('[data-voice-agreement-cancel]')?.addEventListener?.('click', () => agreement.close());
             root.querySelector('[data-voice-agreement-save]')?.addEventListener?.('click', () => {
                 if (!root.querySelector('[data-voice-agreement-check]').checked) { root.querySelector('[data-voice-agreement-error]').textContent = 'Agree that this call is recorded to continue.'; return; }
