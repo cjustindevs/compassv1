@@ -520,7 +520,7 @@ class AdviserRedesignPagesTest extends TestCase
         $this->assertStringContainsString('data-table-pager', $html);
         $this->assertStringContainsString('js/table-pager.js', $html);
         preg_match_all('/<th[^>]*>([^<]+)</', $html, $heads);
-        $this->assertSame(['Session ID', 'Helper', 'Date and time (PHT)', 'Session status', 'Verification', 'Transcript', 'Actions'], array_map('trim', $heads[1]));
+        $this->assertSame(['Session ID', 'Helper', 'Date and time (PHT)', 'Session status', 'Verification', 'Transcript', 'Call recording', 'Actions'], array_map('trim', $heads[1]));
         $this->assertMatchesRegularExpression('/<select[^>]*data-pager-size[^>]*>\s*<option value="10"[^>]*>10<\/option>\s*<option value="15">15<\/option>\s*<option value="25">25<\/option>\s*<option value="50">50<\/option>/', $html);
         foreach (['helper', 'status', 'verification', 'transcript'] as $key) $this->assertStringContainsString('data-pager-filter="'.$key.'"', $html);
         $this->assertMatchesRegularExpression('/<tr data-pager-row[^>]*data-helper="Demo Helper"[^>]*data-status="completed"[^>]*data-transcript="(available|unavailable)"[^>]*data-date="\d{4}-\d{2}-\d{2}"/', $html);

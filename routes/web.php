@@ -475,6 +475,9 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::get('/transcripts', [AdviserTranscriptController::class, 'index'])->name('transcripts');
     Route::post('/transcript/{sessionId}/verify', [AdviserTranscriptController::class, 'verify'])->name('transcript.verify');
     Route::post('/transcripts/{sessionId}/access', [AdviserTranscriptController::class, 'access'])->name('transcript.access');
+    // Call recordings of completed sessions: open with a review purpose (logged), then play.
+    Route::post('/recordings/{sessionId}/access', [\App\Http\Controllers\Adviser\AdviserRecordingController::class, 'access'])->whereNumber('sessionId')->middleware('throttle:20,1')->name('recording.access');
+    Route::get('/recordings/{sessionId}/{recording}/audio', [\App\Http\Controllers\Adviser\AdviserRecordingController::class, 'audio'])->whereNumber('sessionId')->whereUuid('recording')->middleware('throttle:60,1')->name('recording.audio');
 
     Route::post('/archive', [AdviserArchiveController::class, 'store'])->name('archive.store');
 

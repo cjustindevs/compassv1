@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Live voice supervision: the Adviser who supervises a session's Helper may listen, receive-only,
  * to a connected call when the Seeker agreed to supervision for that session. The Adviser's browser
- * never asks for a microphone, nothing is recorded, every listen is audited, and the Seeker and
+ * never asks for a microphone, listening adds no recording of its own, every listen is audited, and the Seeker and
  * Helper see a notice while an Adviser is listening.
  */
 class VoiceSupervisionService

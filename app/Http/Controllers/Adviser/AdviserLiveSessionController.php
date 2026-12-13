@@ -107,7 +107,7 @@ class AdviserLiveSessionController extends Controller
             ->whereHas('helper', fn ($q) => $q->where('adviser_id', $adviserId));
     }
 
-    // ── Live voice supervision (receive-only; nothing is recorded) ────────────────────────────────
+    // ── Live voice supervision (receive-only; listening adds no recording of its own) ────────────────────────────────
 
     public function listenStart(Request $request, int $id): JsonResponse
     {

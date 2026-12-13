@@ -7,6 +7,7 @@
     $helperNames = $rows->pluck('helper_name')->unique()->sort()->values();
     $statuses = $rows->pluck('session_status')->unique()->sort()->values();
     $failedId = $errors->any() ? (string) old('access_session_id') : null;
+    $failedRecordingId = $errors->any() ? (string) old('recording_session_id') : null;
 @endphp
 <div class="adviser-page-content at-page">
     <x-ui.page-header title="Transcript access" description="Review completed conversations from Helpers you currently supervise.">
@@ -15,7 +16,7 @@
     @if(session('success'))<p class="ui-notice" role="status">{{ session('success') }}</p>@endif
     @if(session('error'))<div class="at-error" role="alert"><p>{{ session('error') }}</p></div>@endif
     @if($errors->any())<div class="at-error" role="alert"><strong>Check your access request</strong><p>Correct the highlighted fields in the open form.</p></div>@endif
-    <div class="at-access-note"><x-ui-icon name="info" /><p><strong>Access is logged.</strong> Choose a review purpose and give a reason to open a conversation. Access lasts ten minutes. Seekers agree to this when they request support.</p></div>
+    <div class="at-access-note"><x-ui-icon name="info" /><p><strong>Access is logged.</strong> Choose a review purpose and give a reason to open a conversation or a call recording. Access lasts ten minutes. Seekers agree to this when they request support; voice calls are recorded only with the Seeker's and the Helper's consent.</p></div>
 
     <x-ui.card class="at-queue" title="Transcripts" :subtitle="$toVerify.' not verified, '.($rows->count() - $toVerify).' verified. Not verified are listed first. Dates are Philippine Time.'">
     @if($rows->isEmpty())
@@ -34,7 +35,7 @@
             </div>
 
             <x-ui.table :stack="true" role="region" aria-label="Transcripts">
-                <thead><tr><th>Session ID</th><th>Helper</th><th>Date and time (PHT)</th><th>Session status</th><th>Verification</th><th>Transcript</th><th class="ui-actions">Actions</th></tr></thead>
+                <thead><tr><th>Session ID</th><th>Helper</th><th>Date and time (PHT)</th><th>Session status</th><th>Verification</th><th>Transcript</th><th>Call recording</th><th class="ui-actions">Actions</th></tr></thead>
                 <tbody>
                 @foreach($rows as $item)
                     @php $id = $item['session_id']; $date = $item['session_date']?->copy()->timezone('Asia/Manila'); @endphp
@@ -54,16 +55,20 @@
                             @endif
                         </td>
                         <td data-label="Transcript">@if($item['eligible'])<x-ui.badge tone="green">Available</x-ui.badge>@else<x-ui.badge tone="neutral">Not available</x-ui.badge>@endif</td>
+                        <td data-label="Call recording">@if($item['recordings'] > 0)<x-ui.badge tone="green">{{ $item['recordings'] }} {{ $item['recordings'] === 1 ? 'recording' : 'recordings' }}</x-ui.badge>@else<span class="ui-muted-dash">None</span>@endif</td>
                         <td data-label="Actions" class="ui-actions">
                             @if($item['eligible'])
                                 <x-ui.icon-button icon="eye" label="{{ $item['verified'] ? 'Open' : 'Open and verify' }} {{ $item['reference_number'] }}" data-dialog-open="transcript-access-{{ $id }}" />
                             @else
                                 <x-ui.icon-button icon="info" label="Not available: needs a completed chat session and current supervision of its Helper" data-dialog-open="transcript-why-{{ $id }}" />
                             @endif
+                            @if($item['recording_eligible'])
+                                <x-ui.icon-button icon="play" label="Play call recording {{ $item['reference_number'] }}" data-dialog-open="recording-access-{{ $id }}" />
+                            @endif
                         </td>
                     </tr>
                 @endforeach
-                <tr data-pager-empty hidden><td colspan="7" class="at-empty">No sessions match these filters.</td></tr>
+                <tr data-pager-empty hidden><td colspan="8" class="at-empty">No sessions match these filters.</td></tr>
                 </tbody>
             </x-ui.table>
 
@@ -106,6 +111,32 @@
                 <header class="workflow-dialog__header"><div><h2 id="transcript-why-title-{{ $id }}">{{ $item['reference_number'] }}: transcript not available</h2></div><button type="button" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button></header>
                 <div class="workflow-dialog__body"><p>Transcript review needs a completed chat session and your current supervision of its Helper.</p></div>
                 <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Close</button></footer>
+            </dialog>
+            @endif
+            @if($item['recording_eligible'])
+            @php $recFailed = $failedRecordingId === (string) $id; @endphp
+            <dialog id="recording-access-{{ $id }}" class="workflow-dialog" aria-labelledby="recording-access-title-{{ $id }}" @if($recFailed) data-open-on-load @endif>
+                <header class="workflow-dialog__header"><div><h2 id="recording-access-title-{{ $id }}">Play call recording {{ $item['reference_number'] }}</h2><p>{{ $item['helper_name'] }}. Opening it records this access.</p></div><button type="button" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button></header>
+                <form method="POST" action="{{ route('adviser.recording.access', $id) }}">
+                    @csrf
+                    <div class="workflow-dialog__body at-access-form">
+                        <div class="at-purpose-field">
+                            <label for="rec-purpose-{{ $id }}">Review purpose <span aria-hidden="true">*</span></label>
+                            <select id="rec-purpose-{{ $id }}" name="purpose" required class="av-field" @if($recFailed && $errors->has('purpose')) aria-invalid="true" @endif>
+                                <option value="">Select a review purpose</option>
+                                @foreach(\App\Services\AdviserTranscriptAccess::PURPOSES as $purpose)<option value="{{ $purpose }}" @selected($recFailed && old('purpose')===$purpose)>{{ ucwords(str_replace('_',' ',$purpose)) }}</option>@endforeach
+                            </select>
+                            @if($recFailed)@error('purpose')<p class="at-field-error">{{ $message }}</p>@enderror @endif
+                        </div>
+                        <div class="at-reason-field">
+                            <label for="rec-reason-{{ $id }}">Reason for access <span aria-hidden="true">*</span></label>
+                            <textarea id="rec-reason-{{ $id }}" name="reason" required minlength="10" maxlength="500" rows="4" class="av-field" placeholder="Explain what you need to review in the call." aria-describedby="rec-reason-hint-{{ $id }}" @if($recFailed && $errors->has('reason')) aria-invalid="true" @endif>{{ $recFailed ? old('reason') : '' }}</textarea>
+                            <p id="rec-reason-hint-{{ $id }}" class="av-muted">10-500 characters. Keep the reason relevant to the review and avoid identity details.</p>
+                            @if($recFailed)@error('reason')<p class="at-field-error">{{ $message }}</p>@enderror @endif
+                        </div>
+                    </div>
+                    <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn-primary">Open recording</button></footer>
+                </form>
             </dialog>
             @endif
         @endforeach

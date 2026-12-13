@@ -17,13 +17,13 @@
         </dl>
     </x-ui.card>
 
-    {{-- Live voice supervision: listen receive-only (your microphone is never used; nothing is recorded). --}}
+    {{-- Live voice supervision: listen receive-only (your microphone is never used; listening adds no recording of its own). --}}
     <section class="ui-card lw-listen" data-voice-listen="{{ route('adviser.live.listen.start', $session->id) }}" data-listen-state="idle" aria-labelledby="lwListenTitle">
         <div class="lw-listen-copy">
             <span class="lw-listen-icon" aria-hidden="true"><x-ui-icon name="phone" /></span>
             <div>
                 <h2 class="ui-card-title" id="lwListenTitle">Listen to the call</h2>
-                <p class="ui-card-sub" data-listen-status role="status" aria-live="polite">{{ $listenBlocker ?? 'A call is connected. Listening is receive-only: your microphone is never used and nothing is recorded.' }}</p>
+                <p class="ui-card-sub" data-listen-status role="status" aria-live="polite">{{ $listenBlocker ?? 'A call is connected. Listening is receive-only: your microphone is never used. The call itself is recorded; you can review the recording after the session from Transcript access.' }}</p>
             </div>
         </div>
         <div class="lw-listen-actions">

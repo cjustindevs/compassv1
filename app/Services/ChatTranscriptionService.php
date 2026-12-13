@@ -164,6 +164,9 @@ class ChatTranscriptionService
             ->whereIn('session_status', [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED])
             ->with('helper')->orderBy('transcript_verified')->latest('id')->get();
         $verifiers = Adviser::whereIn('id', $sessions->pluck('transcript_verified_by')->filter()->unique())->get()->keyBy('id');
+        // Call recordings whose audio still exists, per session (voice calls are recorded).
+        $recordings = \App\Models\VoiceRecording::whereIn('session_id', $sessions->pluck('id'))->available()
+            ->selectRaw('session_id, count(*) as total')->groupBy('session_id')->pluck('total', 'session_id');
 
         return $sessions->map(fn (Session $session) => [
             'session_id' => $session->id,
@@ -176,6 +179,8 @@ class ChatTranscriptionService
             'verified_at' => $session->transcript_verified_at,
             'verified_by' => $verifiers->get($session->transcript_verified_by)?->full_name,
             'verification_note' => $session->transcript_verification_note,
+            'recordings' => (int) ($recordings[$session->id] ?? 0),
+            'recording_eligible' => (int) ($recordings[$session->id] ?? 0) > 0 && app(AdviserRecordingAccess::class)->eligible($session),
         ])->all();
     }
 
