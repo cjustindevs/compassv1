@@ -162,6 +162,8 @@ Schedule::call(fn () => app(\App\Services\ReferralAging::class)->run())->hourly(
 Schedule::call(fn () => app(ReferralAppointmentService::class)->sendReminders())->everyMinute()->name('referral-appointment-reminders')->withoutOverlapping();
 
 Schedule::call(fn () => app(SessionReconnectionService::class)->detect())->everyMinute()->name('detect-helper-disconnections')->withoutOverlapping();
+// Calls nobody is reporting in on any more are closed and their recordings finalized.
+Schedule::call(fn () => app(\App\Services\VoiceCallService::class)->sweepStale())->everyMinute()->name('close-stalled-voice-calls')->withoutOverlapping();
 
 Schedule::call(fn () => app(EmergencyReviewReminders::class)->run())->everyMinute()->name('emergency-review-reminders')->withoutOverlapping();
 Schedule::call(fn () => app(\App\Services\UnassignedRequestReminders::class)->run())->everyMinute()->name('unassigned-request-reminders')->withoutOverlapping();

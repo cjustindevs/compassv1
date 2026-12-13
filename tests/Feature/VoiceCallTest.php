@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Events\VoiceSignal;
 use App\Models\{ConsentRecord, ConcernCategory, HelpSeeker, Helper, Session, User, VoiceCall, VoiceTurnCredential};
-use App\Services\{ConsentService, MeteredTurnService, VoiceConfiguration};
+use App\Services\{ConsentService, MeteredTurnService, VoiceCallService, VoiceConfiguration};
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\{Event, Http};
 use Tests\TestCase;
@@ -475,5 +475,36 @@ class VoiceCallTest extends TestCase
         $this->assertDatabaseCount('messages',0);
         // Someone outside the session sees nothing.
         $this->actingAs(User::factory()->create(['role'=>'seeker']))->getJson(route('chat.messages',$session->id))->assertForbidden();
+    }
+    public function test_a_call_nobody_reports_in_on_is_closed_by_the_scheduler_and_shown_as_dropped(): void
+    {
+        [$seeker, $helper, $session] = $this->room();
+        $call = VoiceCall::create(['id' => (string) \Illuminate\Support\Str::uuid(), 'session_id' => $session->id, 'caller_user_id' => $seeker->id, 'callee_user_id' => $helper->id,
+            'status' => 'connected', 'connected_at' => now(), 'caller_seen_at' => now(), 'callee_seen_at' => now()]);
+        $recording = new \App\Models\VoiceRecording();
+        $recording->forceFill(['id' => (string) \Illuminate\Support\Str::uuid(), 'call_id' => $call->id, 'session_id' => $session->id, 'segment' => 1,
+            'mime' => 'audio/webm', 'disk' => 'local', 'directory' => 'voice/test', 'status' => 'recording', 'started_at' => now()])->save();
+
+        $this->assertSame(0, app(VoiceCallService::class)->sweepStale(), 'A call both people are reporting in on stays open.');
+        $this->travel(46)->seconds();
+        $this->assertSame(1, app(VoiceCallService::class)->sweepStale());
+        $call->refresh();
+        $this->assertSame('failed', $call->status);
+        $this->assertSame('connection_timeout', $call->end_reason);
+        $this->assertSame('complete', $recording->fresh()->status);
+        $this->assertSame(['dropped', 'Call dropped'], [app(VoiceCallService::class)->record($call, $seeker)['kind'], app(VoiceCallService::class)->record($call, $helper)['label']]);
+        $this->assertTrue($session->fresh()->isActive(), 'The session carries on in text chat.');
+        $this->assertSame(0, app(VoiceCallService::class)->sweepStale());
+    }
+
+    public function test_an_open_call_in_a_session_that_ended_is_closed_by_the_scheduler(): void
+    {
+        [$seeker, $helper, $session] = $this->room();
+        $call = VoiceCall::create(['id' => (string) \Illuminate\Support\Str::uuid(), 'session_id' => $session->id, 'caller_user_id' => $seeker->id, 'callee_user_id' => $helper->id,
+            'status' => 'ringing', 'caller_seen_at' => now(), 'callee_seen_at' => now()]);
+        Session::whereKey($session->id)->update(['session_status' => 'completed']);
+        app(VoiceCallService::class)->sweepStale();
+        $this->assertSame('ended', $call->fresh()->status);
+        $this->assertSame('session_unavailable', $call->fresh()->end_reason);
     }
 }

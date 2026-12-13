@@ -5,7 +5,7 @@
 .chat-messages .call-record__text strong { font-weight:650; color:#173a2b; }
 .chat-messages .call-record__text span { font-size:12px; color:#5d7368; }
 /* Missed, declined, unanswered and failed calls stand out in red so they are easy to count. */
-.chat-messages :is(.call-record--missed,.call-record--no_answer,.call-record--declined,.call-record--declined_by_you,.call-record--failed) { background:#fff4f4; border-color:#f3d3d6; }
-.chat-messages :is(.call-record--missed,.call-record--no_answer,.call-record--declined,.call-record--declined_by_you,.call-record--failed) .call-record__icon { color:#c52b35; }
-.chat-messages :is(.call-record--missed,.call-record--no_answer,.call-record--declined,.call-record--declined_by_you,.call-record--failed) .call-record__icon svg { transform:rotate(135deg); }
-.chat-messages :is(.call-record--missed,.call-record--declined,.call-record--failed) .call-record__text strong { color:#9b1c26; }
+.chat-messages :is(.call-record--missed,.call-record--no_answer,.call-record--declined,.call-record--declined_by_you,.call-record--failed,.call-record--dropped) { background:#fff4f4; border-color:#f3d3d6; }
+.chat-messages :is(.call-record--missed,.call-record--no_answer,.call-record--declined,.call-record--declined_by_you,.call-record--failed,.call-record--dropped) .call-record__icon { color:#c52b35; }
+.chat-messages :is(.call-record--missed,.call-record--no_answer,.call-record--declined,.call-record--declined_by_you,.call-record--failed,.call-record--dropped) .call-record__icon svg { transform:rotate(135deg); }
+.chat-messages :is(.call-record--missed,.call-record--declined,.call-record--failed,.call-record--dropped) .call-record__text strong { color:#9b1c26; }

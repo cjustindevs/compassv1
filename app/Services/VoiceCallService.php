@@ -64,6 +64,33 @@ class VoiceCallService
         return $call->status === 'ringing' ? $this->finish($call,'missed','no_answer') : $this->finish($call,'failed','connection_timeout');
     }
 
+    /**
+     * Close calls whose participants stopped reporting in (both closed the page, or lost their connection),
+     * so they do not stay "connected" and their recordings are finalized. Runs every minute.
+     */
+    public function sweepStale(): int
+    {
+        $closed = 0;
+        foreach (VoiceCall::whereIn('status', VoiceCall::OPEN)->pluck('id') as $id) {
+            DB::transaction(function () use ($id, &$closed) {
+                $call = VoiceCall::lockForUpdate()->find($id);
+                if (! $call || ! in_array($call->status, VoiceCall::OPEN, true)) {
+                    return;
+                }
+                $session = Session::whereKey($call->session_id)->lockForUpdate()->first();
+                if (! $session?->isActive()) {
+                    $this->finish($call, 'ended', 'session_unavailable');
+                    $closed++;
+                } elseif ($this->stale($call)) {
+                    $this->timeOut($call);
+                    $closed++;
+                }
+            });
+        }
+
+        return $closed;
+    }
+
     public function closeForSession(Session $session): void
     {
         foreach (VoiceCall::where('session_id',$session->id)->whereIn('status',VoiceCall::OPEN)->get() as $call) {
@@ -181,6 +208,8 @@ class VoiceCallService
     {
         $caller = $user->id === $call->caller_user_id;
         [$kind, $label] = match (true) {
+            // The audio was connected, then the connection was lost.
+            $call->connected_at !== null && $call->status === 'failed' => ['dropped', 'Call dropped'],
             $call->connected_at !== null => ['ended', 'Voice call'],
             $call->status === 'missed' => $caller ? ['no_answer', 'No answer'] : ['missed', 'Missed call'],
             $call->status === 'declined' => [$caller ? 'declined' : 'declined_by_you', $caller ? 'Call declined' : 'You declined a call'],

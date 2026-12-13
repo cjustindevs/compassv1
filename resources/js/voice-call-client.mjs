@@ -24,6 +24,7 @@ const OUTCOME_TEXT = {
     declined_by_you:'You declined the call. Text chat remains open.',
     cancelled:'Call cancelled. Text chat remains open.',
     failed:'Call could not connect. Retry or use text chat.',
+    dropped:'Call dropped. You can call again or continue in text chat.',
 };
 const OUTCOME_LABELS = {
     missed:['Missed call', 'You missed a call'], no_answer:['No answer', 'Your call was not answered'],
@@ -31,7 +32,7 @@ const OUTCOME_LABELS = {
     cancelled:['Cancelled', 'Call cancelled'],
 };
 // Outcomes shown in red with the "problem" end tone: the call did not happen as hoped.
-export const PROBLEM_OUTCOMES = ['missed', 'no_answer', 'declined', 'declined_by_you', 'failed'];
+export const PROBLEM_OUTCOMES = ['missed', 'no_answer', 'declined', 'declined_by_you', 'failed', 'dropped'];
 
 export class VoiceCallClient {
     constructor(root, config, environment) {
