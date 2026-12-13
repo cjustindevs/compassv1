@@ -2,13 +2,14 @@
 
 use App\Models\{SystemAdministrator, User};
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\{DB, Log};
+use Illuminate\Support\Facades\{DB, Log, Validator};
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Str;
 
 /**
  * One extra Administrator for testing, created from two Render environment settings so no
- * email or password is ever stored in the code: QA_ADMIN_EMAIL and QA_ADMIN_PASSWORD.
- * Set both before deploying. Two-factor is still required at the first sign-in.
+ * email or password is ever stored in the code: QA_ADMIN_EMAIL and QA_ADMIN_PASSWORD (same password
+ * rule as everywhere else in COMPASS). Set both before deploying. Two-factor is still required at the first sign-in.
  * Does nothing if either setting is missing or the email already has an account.
  */
 return new class extends Migration
@@ -19,8 +20,9 @@ return new class extends Migration
         $email = Str::lower(trim((string) (getenv('QA_ADMIN_EMAIL') ?: ($_SERVER['QA_ADMIN_EMAIL'] ?? ''))));
         $password = (string) (getenv('QA_ADMIN_PASSWORD') ?: ($_SERVER['QA_ADMIN_PASSWORD'] ?? ''));
 
-        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($password) < 12) {
-            Log::warning('QA admin not created: set QA_ADMIN_EMAIL and QA_ADMIN_PASSWORD (12+ characters).');
+        $passwordOk = Validator::make(['password' => $password], ['password' => ['required', Password::defaults()]])->passes();
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL) || ! $passwordOk) {
+            Log::warning('QA admin not created: set QA_ADMIN_EMAIL and QA_ADMIN_PASSWORD (8+ characters with upper and lower case, a number and a symbol).');
 
             return;
         }
