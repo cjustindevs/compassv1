@@ -28,7 +28,7 @@
 @endphp
 <div class="pa-page">
     <x-ui.page-header title="Performance Analytics" :description="$scope.'. '.$period.', compared with '.$previousPeriod.'.'">
-        <x-slot:actions><a class="{{ $secondary }}" href="{{ route(auth()->user()->role.'.reports', $dates) }}">Open reports</a></x-slot:actions>
+        <x-slot:actions><button type="button" class="{{ $secondary }} pa-measures-open" data-dialog-open="paMeasures"><x-ui-icon name="info" :size="16" /> Measures and formulas</button><a class="{{ $secondary }}" href="{{ route(auth()->user()->role.'.reports', $dates) }}">Open reports</a></x-slot:actions>
     </x-ui.page-header>
     @if($errors->any())<p class="pa-notice" role="alert">{{ $errors->first() }}</p>@endif
 
@@ -49,7 +49,7 @@
         <p class="pa-notice" role="status"><x-ui-icon name="info" :size="18" /><span>No sessions were recorded for these filters.@if($hasRecords) <a href="{{ $self }}">Show the latest available records</a>@endif</span></p>
     @endif
 
-    <nav class="pa-jump" aria-label="Sections on this page"><a href="#overview">Overview</a>@foreach($sections as $section)<a href="#{{ $section['id'] }}">{{ $section['title'] }}</a>@endforeach<a href="#measures">All measures and formulas</a></nav>
+    <nav class="pa-jump" aria-label="Sections on this page" data-pa-jump><a href="#overview" aria-current="true">Overview</a>@foreach($sections as $section)<a href="#{{ $section['id'] }}">{{ $section['title'] }}</a>@endforeach</nav>
 
     <section class="pa-section" id="overview" aria-labelledby="overview-title">
         <header><h2 id="overview-title">Overview</h2><p>The six months ending with the selected period, and what changed most.</p></header>
@@ -76,37 +76,45 @@
                     <div class="pa-tile" title="{{ $item['formula'] }}">
                         <dt>{{ $item['label'] }}</dt>
                         <dd><strong>{{ $item['value'] }}</strong>
-                            <span class="pa-delta"><span class="analytics-change analytics-change--{{ $item['tone'] }}">{{ \App\Services\PeriodComparison::format($item['change']) }}</span>@if($item['previous'] !== '—') <span>was {{ $item['previous'] }}</span>@endif</span>
+                            {{-- One plain line under the value: the change and the earlier value, or why there is no change to show.
+                                 An empty period already has one message at the top, so its tiles stay quiet. --}}
+                            @unless($empty)<span class="pa-delta">@if($item['compare'])<span class="pa-delta-note">{{ $item['compare'] }}</span>@else<span class="analytics-change analytics-change--{{ $item['tone'] }}">{{ \App\Services\PeriodComparison::format($item['change']) }}</span> <span>was {{ $item['previous'] }}</span>@endif</span>@endunless
                         </dd>
                     </div>
                 @endforeach
             </dl>
+            @unless($empty)
             <div class="analytics-chart-grid">
                 @foreach($section['charts'] as [$key, $title, $description])
                     <x-analytics-chart :title="$title" :description="$description" :chart="$charts[$key]" />
                 @endforeach
             </div>
+            @endunless
         </section>
     @endforeach
 
-    <section class="pa-section" id="measures" aria-labelledby="measures-title">
-        <header><h2 id="measures-title">All measures and formulas</h2><p>Change compares the selected period with the one before it. Cumulative uses every record up to the end of the selected period.</p></header>
+    <p class="pa-policy">Test and duplicate records are excluded. Use these results for supervision, workload planning and program evaluation. They are not a diagnosis or an automatic basis for disciplinary action.</p>
+
+    {{-- QA: the full list of measures and how each is computed opens in a panel instead of ending the page. --}}
+    <dialog id="paMeasures" class="workflow-dialog pa-measures-dialog" aria-labelledby="paMeasuresTitle">
+        <header class="workflow-dialog__header"><div><h2 id="paMeasuresTitle">Measures and formulas</h2><p>Change compares the selected period with the one before it. Cumulative uses every record up to the end of the selected period.</p></div><button type="button" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button></header>
+        <div class="workflow-dialog__body">
         <div data-table-pager>
-        <div class="pa-pager-search"><label class="ui-field"><span class="ui-field-label">Search measures</span><input type="search" data-pager-search placeholder="Indicator or formula"></label></div>
-        <div class="pa-table" tabindex="0" role="region" aria-labelledby="measures-title">
-            <table>
-                <thead><tr><th scope="col">Indicator</th><th scope="col">How it is computed</th><th scope="col">This period</th><th scope="col">Previous</th><th scope="col">Change</th><th scope="col">Cumulative</th><th scope="col">Records</th></tr></thead>
-                <tbody>@foreach($indicators as $item)<tr data-pager-row data-search="{{ strtolower($item['label'].' '.$item['formula']) }}"><th scope="row">{{ $item['label'] }}</th><td>{{ $item['formula'] }}</td><td><strong>{{ $item['value'] }}</strong></td><td>{{ $item['previous'] }}</td><td>{{ \App\Services\PeriodComparison::format($item['change']) }}</td><td>{{ $item['cumulative'] }}</td><td>{{ $item['records'] ?? '—' }}</td></tr>@endforeach<tr data-pager-empty hidden><td colspan="7">No measures match this search.</td></tr></tbody>
-            </table>
+            <div class="pa-pager-search"><label class="ui-field"><span class="ui-field-label">Search measures</span><input type="search" data-pager-search placeholder="Indicator or formula"></label></div>
+            <div class="pa-table" tabindex="0" role="region" aria-labelledby="paMeasuresTitle">
+                <table>
+                    <thead><tr><th scope="col">Indicator</th><th scope="col">How it is computed</th><th scope="col">This period</th><th scope="col">Previous</th><th scope="col">Change</th><th scope="col">Cumulative</th><th scope="col">Records</th></tr></thead>
+                    <tbody>@foreach($indicators as $item)<tr data-pager-row data-search="{{ strtolower($item['label'].' '.$item['formula']) }}"><th scope="row">{{ $item['label'] }}</th><td>{{ $item['formula'] }}</td><td><strong>{{ $item['value'] }}</strong></td><td>{{ $item['previous'] }}</td><td>{{ $item['compare'] ?? \App\Services\PeriodComparison::format($item['change']) }}</td><td>{{ $item['cumulative'] }}</td><td>{{ $item['records'] ?? '—' }}</td></tr>@endforeach<tr data-pager-empty hidden><td colspan="7">No measures match this search.</td></tr></tbody>
+                </table>
+            </div>
+            <footer class="pa-pager">
+                <label class="pa-pager-size">Rows per page <select data-pager-size><option value="10" selected>10</option><option value="15">15</option><option value="25">25</option><option value="50">50</option></select></label>
+                <span data-pager-status aria-live="polite"></span>
+                <span class="pa-pager-nav"><button type="button" class="btn-secondary" data-pager-prev>Previous</button><button type="button" class="btn-secondary" data-pager-next>Next</button></span>
+            </footer>
+            </div>
         </div>
-        <footer class="pa-pager">
-            <label class="pa-pager-size">Rows per page <select data-pager-size><option value="10" selected>10</option><option value="15">15</option><option value="25">25</option><option value="50">50</option></select></label>
-            <span data-pager-status aria-live="polite"></span>
-            <span class="pa-pager-nav"><button type="button" class="btn-secondary" data-pager-prev>Previous</button><button type="button" class="btn-secondary" data-pager-next>Next</button></span>
-        </footer>
-        </div>
-        <p class="pa-policy">Test and duplicate records are excluded. Use these results for supervision, workload planning and program evaluation. They are not a diagnosis or an automatic basis for disciplinary action.</p>
-    </section>
+    </dialog>
 </div>
 @once
 <link rel="stylesheet" href="{{ asset('css/performance-analytics.css') }}?v={{ filemtime(public_path('css/performance-analytics.css')) }}">
@@ -118,6 +126,20 @@
         const custom = event.target.value === 'custom';
         form.querySelectorAll('[data-pa-custom]').forEach((field) => { field.hidden = !custom; field.querySelector('input').disabled = !custom; });
     });
+    // Section links: mark the section being read.
+    const jump = document.querySelector('[data-pa-jump]');
+    const links = jump ? [...jump.querySelectorAll('a')] : [];
+    const mark = (id) => links.forEach((link) => link.getAttribute('href') === '#' + id ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current'));
+    if (links.length && 'IntersectionObserver' in window) {
+        const seen = new Map();
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => seen.set(entry.target.id, entry.isIntersecting ? entry.boundingClientRect.top : null));
+            const visible = [...seen].filter(([, top]) => top !== null).sort((a, b) => a[1] - b[1]);
+            if (visible.length) mark(visible[0][0]);
+        }, {rootMargin: '-80px 0px -55% 0px'});
+        links.forEach((link) => { const section = document.querySelector(link.getAttribute('href')); if (section) observer.observe(section); });
+        links.forEach((link) => link.addEventListener('click', () => mark(link.getAttribute('href').slice(1))));
+    }
 })();
 </script>
 @endonce

@@ -65,6 +65,32 @@ class PerformanceAnalyticsTest extends TestCase
         $this->get(route('performance.analytics', ['helper_id' => $adasHelper->id]))->assertOk();
     }
 
+    public function test_page_is_organised_for_reading_with_formulas_in_a_panel_and_plain_comparisons(): void
+    {
+        [$ada, $helper] = $this->adviser('Ada');
+        $this->completedSession($helper, 2);
+
+        $page = $this->actingAs($ada)->get(route('performance.analytics'))->assertOk()
+            // The formulas table opens from a button instead of filling the end of the page.
+            ->assertSee('data-dialog-open="paMeasures"', false)->assertSee('<dialog id="paMeasures"', false)
+            ->assertDontSee('href="#measures"', false)
+            // Section links mark where the reader is.
+            ->assertSee('data-pa-jump', false)
+            // KPI comparisons are plain sentences, never "Not Applicable was 0".
+            ->assertViewHas('indicators', fn ($i) => $i['completed']['compare'] === 'None in the previous period'
+                && $i['cancelled']['compare'] === 'None in either period'
+                && $i['average_duty_hours']['compare'] === 'No records in this period');
+        $this->assertStringNotContainsString('Not Applicable', $page->getContent());
+    }
+
+    public function test_an_empty_period_shows_one_message_instead_of_an_empty_box_for_every_chart(): void
+    {
+        [$ada] = $this->adviser('Ada');
+        $content = $this->actingAs($ada)->get(route('performance.analytics', ['period' => 'weekly']))->assertOk()
+            ->assertSee('No sessions were recorded for these filters.')->getContent();
+        $this->assertLessThanOrEqual(1, substr_count($content, 'No data for this period'));
+    }
+
     public function test_it_shows_the_latest_available_records_when_the_last_30_days_are_empty(): void
     {
         [$ada, $helper] = $this->adviser('Ada');

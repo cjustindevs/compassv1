@@ -4,23 +4,34 @@
 .pa-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; padding: 16px; border: 1px solid var(--pa-line); border-radius: 16px; background: var(--pa-card); }
 .pa-filters label { display: grid; gap: 4px; min-width: 0; font-size: 13px; font-weight: 600; }
 .pa-filters :is(select, input) { box-sizing: border-box; width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--pa-line); border-radius: 10px; background: var(--pa-card); color: inherit; font: inherit; font-size: 14px; font-weight: 400; }
-.pa-filter-buttons { display: flex; gap: 8px; }
+.pa-filters select { -webkit-appearance: none; appearance: none; padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b62' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; cursor: pointer; }
+.pa-filters :is(select, input):focus-visible { outline: 2px solid #087341; outline-offset: 1px; border-color: #087341; }
+/* Apply and Reset sit on the same line as the fields' boxes, at the same height. */
+.pa-filter-buttons { display: flex; gap: 8px; align-self: end; }
+.pa-filter-buttons > * { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; box-sizing: border-box; min-height: 42px; height: 42px; margin: 0; white-space: nowrap; }
 .pa-notice { display: flex; gap: 10px; align-items: center; margin: 14px 0 0; padding: 12px 16px; border-radius: 12px; border: 1px solid #bfdbfe; background: #eff6ff; color: #1e3a5f; font-size: 14px; }
 .pa-notice .compass-icon { flex: none; }
 .pa-notice a { color: inherit; font-weight: 600; text-decoration: underline; }
-.pa-jump { display: flex; gap: 4px 18px; flex-wrap: wrap; margin: 18px 0 0; font-size: 14px; }
-.pa-jump a { padding: 6px 0; color: #087341; font-weight: 600; text-decoration: none; }
-.pa-jump a:hover { text-decoration: underline; }
-.pa-section { margin-top: 32px; scroll-margin-top: 16px; min-width: 0; }
+/* Section links: one sticky row of tabs; the section being read is marked. */
+.pa-jump { position: sticky; top: 0; z-index: 6; display: flex; gap: 4px; margin: 18px 0 0; padding: 6px; overflow-x: auto; scrollbar-width: none; border: 1px solid var(--pa-line); border-radius: 14px; background: var(--pa-card); box-shadow: 0 6px 16px -14px rgba(15, 23, 42, .35); font-size: 14px; }
+.pa-jump::-webkit-scrollbar { display: none; }
+.pa-jump a { flex: none; padding: 8px 14px; border-radius: 10px; color: var(--pa-muted); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color .15s, color .15s; }
+.pa-jump a:hover { background: rgba(8, 115, 65, .06); color: #087341; }
+.pa-jump a[aria-current="true"] { background: #e7f5ed; color: #065f35; box-shadow: inset 0 0 0 1px #b7e0c8; }
+.pa-jump a:focus-visible { outline: 2px solid #087341; outline-offset: 2px; }
+.pa-measures-open { display: inline-flex; align-items: center; gap: 6px; }
+.pa-section { margin-top: 32px; scroll-margin-top: 76px; min-width: 0; }
 .pa-section > header { margin-bottom: 14px; }
 .pa-section > header :is(h2, p) { margin: 0; }
 .pa-section > header p { margin-top: 4px; font-size: 14px; color: var(--pa-muted); }
-.pa-tiles { display: flex; flex-wrap: wrap; gap: 1px; margin: 0 0 16px; overflow: hidden; border: 1px solid var(--pa-line); border-radius: 16px; background: var(--pa-line); }
-.pa-tile { display: flex; flex: 1 1 230px; flex-direction: column; box-sizing: border-box; justify-content: space-between; gap: 8px; min-width: 0; padding: 16px; background: var(--pa-card); }
+/* KPI tiles: the same four-column grid in every section, so a short last row never stretches one tile across the page. */
+.pa-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.pa-tile { display: flex; flex-direction: column; box-sizing: border-box; justify-content: space-between; gap: 8px; min-width: 0; min-height: 112px; padding: 16px; border: 1px solid var(--pa-line); border-radius: 14px; background: var(--pa-card); }
 .pa-tile dt { font-size: 13px; font-weight: 500; color: var(--pa-muted); }
 .pa-tile dd { margin: 0; }
 .pa-tile strong { display: block; font-size: 24px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
 .pa-delta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 6px; font-size: 12px; color: var(--pa-muted); }
+.pa-delta-note { font-style: normal; color: var(--pa-muted); }
 .pa-page .analytics-chart-grid, .pa-overview { gap: 16px; }
 .pa-overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .pa-changes { padding: 20px; border: 1px solid var(--pa-line); border-radius: 16px; background: var(--pa-card); }
@@ -39,10 +50,11 @@
 .pa-policy { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--pa-muted); }
 [data-admin-theme="dark"] .pa-page { --compass-text: var(--pa-ink); --cs-ink: var(--pa-ink); --cs-text: var(--pa-ink); --cs-head-bg: rgba(255, 255, 255, .05); --cs-head-text: var(--pa-muted); }
 [data-admin-theme="dark"] .pa-notice { background: rgba(57, 135, 229, .14); border-color: rgba(57, 135, 229, .4); color: #cfe2fb; }
-[data-admin-theme="dark"] .pa-jump a, [data-admin-theme="dark"] .pa-change--up strong { color: #7fd6a4; }
+[data-admin-theme="dark"] .pa-change--up strong { color: #7fd6a4; }
+[data-admin-theme="dark"] .pa-jump a[aria-current="true"] { background: rgba(127, 214, 164, .14); color: #7fd6a4; box-shadow: inset 0 0 0 1px rgba(127, 214, 164, .35); }
 [data-admin-theme="dark"] .pa-change--down strong { color: #f3a587; }
-@media (max-width: 1100px) { .pa-overview { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 540px) { .pa-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pa-filter-buttons { grid-column: 1 / -1; } .pa-tile { flex-basis: 140px; padding: 14px; } .pa-tile strong { font-size: 20px; } }
+@media (max-width: 1100px) { .pa-overview { grid-template-columns: minmax(0, 1fr); } .pa-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 540px) { .pa-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pa-filter-buttons { grid-column: 1 / -1; } .pa-tiles { gap: 8px; } .pa-tile { min-height: 0; padding: 14px; } .pa-tile strong { font-size: 20px; } }
 /* All measures and formulas: search and rows per page. */
 .pa-pager-search { max-width: 360px; margin: 0 0 12px; }
 .pa-pager-search .ui-field { display: grid; gap: 6px; }
@@ -56,4 +68,12 @@
   html:not(.compass-ui-admin) .pa-table { overflow: visible; border: 0; background: none; }
   .pa-table table.compass-stack-table td:nth-child(2) { grid-column: 1 / -1; }
 }
-@media print { .pa-filters, .pa-jump, .pa-pager, .pa-pager-search { display: none; } .pa-section { break-inside: avoid; } .pa-table tr[data-pager-row][hidden] { display: table-row !important; } }
+/* Measures and formulas panel: wide enough for the table; the body scrolls, the header stays. */
+dialog.workflow-dialog.pa-measures-dialog { width: min(1040px, calc(100vw - 32px)) !important; max-width: none !important; max-height: min(86vh, 900px); padding: 0; }
+dialog.pa-measures-dialog[open] { display: flex; flex-direction: column; }
+.pa-measures-dialog .workflow-dialog__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: none; border-bottom: 1px solid var(--pa-line, #e1e8e4); }
+.pa-measures-dialog .workflow-dialog__header p { margin: 4px 0 0; font-size: 13px; line-height: 1.5; color: #5b6b62; }
+.pa-measures-dialog .workflow-dialog__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+@media print { .pa-filters, .pa-jump, .pa-pager, .pa-pager-search, .pa-measures-open { display: none; } .pa-section { break-inside: avoid; } .pa-table tr[data-pager-row][hidden] { display: table-row !important; }
+  dialog#paMeasures { display: block; position: static; width: auto; max-height: none; border: 0; box-shadow: none; } }
+.pa-measures-dialog .pa-table td:nth-child(2) { min-width: 300px; }

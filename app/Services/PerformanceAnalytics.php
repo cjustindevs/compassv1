@@ -98,6 +98,7 @@ class PerformanceAnalytics
                 'cumulative' => $this->display($cumulative['metrics'][$key], $unit),
                 'change' => $change,
                 'tone' => $this->tone($change, $better),
+                'compare' => $change === null ? $this->compareNote($this->number($current['metrics'][$key]), $this->number($previous['metrics'][$key])) : null,
                 'records' => $current['samples'][$key] ?? null,
                 'previous_records' => $previous['samples'][$key] ?? null,
                 'formula' => $formula,
@@ -198,7 +199,7 @@ class PerformanceAnalytics
                 ['label' => 'Requests', 'data' => $series('total')], ['label' => 'Completed', 'data' => $series('completed')], ['label' => 'Cancelled', 'data' => $series('cancelled')]]],
             'speed' => ['type' => 'line', 'unit' => ' min', 'labels' => $labels, 'datasets' => [
                 ['label' => 'Waiting time', 'data' => $series('waiting_minutes')], ['label' => 'Response time', 'data' => $series('response_minutes')]]],
-            'concerns' => $this->bars($concerns->take(8)->all() + ($concerns->count() > 8 ? ['Other' => $concerns->slice(8)->sum()] : []), 'Requests'),
+            'concerns' => $this->bars($concerns->take(8)->all() + ($concerns->count() > 8 ? ['All other concerns' => $concerns->slice(8)->sum()] : []), 'Requests'),
             'workload' => $this->bars($workload->mapWithKeys(fn ($count, $id) => [$names[$id] => $count])->all(), 'Completed sessions'),
             'duty' => ['type' => 'bar', 'unit' => ' hr', 'labels' => $duty->keys()->map(fn ($id) => $names[$id])->all(), 'datasets' => [
                 ['label' => 'Scheduled', 'data' => $duty->pluck(0)->values()->all()], ['label' => 'Attended', 'data' => $duty->pluck(1)->values()->all()]]],
@@ -235,6 +236,17 @@ class PerformanceAnalytics
         }
 
         return ($change > 0) === ($better === 'up') ? 'up' : 'down';
+    }
+
+    /** Why there is no percentage change, in plain words (QA: not "Not Applicable, was 0"). */
+    private function compareNote(?float $current, ?float $previous): string
+    {
+        return match (true) {
+            $current === null => 'No records in this period',
+            $previous === null => 'No earlier records to compare',
+            $current == 0 && $previous == 0 => 'None in either period',
+            default => 'None in the previous period',
+        };
     }
 
     private function display(int|float|null $value, string $unit): string
