@@ -105,7 +105,21 @@
 <div class="adviser-page-content">
     <x-ui.page-header title="Evaluate Helper" description="Competency evaluation form" back-href="{{ route('adviser.evaluations') }}" back-label="Back to Pending Evaluations">
         <x-slot:actions>
-            <button type="button" onclick="openConversation()" class="btn-outline"><x-ui-icon name="message" class="text-green-600" /> View conversation</button>
+            {{-- Review the session before rating: one logged reason opens the chat and the call for ten minutes. --}}
+            @if($review['chat_eligible'])
+                @if($review['chat_open'])
+                    <button type="button" onclick="openConversation()" class="btn-outline" data-review-chat><x-ui-icon name="message" class="text-green-600" /> Review chat</button>
+                @else
+                    <button type="button" class="btn-outline" data-dialog-open="review-access-dialog" data-review-open="chat" data-review-chat><x-ui-icon name="message" class="text-green-600" /> Review chat</button>
+                @endif
+            @endif
+            @if($review['call_eligible'])
+                @if($review['call_open'])
+                    <button type="button" class="btn-outline" data-dialog-open="review-call-dialog" data-review-call><x-ui-icon name="play-circle" class="text-green-600" /> Review call</button>
+                @else
+                    <button type="button" class="btn-outline" data-dialog-open="review-access-dialog" data-review-open="call" data-review-call><x-ui-icon name="play-circle" class="text-green-600" /> Review call</button>
+                @endif
+            @endif
         </x-slot:actions>
     </x-ui.page-header>
 
@@ -227,7 +241,7 @@
                 @if(count($report->skills))
                     <li>Skills the Helper applied: {{ collect($report->skills)->map(fn($skill)=>ucwords(str_replace('_',' ',$skill)))->join(', ') }}.</li>
                 @endif
-                <li>{{ $messages->count() ? 'Review the '.$messages->count().' conversation messages shared with you.' : 'The conversation is not shared without an access grant, so rate from the documentation.' }}</li>
+                <li>{{ $messages->count() ? 'Review the '.$messages->count().' chat messages with Review chat.' : 'Use Review chat'.($review['call_eligible'] ? ' and Review call' : '').' to check the session before rating. Opening it is logged.' }}</li>
                 @if($existingFeedback)
                     <li>This report already has feedback: give a correction reason below.</li>
                 @endif
@@ -367,6 +381,43 @@
         </div>
     </form>
 
+    {{-- One reason opens the chat and the call recording; the access is logged as competency assessment. --}}
+    @php($reviewFailed = $errors->has('reason') && old('open'))
+    <dialog id="review-access-dialog" class="workflow-dialog" aria-labelledby="review-access-title" @if($reviewFailed) data-open-on-load @endif>
+        <header class="workflow-dialog__header"><div><h2 id="review-access-title">Review this session</h2><p>{{ $report->session->reference_number }}. Opens the {{ $review['call_eligible'] ? 'chat and the call recording' : 'chat' }} for ten minutes. Opening it is logged.</p></div><button type="button" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button></header>
+        <form method="POST" action="{{ route('adviser.evaluate.review-access', $report->id) }}">
+            @csrf
+            <input type="hidden" name="open" value="{{ old('open', 'chat') }}" data-review-open-input>
+            <div class="workflow-dialog__body at-access-form">
+                <p class="av-muted" style="margin:0 0 12px;">Review purpose: <strong>Competency assessment</strong></p>
+                <label for="review-reason">Reason for access <span aria-hidden="true">*</span></label>
+                <textarea id="review-reason" name="reason" required minlength="10" maxlength="500" rows="3" class="av-field" placeholder="For example: rating active listening and how the Helper handled the main concern." aria-describedby="review-reason-hint" @if($reviewFailed) aria-invalid="true" @endif>{{ $reviewFailed ? old('reason') : '' }}</textarea>
+                <p id="review-reason-hint" class="av-muted">10-500 characters. Keep it about the evaluation and avoid identity details.</p>
+                @if($reviewFailed)@error('reason')<p class="at-field-error" role="alert">{{ $message }}</p>@enderror @endif
+            </div>
+            <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn-primary">Open for review</button></footer>
+        </form>
+    </dialog>
+
+    @if($review['call_open'])
+        <dialog id="review-call-dialog" class="workflow-dialog" aria-labelledby="review-call-title" @if(session('review_open') === 'call') data-open-on-load @endif>
+            <header class="workflow-dialog__header"><div><h2 id="review-call-title">Call recording · {{ $report->session->reference_number }}</h2><p>Plays in this page only. Access ends ten minutes after you opened it.</p></div><button type="button" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button></header>
+            <div class="workflow-dialog__body">
+                @forelse($recordings as $recording)
+                    @php($seconds = $recording->durationSeconds())
+                    <div style="padding:10px 0;{{ $loop->first ? '' : 'border-top:1px solid #e5e7eb;' }}">
+                        <p style="margin:0 0 6px;font-size:14px;font-weight:600;color:#1f2937;">Call {{ $loop->iteration }}
+                            <span style="font-weight:400;color:#6b7280;">· {{ $recording->started_at?->timezone('Asia/Manila')->format('M d, g:i A') }}{{ $seconds ? ' · '.intdiv($seconds, 60).'m '.str_pad((string) ($seconds % 60), 2, '0', STR_PAD_LEFT).'s' : '' }}</span></p>
+                        <audio controls preload="none" controlsList="nodownload" style="width:100%;" src="{{ route('adviser.recording.audio', [$report->session->id, $recording->id]) }}"></audio>
+                    </div>
+                @empty
+                    <p class="av-muted">No call recording is available for this session.</p>
+                @endforelse
+            </div>
+            <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Close</button></footer>
+        </dialog>
+    @endif
+
     <!-- Session conversation window -->
     <div id="conversationModal" role="dialog" aria-modal="true" aria-labelledby="conversationTitle"
          class="fixed inset-0 z-50 hidden items-center justify-center p-4"
@@ -399,7 +450,7 @@
                         </div>
                     </div>
                 @empty
-                    <p class="text-sm text-gray-500">No conversation is disclosed without an authorized access grant. Review the submitted documentation or request access from Transcript Review.</p>
+                    <p class="text-sm text-gray-500">{{ $review['chat_open'] ? 'No chat messages were sent in this session.' : 'Open the chat with Review chat at the top of this page. Opening it is logged.' }}</p>
                 @endforelse
             </div>
         </div>
@@ -408,6 +459,15 @@
     <script>
         let ratings = {};
 
+        document.querySelectorAll('[data-review-open]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                var input = document.querySelector('[data-review-open-input]');
+                if (input) input.value = button.dataset.reviewOpen;
+            });
+        });
+        @if(session('review_open') === 'chat' && $review['chat_open'])
+        document.addEventListener('DOMContentLoaded', function () { openConversation(); });
+        @endif
         function openConversation() {
             const modal = document.getElementById('conversationModal');
             modal.classList.remove('hidden');

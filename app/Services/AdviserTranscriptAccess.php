@@ -22,7 +22,8 @@ class AdviserTranscriptAccess
         return (bool) $actor && $actor->is_active && $actor->role === 'adviser' && $actor->adviser
             && $session->helper?->adviser_id === $actor->adviser->id
             && in_array($session->session_status, [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED], true)
-            && $session->session_type === 'chat';
+            // Voice sessions keep a text chat alongside the call, so it can be reviewed too.
+            && in_array($session->session_type, ['chat', 'voice'], true);
     }
 
     public function grant(Session $session, string $purpose, string $reason): void

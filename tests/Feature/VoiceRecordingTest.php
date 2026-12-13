@@ -211,6 +211,41 @@ class VoiceRecordingTest extends TestCase
         $this->assertStringContainsString(route('adviser.recording.access', $session->id), $page);
     }
 
+    public function test_the_helper_evaluation_reviews_the_chat_and_the_call_after_one_logged_reason(): void
+    {
+        [$seeker, $helper, $session, $adviser, $call, $id] = $this->recordedCall();
+        $this->actingAs($helper)->postJson(route('voice.action', $session), ['call_id' => $call, 'action' => 'leave'])->assertOk();
+        $session->update(['session_status' => Session::STATUS_COMPLETED, 'end_time' => now()]);
+        \App\Models\Message::create(['session_id' => $session->id, 'sender_id' => $seeker->id, 'sender' => 'seeker', 'message_text' => 'Thanks for listening today.', 'sent_datetime' => now()]);
+        $report = \App\Models\SessionReport::create(['session_id' => $session->id, 'session_summary' => 'Voice support.', 'observations' => 'Calm.', 'actions_taken' => 'Listened.', 'session_result' => 'stable']);
+        $audio = route('adviser.recording.audio', [$session->id, $id]);
+
+        // Before access: both buttons ask for a reason; nothing is shown yet.
+        $page = $this->actingAs($adviser)->get(route('adviser.evaluate', $report->id))->assertOk()->getContent();
+        $this->assertStringContainsString('data-review-open="chat"', $page);
+        $this->assertStringContainsString('data-review-open="call"', $page);
+        $this->assertStringNotContainsString($audio, $page);
+        $this->assertStringNotContainsString('Thanks for listening today.', $page);
+
+        $this->post(route('adviser.evaluate.review-access', $report->id), ['reason' => 'short', 'open' => 'call'])->assertSessionHasErrors('reason');
+        $this->post(route('adviser.evaluate.review-access', $report->id), ['reason' => 'Rating how the Helper handled the call.', 'open' => 'call'])
+            ->assertRedirect(route('adviser.evaluate', $report->id))->assertSessionHas('review_open', 'call');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'transcript_access_authorized', 'target_id' => $session->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'voice_recording_access_authorized', 'target_id' => $session->id]);
+
+        // After: the chat and the recording are on the page, and the call opens by itself.
+        $page = $this->get(route('adviser.evaluate', $report->id))->assertOk()->getContent();
+        $this->assertStringContainsString($audio, $page);
+        $this->assertStringContainsString('Thanks for listening today.', $page);
+        $this->assertMatchesRegularExpression('/<dialog id="review-call-dialog"[^>]*data-open-on-load/', $page);
+        $this->assertSame('first-piece|second-piece', $this->get($audio)->assertOk()->streamedContent());
+
+        // Another Adviser cannot open it.
+        $other = User::factory()->create(['role' => 'adviser', 'is_active' => true]);
+        Adviser::create(['user_account_id' => $other->id, 'first_name' => 'Other', 'last_name' => 'Adviser', 'email' => $other->email]);
+        $this->actingAs($other)->post(route('adviser.evaluate.review-access', $report->id), ['reason' => 'Rating how the Helper handled the call.', 'open' => 'chat'])->assertForbidden();
+    }
+
     public function test_recordings_are_deleted_after_the_retention_period(): void
     {
         [, , $session, , , $id] = $this->recordedCall();

@@ -7,6 +7,8 @@ use App\Models\AdviserFeedback;
 use App\Models\Helper;
 use App\Models\Session;
 use App\Models\SessionReport;
+use App\Models\VoiceRecording;
+use App\Services\AdviserRecordingAccess;
 use App\Services\AdviserEvaluationService;
 use App\Services\AdviserScope;
 use App\Services\AdviserTranscriptAccess;
@@ -103,7 +105,51 @@ class AdviserEvaluationController extends Controller
         }
         SupportAudit::record('session_documentation_viewed', $report);
 
-        return view('adviser.evaluate', compact('report', 'existingFeedback', 'messages'));
+        // Review chat and call from this page: each opens after one logged reason (competency assessment).
+        $chat = app(AdviserTranscriptAccess::class);
+        $calls = app(AdviserRecordingAccess::class);
+        $review = ['chat_eligible' => $chat->eligible($report->session), 'chat_open' => $chat->allowed($report->session),
+            'call_eligible' => $calls->eligible($report->session), 'call_open' => $calls->allowed($report->session)];
+        $recordings = $review['call_open']
+            ? VoiceRecording::where('session_id', $report->session->id)->available()->orderBy('started_at')->orderBy('segment')->get()
+            : collect();
+
+        return view('adviser.evaluate', compact('report', 'existingFeedback', 'messages', 'review', 'recordings'));
+    }
+
+    /** One reason opens both the chat and the call recordings of this session for ten minutes. */
+    public function reviewAccess(Request $request, $id)
+    {
+        $report = SessionReport::with(['session', 'session.helper'])->findOrFail($id);
+        $this->authorizeReport($report);
+        if (is_string($request->input('reason'))) {
+            $request->merge(['reason' => trim($request->input('reason'))]);
+        }
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:10', 'max:500'],
+            'open' => ['required', 'in:chat,call'],
+        ], [
+            'reason.required' => 'Explain your reason for access in at least 10 characters.',
+            'reason.min' => 'Explain your reason for access in at least 10 characters.',
+            'reason.max' => 'Keep your access reason within 500 characters.',
+        ]);
+        $session = $report->session;
+        $chat = app(AdviserTranscriptAccess::class);
+        $calls = app(AdviserRecordingAccess::class);
+        $granted = false;
+        if ($chat->eligible($session)) {
+            $chat->grant($session, 'competency_assessment', $data['reason']);
+            $granted = true;
+        }
+        if ($calls->eligible($session)) {
+            $calls->grant($session, 'competency_assessment', $data['reason']);
+            $granted = true;
+        }
+        if (! $granted) {
+            return redirect()->route('adviser.evaluate', $report->id)->with('error', 'This session has no chat or call recording you can review.');
+        }
+
+        return redirect()->route('adviser.evaluate', $report->id)->with('review_open', $data['open']);
     }
 
     /**
