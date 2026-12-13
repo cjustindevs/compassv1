@@ -38,6 +38,9 @@
         <a href="{{ route('adviser.schedule') }}" class="nav-item {{ request()->routeIs('adviser.schedule*') ? 'active' : '' }}" title="Helper Schedules">
             <x-ui-icon name="clock"  /><span class="nav-text">Helper Schedules</span>
         </a>
+        <a href="{{ route('adviser.moderators') }}" class="nav-item {{ request()->routeIs('adviser.moderators*') ? 'active' : '' }}" title="Manage Moderators">
+            <x-ui-icon name="shield"  /><span class="nav-text">Manage Moderators</span>
+        </a>
         @php($liveCount = auth()->user()?->adviser ? \App\Models\Session::where('session_status', 'active')->where('session_type', 'chat')->where('is_test_record', false)->whereHas('helper', fn ($q) => $q->where('adviser_id', auth()->user()->adviser->id))->count() : 0)
         <a href="{{ route('adviser.live.index') }}" class="nav-item {{ request()->routeIs('adviser.live.*') ? 'active' : '' }}" title="Live Sessions">
             <x-ui-icon name="eye"  /><span class="nav-text">Live Sessions</span>@if($liveCount)<span class="nav-badge">{{ $liveCount }}</span>@endif

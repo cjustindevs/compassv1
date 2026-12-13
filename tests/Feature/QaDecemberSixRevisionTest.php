@@ -29,7 +29,7 @@ class QaDecemberSixRevisionTest extends TestCase
         $adviser = User::factory()->create(['role' => 'adviser', 'is_active' => true]);
         Adviser::create(['user_account_id' => $adviser->id, 'first_name' => 'Ada', 'last_name' => 'Adviser', 'email' => $adviser->email]);
         $this->actingAs($adviser)->get(route('adviser.helpers'))->assertOk()
-            ->assertSee('for="hcEmail">Email<', false)->assertDontSee('School email');
+            ->assertSee('for="hcEmail"><span>Email <span class="people-required"', false)->assertDontSee('School email');
 
         $this->actingAs(User::factory()->create(['role' => 'moderator', 'is_active' => true]))->get(route('moderator.helpers.create'))->assertOk()
             ->assertSee('for="mhEmail">Email<', false)->assertDontSee('School email');

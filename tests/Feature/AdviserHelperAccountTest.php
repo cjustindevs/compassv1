@@ -30,6 +30,22 @@ class AdviserHelperAccountTest extends TestCase
         ], $overrides);
     }
 
+    public function test_add_a_helper_marks_required_fields_and_waits_for_a_complete_form(): void
+    {
+        $html = $this->actingAs($this->adviser())->get(route('adviser.helpers'))->assertOk()->getContent();
+        $dialog = substr($html, strpos($html, 'id="addHelperDialog"'));
+        $dialog = substr($dialog, 0, strpos($dialog, '</dialog>'));
+        // QA wording: the evidence box is "Verification Details".
+        $this->assertStringContainsString('Verification Details', $dialog);
+        $this->assertStringNotContainsString('What did you check?', $dialog);
+        // Every required field is marked, and the main button starts disabled until the form is complete.
+        $this->assertSame(5, substr_count($dialog, 'class="people-required"'));
+        $this->assertMatchesRegularExpression('/<button type="submit" class="btn-primary" data-people-submit disabled>Create Helper account<\/button>/', $dialog);
+        $this->assertStringContainsString('data-people-form', $dialog);
+        // The body scrolls and the footer stays in place.
+        $this->assertStringContainsString('class="workflow-dialog__body people-dialog__body"', $dialog);
+    }
+
     public function test_adviser_creates_a_verified_helper_linked_to_them_and_the_helper_is_notified(): void
     {
         $adviserUser = $this->adviser();

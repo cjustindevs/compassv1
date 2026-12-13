@@ -1,0 +1,53 @@
+/* Add a Helper / Add a Moderator (Adviser). QA: one type scale, required marks, a scrolling body and a footer that stays in place. */
+dialog.workflow-dialog.people-dialog { width: min(620px, calc(100vw - 32px)); max-height: min(88vh, 860px); padding: 0; }
+dialog.people-dialog[open] { display: flex; flex-direction: column; }
+.people-dialog > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.people-dialog .workflow-dialog__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex: none; border-bottom: 1px solid var(--compass-border, #e5e7eb); }
+.people-dialog .workflow-dialog__header h2 { margin: 0; font-size: 18px; line-height: 1.35; }
+.people-dialog .workflow-dialog__header p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--compass-muted, #6b7280); }
+.people-dialog__close { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--compass-border, #e5e7eb); border-radius: 999px; background: #fff; color: #374151; cursor: pointer; }
+.people-dialog__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.people-dialog .workflow-dialog__footer { display: flex; flex-wrap: nowrap; align-items: center; gap: 10px; flex: none; }
+.people-dialog__status { flex: 1 1 auto; min-width: 0; margin-right: auto; font-size: 13px; color: var(--compass-muted, #6b7280); }
+.people-dialog .workflow-dialog__footer > .btn-primary, .people-dialog .workflow-dialog__footer > .btn-secondary { flex: none; white-space: nowrap; }
+
+.people-section + .people-section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--compass-border, #e5e7eb); }
+.people-section h3 { margin: 0 0 4px; font-size: 15px; font-weight: 700; color: var(--compass-text, #1f2937); }
+.people-section > p { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--compass-muted, #6b7280); }
+.people-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.people-field { display: grid; gap: 6px; margin: 0 0 14px; font-size: 14px; font-weight: 600; color: var(--compass-text, #1f2937); }
+.people-field > span:first-child { display: inline-flex; align-items: baseline; gap: 4px; }
+.people-required { color: #b42318; font-weight: 700; }
+.people-optional { font-weight: 400; color: var(--compass-muted, #6b7280); }
+.people-dialog .people-field :is(input, select, textarea) { box-sizing: border-box; width: 100%; margin: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; background-color: #fff; color: var(--compass-text, #1f2937); font: inherit; font-size: 15px; font-weight: 400; }
+.people-dialog .people-field textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+.people-dialog .people-field select { -webkit-appearance: none; appearance: none; padding-right: 38px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; }
+.people-dialog .people-field :is(input, select, textarea):focus-visible { outline: 2px solid #087341; outline-offset: 1px; border-color: #087341; }
+.people-dialog .people-field.is-invalid :is(input, select, textarea) { border-color: #b42318; background-color: #fffafa; }
+.people-field small { font-size: 13px; font-weight: 400; line-height: 1.45; color: var(--compass-muted, #6b7280); }
+.people-error { display: block; margin: 0; font-size: 13px; font-weight: 500; color: #b42318; }
+.people-error:empty { display: none; }
+.people-note { margin: 0; font-size: 13px; color: var(--compass-muted, #6b7280); }
+
+/* Eligibility checklist: three cards with a count of how many are confirmed. */
+.people-checklist { display: grid; gap: 8px; margin: 0 0 14px; }
+.people-checklist__count { font-size: 13px; font-weight: 600; color: var(--compass-muted, #6b7280); }
+.people-checklist__count.is-complete { color: #087341; }
+.people-check { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 12px; padding: 12px 14px; border: 1px solid var(--compass-border, #e5e7eb); border-radius: 12px; background: #fff; font-size: 14px; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.people-check:has(input:checked) { border-color: #7cc79f; background: #f1faf5; }
+.people-check:has(input:focus-visible) { outline: 2px solid #087341; outline-offset: 2px; }
+.people-dialog .people-check input { margin: 2px 0 0; width: 18px; height: 18px; accent-color: #078749; }
+.people-check strong { display: block; font-size: 14px; color: var(--compass-text, #1f2937); }
+.people-check span span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.45; color: var(--compass-muted, #6b7280); }
+.people-after { margin: 0; padding: 12px 14px; border-radius: 12px; background: #f6f8f7; font-size: 13px; line-height: 1.55; color: #475569; }
+.people-after strong { color: var(--compass-text, #1f2937); }
+.people-dialog button[data-people-submit]:disabled { opacity: .55; cursor: not-allowed; }
+
+@media (max-width: 480px) {
+    .people-row { grid-template-columns: 1fr; gap: 0; }
+    dialog.workflow-dialog.people-dialog { max-height: 94dvh; }
+    .people-dialog .workflow-dialog__footer { flex-wrap: wrap; justify-content: flex-end; }
+    .people-dialog__status { flex-basis: 100%; width: 100%; margin: 0 0 4px; text-align: center; }
+}

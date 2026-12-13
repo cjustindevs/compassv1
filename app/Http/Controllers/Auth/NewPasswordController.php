@@ -51,6 +51,10 @@ class NewPasswordController extends Controller
                 ])->save();
 
                 event(new PasswordReset($user));
+                // A Moderator added by an Adviser becomes active once they set their own password.
+                if ($user->role === 'moderator') {
+                    \App\Models\Moderator::where('user_account_id', $user->id)->where('status', \App\Models\Moderator::AWAITING_ACTIVATION)->update(['status' => 'available']);
+                }
             }
         );
 

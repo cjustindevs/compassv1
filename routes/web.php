@@ -451,6 +451,7 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::get('/helpers/create', [\App\Http\Controllers\Adviser\AdviserHelperAccountController::class, 'create'])->name('helpers.create');
     Route::post('/helpers', [\App\Http\Controllers\Adviser\AdviserHelperAccountController::class, 'store'])->middleware('throttle:10,1')->name('helpers.store');
     // QA: Advisers add Moderators.
+    Route::get('/moderators', [\App\Http\Controllers\Adviser\AdviserModeratorAccountController::class, 'index'])->name('moderators');
     Route::get('/moderators/create', [\App\Http\Controllers\Adviser\AdviserModeratorAccountController::class, 'create'])->name('moderators.create');
     Route::post('/moderators', [\App\Http\Controllers\Adviser\AdviserModeratorAccountController::class, 'store'])->middleware('throttle:10,1')->name('moderators.store');
     Route::get('/helpers/export', [AdviserHelperController::class, 'export'])->name('helpers.export');

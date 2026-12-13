@@ -1,42 +1,44 @@
-{{-- Add a Moderator (Adviser): a dialog on Manage Helpers with the details the Moderator record keeps. --}}
-@php($mine = old('_form') === 'add-moderator')
-<dialog id="addModeratorDialog" class="workflow-dialog people-dialog" aria-labelledby="addModeratorTitle" @if($mine && $errors->any()) data-open-on-load @endif>
+{{-- Add a Moderator (Adviser): a dialog on Manage Moderators. Errors reopen it with the entries kept.
+     QA: the same layout as Add a Helper, a COMPASS dropdown for the shift (not the browser's black list),
+     and a new Moderator shows as Awaiting activation until they set their password. --}}
+@php
+    $mine = old('_form') === 'add-moderator';
+    $err = fn (string $field) => $mine ? $errors->first($field) : '';
+    $required = '<span class="people-required" aria-hidden="true">*</span>';
+    $shift = $mine ? old('assigned_shift') : '';
+@endphp
+<dialog id="addModeratorDialog" class="workflow-dialog people-dialog" aria-labelledby="addModeratorTitle" aria-describedby="addModeratorIntro" @if($mine && $errors->any()) data-open-on-load @endif>
     <header class="workflow-dialog__header">
-        <div><h2 id="addModeratorTitle">Add a Moderator</h2><p>Moderators manage the request queue, Helper duty schedules and Adviser assignments.</p></div>
+        <div><h2 id="addModeratorTitle">Add a Moderator</h2><p id="addModeratorIntro">Moderators manage the request queue, Helper duty schedules and Adviser assignments. Required fields are marked with an asterisk (*).</p></div>
         <button type="button" class="people-dialog__close" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button>
     </header>
-    <form method="POST" action="{{ route('adviser.moderators.store') }}">
+    <form method="POST" action="{{ route('adviser.moderators.store') }}" data-people-form novalidate>
         @csrf
         <input type="hidden" name="_form" value="add-moderator">
-        <div class="workflow-dialog__body">
-            <section id="mcAccount" class="people-section">
-                <h3>Moderator details</h3>
+        <div class="workflow-dialog__body people-dialog__body">
+            <section class="people-section" aria-labelledby="mcAccountTitle">
+                <h3 id="mcAccountTitle">Moderator details</h3>
+                <p>Added by <strong>{{ $adviser->full_name }}</strong> (you). This is recorded in the audit log.</p>
                 <div class="people-row">
-                    <label class="people-field" for="mcFirst">First name<input id="mcFirst" name="first_name" value="{{ $mine ? old('first_name') : '' }}" required maxlength="100" autocomplete="off">@if($mine)@error('first_name')<span class="people-error" role="alert">{{ $message }}</span>@enderror @endif</label>
-                    <label class="people-field" for="mcLast">Last name<input id="mcLast" name="last_name" value="{{ $mine ? old('last_name') : '' }}" required maxlength="100" autocomplete="off">@if($mine)@error('last_name')<span class="people-error" role="alert">{{ $message }}</span>@enderror @endif</label>
+                    <label class="people-field @if($err('first_name')) is-invalid @endif" for="mcFirst"><span>First name {!! $required !!}</span><input id="mcFirst" name="first_name" value="{{ $mine ? old('first_name') : '' }}" required aria-required="true" maxlength="100" autocomplete="off" data-required-message="Enter the Moderator's first name."><span class="people-error" data-client-error role="alert">{{ $err('first_name') }}</span></label>
+                    <label class="people-field @if($err('last_name')) is-invalid @endif" for="mcLast"><span>Last name {!! $required !!}</span><input id="mcLast" name="last_name" value="{{ $mine ? old('last_name') : '' }}" required aria-required="true" maxlength="100" autocomplete="off" data-required-message="Enter the Moderator's last name."><span class="people-error" data-client-error role="alert">{{ $err('last_name') }}</span></label>
                 </div>
-                <label class="people-field" for="mcEmail">Email<input id="mcEmail" type="email" name="email" value="{{ $mine ? old('email') : '' }}" required maxlength="255" autocomplete="off"><small>Used to sign in. The Moderator receives a link here to set their own password.</small>@if($mine)@error('email')<span class="people-error" role="alert">{{ $message }}</span>@enderror @endif</label>
-                <label class="people-field" for="mcShift"><span>Assigned shift <span class="people-optional">(optional)</span></span><input id="mcShift" name="assigned_shift" value="{{ $mine ? old('assigned_shift') : '' }}" maxlength="100" list="mcShiftOptions" autocomplete="off" placeholder="For example: Evening shift, 6:00 PM to 11:00 PM">
-                    <datalist id="mcShiftOptions">
-                        <option value="Evening shift, 6:00 PM to 11:00 PM"></option>
-                        <option value="Morning shift"></option>
-                        <option value="Afternoon shift"></option>
-                        <option value="Weekend shift"></option>
-                    </datalist>
-                    <small>When this Moderator usually works. They can change it later in their Settings.</small>@if($mine)@error('assigned_shift')<span class="people-error" role="alert">{{ $message }}</span>@enderror @endif</label>
-                <p class="people-note">Added by: <strong>{{ $adviser->full_name }}</strong> (you). This is recorded in the audit log.</p>
+                <label class="people-field @if($err('email')) is-invalid @endif" for="mcEmail"><span>Email {!! $required !!}</span><input id="mcEmail" type="email" name="email" value="{{ $mine ? old('email') : '' }}" required aria-required="true" maxlength="255" autocomplete="off" aria-describedby="mcEmailHelp" data-required-message="Enter the Moderator's email address."><small id="mcEmailHelp">Used to sign in. They receive a link here to set their own password.</small><span class="people-error" data-client-error role="alert">{{ $err('email') }}</span></label>
+                <label class="people-field @if($err('assigned_shift')) is-invalid @endif" for="mcShift"><span>Assigned shift <span class="people-optional">(optional)</span></span><select id="mcShift" name="assigned_shift" aria-describedby="mcShiftHelp">
+                        <option value="">Not set yet</option>
+                        @foreach(\App\Models\Moderator::SHIFTS as $option)<option value="{{ $option }}" @selected($shift === $option)>{{ $option }}</option>@endforeach
+                        @if($shift && ! in_array($shift, \App\Models\Moderator::SHIFTS, true))<option value="{{ $shift }}" selected>{{ $shift }}</option>@endif
+                    </select><small id="mcShiftHelp">When this Moderator usually works. They can change it later in Settings.</small><span class="people-error" data-client-error role="alert">{{ $err('assigned_shift') }}</span></label>
             </section>
-            <section class="people-section">
-                <h3>After you create the account</h3>
-                <ol class="people-after">
-                    <li>The account is <strong>active</strong> with status <strong>Available</strong>.</li>
-                    <li>The Moderator gets an <strong>email and a notification</strong> to set their password, then can sign in.</li>
-                </ol>
+            <section class="people-section" aria-labelledby="mcAfterTitle">
+                <h3 id="mcAfterTitle">After you create the account</h3>
+                <p class="people-after">The Moderator is emailed a link to set their password. Until they do, they show as <strong>Awaiting activation</strong> and are not marked Available.</p>
             </section>
         </div>
         <footer class="workflow-dialog__footer">
+            <span class="people-dialog__status" data-people-status aria-live="polite">Complete the required fields to continue.</span>
             <button type="button" class="btn-secondary" data-dialog-close>Cancel</button>
-            <button type="submit" class="btn-primary">Create Moderator account</button>
+            <button type="submit" class="btn-primary" data-people-submit disabled>Create Moderator account</button>
         </footer>
     </form>
 </dialog>

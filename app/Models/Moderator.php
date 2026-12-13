@@ -9,6 +9,12 @@ class Moderator extends Model
 {
     protected $table = 'moderators';
 
+    /** QA: a new Moderator is not shown as Available until they set their password through the emailed link. */
+    public const AWAITING_ACTIVATION = 'awaiting_activation';
+
+    /** The shifts offered when adding a Moderator (they can describe another one in Settings). */
+    public const SHIFTS = ['Morning shift', 'Afternoon shift', 'Evening shift, 6:00 PM to 11:00 PM', 'Weekend shift'];
+
     protected $fillable = [
         'user_account_id',
         'first_name',
@@ -21,6 +27,16 @@ class Moderator extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_account_id', 'id');
+    }
+
+    /** Account state shown to Advisers: Awaiting activation, Active or Deactivated. */
+    public function getAccountStateAttribute(): string
+    {
+        return match (true) {
+            ! ($this->user?->is_active) => 'Deactivated',
+            $this->status === self::AWAITING_ACTIVATION => 'Awaiting activation',
+            default => 'Active',
+        };
     }
 
     public function getFullNameAttribute(): string
