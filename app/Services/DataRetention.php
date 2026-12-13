@@ -26,6 +26,7 @@ class DataRetention
         'sign_in_sessions' => ['expired sign-in', 'expired sign-ins'],
         'password_resets' => ['password reset link', 'password reset links'],
         'identity_vault' => ['Identity Vault record', 'Identity Vault records'],
+        'voice_recordings' => ['voice call recording', 'voice call recordings'],
         'health_samples' => ['System Health check', 'System Health checks'],
     ];
 
@@ -70,6 +71,12 @@ class DataRetention
             'kept' => (int) config('identity_vault.retention_days', 365).' days, then the details are erased',
             'when' => 'Every day',
         ];
+        $rules['voice_recordings'] = [
+            'label' => 'Voice call recordings',
+            'what' => 'Encrypted recordings of voice sessions, kept for supervision and review. The record that a recording existed stays, without the audio.',
+            'kept' => max(1, (int) config('voice.recording.retention_days', 365)).' days, then the audio is deleted',
+            'when' => 'Every day',
+        ];
         $rules['health_samples'] = [
             'label' => 'System Health checks',
             'what' => 'The 5-minute checks behind the availability figures. No personal data.',
@@ -91,6 +98,7 @@ class DataRetention
                 'password_resets' => DB::table($this->resetTable())->where($this->dueFilter($rule))->count(),
                 'identity_vault' => $this->vault->isAvailable() ? DB::connection('identity_vault')->table('idv_identities')->where($this->dueFilter($rule))->count() : null,
                 'health_samples' => DB::table('health_samples')->where($this->dueFilter($rule))->count(),
+                'voice_recordings' => app(VoiceRecordingService::class)->dueForDeletion(),
             };
         } catch (Throwable $e) {
             report($e);
@@ -116,6 +124,7 @@ class DataRetention
                 'password_resets' => $this->erase(null, $this->resetTable(), $this->dueFilter($rule), ['token' => ''], 'email'),
                 'identity_vault' => $this->vault->isAvailable() ? $this->vault->purgeExpired() : throw new \RuntimeException('identity_vault_not_connected'),
                 'health_samples' => $this->erase(null, 'health_samples', $this->dueFilter($rule), []),
+                'voice_recordings' => app(VoiceRecordingService::class)->purgeExpired(),
             };
         } catch (Throwable $e) {
             $this->remember($rule, 0, $by, $e->getMessage() === 'identity_vault_not_connected' ? 'not_connected' : 'failed');

@@ -31,6 +31,7 @@ class SystemHealthMonitor
                 $this->scheduler(),
                 $this->mail(),
                 $this->voice(),
+                $this->recordings(),
                 $this->cache(),
                 $this->disk(),
             ],
@@ -114,6 +115,21 @@ class SystemHealthMonitor
         };
 
         return $this->service('voice', 'Voice calls', $status, $label, false);
+    }
+
+    /** Where voice call recordings are stored (Render's own disk is wiped on every deploy). */
+    private function recordings(): array
+    {
+        if (! config('voice.enabled')) {
+            return $this->service('recordings', 'Call recordings', 'unknown', 'Voice calls turned off', false);
+        }
+        try {
+            $state = app(VoiceRecordingService::class)->storageStatus();
+        } catch (Throwable $e) {
+            $state = ['ok' => false, 'text' => 'Storage check failed'];
+        }
+
+        return $this->service('recordings', 'Call recordings', $state['ok'] ? 'healthy' : 'warning', $state['text'], false);
     }
 
     private function cache(): array

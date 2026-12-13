@@ -117,6 +117,15 @@ services:
       - key: AWS_USE_PATH_STYLE_ENDPOINT
         sync: false
 
+      # --- Voice call recordings (Privacy Notice, Appendix Q) ---
+      # Set RECORDING_DISK=s3 so recordings go to the same private bucket (the AWS_*
+      # settings above). Render's own disk is wiped on every deploy. Recordings are
+      # encrypted with APP_KEY: changing APP_KEY makes existing recordings unreadable.
+      - key: RECORDING_DISK
+        sync: false
+      - key: RECORDING_RETENTION_DAYS
+        value: "365"
+
       # --- Runtime behavior ---
       - key: QUEUE_CONNECTION
         value: sync
