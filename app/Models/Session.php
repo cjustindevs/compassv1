@@ -130,6 +130,7 @@ class Session extends Model
         'helper_accepted_at',
         'submitted_at',
         'preferred_language',
+        'preferred_helper_id',
         'cancelled_at',
         'expired_at',
         'warning_sent_at',
@@ -227,6 +228,12 @@ class Session extends Model
     public function helper(): BelongsTo
     {
         return $this->belongsTo(Helper::class, 'helper_id', 'id');
+    }
+
+    /** The previous Helper the Seeker asked to talk with again (matching tries them first). */
+    public function preferredHelper(): BelongsTo
+    {
+        return $this->belongsTo(Helper::class, 'preferred_helper_id');
     }
 
     public function reviewAdviser(): BelongsTo

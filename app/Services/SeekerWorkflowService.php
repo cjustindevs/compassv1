@@ -97,7 +97,9 @@ class SeekerWorkflowService {
             }
             $session->update(['workflow_state'=>'ready_for_submission','session_type'=>$mode,'voice_consent_obtained'=>$mode==='voice','voice_recording_consent'=>$mode==='voice']);
             $user->update(['preferred_language'=>$data['preferred_language'],'preferred_communication_mode'=>$mode]);
-            $session->update(['workflow_state'=>'submitted','submitted_at'=>now(),'preferred_language'=>$data['preferred_language']]);
+            // Asked for the previous Helper again: matching tries them first, otherwise anyone eligible.
+            $preferred = $agreed($data['same_helper'] ?? null) ? app(SeekerHistoryService::class)->previousHelper($user->helpSeeker) : null;
+            $session->update(['workflow_state'=>'submitted','submitted_at'=>now(),'preferred_language'=>$data['preferred_language'],'preferred_helper_id'=>$preferred?->id]);
             \App\Models\SeekerRequestDraft::where('seeker_id', $session->seeker_id)->delete();
             $queue=QueueRequest::create(['seeker_id'=>$session->seeker_id,'request_date'=>now(),'queued_at'=>now(),
                 'request_status'=>'waiting','priority_level'=>$session->queuePriorityLevel(),'preferred_session_type'=>$mode,'voice_consent'=>$mode==='voice']);
@@ -130,9 +132,9 @@ class SeekerWorkflowService {
             DB::afterCommit(fn()=>$this->broadcastQueueUpdate());
         });
     }
-    public function accept(User $user, Session $session): Session {
+    public function accept(User $user, Session $session, bool $notifySeeker = true): Session {
         abort_unless($user->role==='helper' && $user->is_active && (int)$session->helper_id===(int)$user->helper?->id,403);
-        return DB::transaction(function () use ($user,$session) {
+        return DB::transaction(function () use ($user,$session,$notifySeeker) {
             $helper=Helper::whereKey($session->helper_id)->lockForUpdate()->firstOrFail();
             $session=Session::whereKey($session->id)->lockForUpdate()->firstOrFail();
             abort_unless((int)$session->helper_id===(int)$helper->id,403);
@@ -147,7 +149,8 @@ class SeekerWorkflowService {
                 $helper->update(['non_response_count' => 0]);
             }
             SupportAudit::record('helper_accepted',$session);
-            Notification::create(['user_account_id'=>$session->seeker->user_account_id,'title'=>'Helper accepted your request','message'=>'Your helper is preparing the session. Chat opens when the session starts.','notification_type'=>'session','link'=>'/request/matching']);
+            // Accept and start together sends only the "session has started" notice.
+            if ($notifySeeker) Notification::create(['user_account_id'=>$session->seeker->user_account_id,'title'=>'Helper accepted your request','message'=>'Your helper is preparing the session. Chat opens when the session starts.','notification_type'=>'session','link'=>'/request/matching']);
             return $session;
         });
     }

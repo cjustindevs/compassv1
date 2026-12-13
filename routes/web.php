@@ -315,6 +315,8 @@ Route::middleware(['auth', 'role:helper', 'ensure.helper.profile', 'ensure.helpe
 
     Route::get('/session/{id}/pre-assessment', [HelperSessionController::class, 'preSessionAssessment'])->name('session.pre-assessment');
     Route::post('/session/{id}/start', [HelperSessionController::class, 'startSessionFromPreAssessment'])->name('session.start');
+    // The pre-session brief's single button: accept the request and start the session in one step.
+    Route::post('/session/{id}/begin', [HelperSessionController::class, 'acceptAndStart'])->whereNumber('id')->name('session.begin');
 
     // Session Management (Chat / Voice / Notes)
     Route::get('/session/chat', function () {

@@ -143,12 +143,11 @@
                 @endif
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     @if($session->session_status === 'helper_assigned' && $session->helper_accepted_at)
-                        <a class="btn btn-primary btn-block" href="{{ route('helper.session.pre-assessment',$session->id) }}">Prepare and start session</a>
+                        <form method="POST" action="{{ route('helper.session.begin', $session->id) }}">@csrf<button type="submit" class="btn btn-primary btn-block"><x-ui-icon name="play" /> Start session</button></form>
+                        <a class="btn btn-secondary btn-block" href="{{ route('helper.session.pre-assessment', $session->id) }}"><x-ui-icon name="file-lines" /> Review brief</a>
                     @elseif($session->session_status === 'helper_assigned')
-                        <form method="POST" action="{{ route('helper.cases.accept', ['id' => $session->id]) }}">
-                            @csrf
-                            <button type="submit" class="btn btn-primary btn-block"><x-ui-icon name="check"  /> Accept Case</button>
-                        </form>
+                        {{-- Accepting happens on the brief, together with starting the session. --}}
+                        <a class="btn btn-primary btn-block" href="{{ route('helper.session.pre-assessment', $session->id) }}"><x-ui-icon name="file-lines" /> Review brief and start</a>
                         <form method="POST" action="{{ route('helper.cases.decline', ['id' => $session->id]) }}"
                               data-confirm="Decline case?"
                               data-confirm-message="This case will be returned to the queue and reassigned."

@@ -96,7 +96,9 @@ class RequestSupportController extends Controller
             'preferred_language' => 'required|in:English,Tagalog,English/Tagalog',
             'voice_participation' => [Rule::excludeIf($request->input('support_mode') !== 'voice'), 'required', 'accepted'],
             // Voice calls are recorded (Privacy Notice, Appendix Q); without this agreement, text chat is the option.
-            'voice_recording' => [Rule::excludeIf($request->input('support_mode') !== 'voice'), 'required', 'accepted']],
+            'voice_recording' => [Rule::excludeIf($request->input('support_mode') !== 'voice'), 'required', 'accepted'],
+            // Optional: try the Helper from the Seeker's last session first.
+            'same_helper' => 'nullable|boolean'],
             ['voice_recording.required' => 'Voice calls are recorded. Agree to the recording, or choose Text chat.',
              'voice_recording.accepted' => 'Voice calls are recorded. Agree to the recording, or choose Text chat.']);
     }

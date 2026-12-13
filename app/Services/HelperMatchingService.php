@@ -188,7 +188,12 @@ class HelperMatchingService
         $eligible = $this->getEligibleHelpers($session->matchingRiskLevel(), $excludeHelperId)
             ->reject(fn ($candidate) => in_array($candidate->id, $excluded, true))
             ->reject(fn ($candidate) => DB::table('helper_conflicts')->where('helper_id', $candidate->id)->where('seeker_id', $session->seeker_id)->exists());
-        foreach ($this->rankHelpers($eligible, $session->matchingRiskLevel(), $session->concern?->concern_name, $session->preferred_language ?? $queue->seeker?->user?->preferred_language) as $helper) {
+        $ranked = $this->rankHelpers($eligible, $session->matchingRiskLevel(), $session->concern?->concern_name, $session->preferred_language ?? $queue->seeker?->user?->preferred_language);
+        // The Seeker asked for their previous Helper: try them first when they are eligible right now.
+        if ($session->preferred_helper_id) {
+            $ranked = $ranked->sortBy(fn ($helper) => (int) $helper->id === (int) $session->preferred_helper_id ? 0 : 1)->values();
+        }
+        foreach ($ranked as $helper) {
             // Revalidate under lock. A candidate can become busy after ranking;
             // try the next eligible candidate instead of leaving the queue stuck.
             $result = $this->manualAssign($queue, $helper->id, false, false, 'automatic');

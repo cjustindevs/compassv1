@@ -635,6 +635,7 @@
                         </select>
                     </div>
                     @error('preferred_language')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
+                    @include('request.partials.same-helper')
                 </fieldset>
 
                 <details class="request-note" @if(old('description', $draft?->payload['description'] ?? '')) open @endif>

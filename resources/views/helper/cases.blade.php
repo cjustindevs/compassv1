@@ -84,15 +84,13 @@
                             </td>
                             <td class="text-right">
                                 @if($case['pending'] && $case['accepted'])
-                                    <a href="{{ route('helper.session.pre-assessment',$case['id']) }}" class="btn btn-primary btn-sm">Prepare session</a>
+                                    <form method="POST" action="{{ route('helper.session.begin', $case['id']) }}">@csrf<button type="submit" class="btn btn-primary btn-sm"><x-ui-icon name="play" /> Start session</button></form>
                                 @elseif($case['pending'])
                                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
                                         <div style="display:flex;gap:6px;justify-content:flex-end;">
                                             <button type="button" class="btn btn-secondary btn-sm" data-toggle-decline="{{ $case['id'] }}" aria-expanded="false" aria-controls="decline-form-{{ $case['id'] }}"><x-ui-icon name="close"  /> Decline</button>
-                                            <form method="POST" action="{{ route('helper.cases.accept', ['id' => $case['id']]) }}">
-                                                @csrf
-                                                <button type="submit" class="btn btn-primary btn-sm"><x-ui-icon name="check"  /> Accept</button>
-                                            </form>
+                                            {{-- Accepting happens on the brief, together with starting the session. --}}
+                                            <a href="{{ route('helper.session.pre-assessment', $case['id']) }}" class="btn btn-primary btn-sm"><x-ui-icon name="file-lines" /> Review brief</a>
                                         </div>
                                         <form method="POST" action="{{ route('helper.cases.decline', ['id' => $case['id']]) }}"
                                               data-confirm="Decline case?"

@@ -432,6 +432,7 @@
                             <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                         @enderror
                     </div>
+                    @include('request.partials.same-helper')
                 </div>
 
                 <!-- ============================================ -->

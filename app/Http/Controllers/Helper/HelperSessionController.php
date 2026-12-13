@@ -20,7 +20,9 @@ use App\Services\HelperMatchingService;
 use App\Services\HelperReadinessService;
 use App\Services\ReferralForm;
 use App\Services\ReferralManagementService;
+use App\Services\SeekerHistoryService;
 use App\Services\SeekerWorkflowService;
+use App\Services\HelperWorkflowMaintenance;
 use App\Services\SessionDurationService;
 use App\Traits\BroadcastsSafely;
 use Illuminate\Http\Request;
@@ -53,12 +55,45 @@ class HelperSessionController extends Controller
         }
 
         $screeningSummary = $this->getScreeningSummary($session);
-        $matchingDetails = app(HelperMatchingService::class)->getMatchingDetails($helper);
-        $timeRemaining = $session->pre_session_brief_expires_at
-            ? max(0, now()->diffInSeconds($session->pre_session_brief_expires_at, false))
-            : Helper::PRE_SESSION_BRIEF_MINUTES * 60;
+        $history = app(SeekerHistoryService::class)->forBrief($session, $helper);
+        // Only an unaccepted recommendation expires; once accepted, the Helper can start any time.
+        $timeRemaining = ! $session->helper_accepted_at && $session->pre_session_brief_expires_at
+            ? (int) max(0, now()->diffInSeconds($session->pre_session_brief_expires_at, false))
+            : null;
 
-        return view('helper.pre-session-assessment', compact('session', 'screeningSummary', 'matchingDetails', 'timeRemaining'));
+        return view('helper.pre-session-assessment', compact('session', 'screeningSummary', 'history', 'timeRemaining'));
+    }
+
+    /** The brief's one button: accept the recommendation (if not yet) and start the session. */
+    public function acceptAndStart(int $id)
+    {
+        $user = Auth::user();
+        $session = Session::with(['seeker', 'helper'])->where('helper_id', $user->helper?->id)->findOrFail($id);
+        if ($session->isActive()) {
+            return redirect()->route('helper.session.chat', $session->id);
+        }
+        if ($session->session_status !== Session::STATUS_HELPER_ASSIGNED) {
+            return redirect()->route('helper.cases')->with('error', 'This request is no longer waiting for you.');
+        }
+
+        $workflow = app(SeekerWorkflowService::class);
+        try {
+            if (! $session->helper_accepted_at) {
+                $session = $workflow->accept($user, $session, false);
+            }
+            $session = $workflow->start($user, $session->fresh());
+        } catch (HttpException $e) {
+            if ($e->getStatusCode() === 409 && $session->pre_session_brief_expires_at?->isPast() && ! $session->fresh()->helper_accepted_at) {
+                app(HelperWorkflowMaintenance::class)->releaseRecommendation($session, 'expired');
+
+                return redirect()->route('helper.cases')->with('error', $e->getMessage());
+            }
+
+            return redirect()->route('helper.session.pre-assessment', $id)->with('error', $e->getMessage());
+        }
+
+        return redirect()->route('helper.session.chat', $session->id)
+            ->with('success', 'Session started. You can now communicate with the help seeker.');
     }
 
     public function startSessionFromPreAssessment(int $id)

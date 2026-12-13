@@ -28,7 +28,7 @@ class RolePermissionController extends Controller
             ],
             'Support and coordination' => [
                 ['Request peer support', ['request.screening.process'], 'The Seeker submits their own screening and request.'],
-                ['Accept assigned peer-support cases', ['helper.cases.accept'], 'Assigned Helper only, subject to existing readiness, duty, and availability rules.'],
+                ['Accept assigned peer-support cases', ['helper.cases.accept', 'helper.session.begin'], 'Assigned Helper only, subject to existing readiness, duty, and availability rules.'],
                 ['Complete readiness checks', ['helper.readiness.store'], 'Helper records their own readiness check.'],
                 ['Assign waiting requests', ['moderator.queue.assign'], 'Moderator controls assignment and existing Helper eligibility checks.'],
                 ['Schedule Helper duty', ['moderator.schedules.store', 'adviser.schedule.update'], 'Moderator scheduling or Adviser scheduling within their supervised scope.'],
