@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\ConsentRecord;
 use App\Models\HelperCompetencyHistory;
 use App\Models\HelpSeekerEvaluation;
 use App\Models\Message;
@@ -14,6 +15,7 @@ use App\Services\ShowcaseData;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -69,6 +71,22 @@ class ShowcaseDataTest extends TestCase
         $this->assertFalse(User::where('email', 'bea.santos@compass.local')->value('is_active'));
         $this->assertNull(app(ShowcaseData::class)->existing());
         $this->assertTrue(AuditLog::where('action', 'showcase_data_removed')->exists());
+
+        // Loading it again switches its own accounts back on with their listed passwords.
+        $this->assertTrue(app(ShowcaseData::class)->import()['created']);
+        $bea = User::where('email', 'bea.santos@compass.local')->first();
+        $this->assertTrue((bool) $bea->is_active);
+        $this->assertTrue(Hash::check('Seeker@123', $bea->password));
+        $this->assertSame(1, ConsentRecord::where('seeker_id', $bea->helpSeeker->id)->where('document_type', 'privacy_policy')->count());
+        $this->assertTrue((bool) User::where('email', 'paolo@compass.local')->value('is_active'));
+        $this->assertSame(16, DB::connection('identity_vault')->table('idv_identities')->count());
+
+        // A pre-existing inactive account that only shares an email is never switched on.
+        $outsider = User::where('email', 'seeker1@compass.edu.ph')->first();
+        app(ShowcaseData::class)->remove();
+        $outsider->forceFill(['is_active' => false])->save();
+        app(ShowcaseData::class)->import();
+        $this->assertFalse((bool) $outsider->fresh()->is_active);
     }
 
     public function test_every_page_without_parameters_loads_for_each_role_with_the_history(): void

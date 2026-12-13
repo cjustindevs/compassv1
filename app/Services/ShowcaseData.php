@@ -78,6 +78,9 @@ class ShowcaseData
 
     private array $manifest = [];
 
+    /** @var int[]|null Accounts created by earlier loads of this batch. */
+    private ?array $earlierAccounts = null;
+
     private CarbonImmutable $now;
 
     /** The batch currently in place: its latest import, unless a removal was recorded after it (audit entries are append-only). */
@@ -198,10 +201,44 @@ class ShowcaseData
         return $row;
     }
 
+    /**
+     * An account an earlier load of this batch created and its removal switched off is switched back on with its
+     * listed password. Any other existing account with the same email is left exactly as it is.
+     * Returns true when the email is taken (so no new account is created).
+     */
+    private function reuse(string $email, string $password): bool
+    {
+        $user = User::where('email', $email)->first();
+        if (! $user) {
+            return false;
+        }
+        $this->earlierAccounts ??= AuditLog::where('action', self::ACTION)->where('description', self::BATCH)->get()
+            ->flatMap(fn ($log) => $log->metadata['record_ids']['users'] ?? [])->map(fn ($id) => (int) $id)->all();
+        if (! $user->is_active && in_array((int) $user->id, $this->earlierAccounts, true)) {
+            $user->forceFill(['is_active' => true, 'password' => Hash::make($password)])->save();
+            $this->manifest['users'][] = $user->id;
+            if ($user->role === 'seeker' && ($seeker = $user->helpSeeker()->value('id'))) {
+                $joined = CarbonImmutable::parse($user->created_at);
+                foreach (['privacy_policy', 'informed_consent'] as $purpose) {
+                    $this->consent($seeker, $purpose, $joined);
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private function consent(int $seeker, string $purpose, CarbonImmutable $at): void
+    {
+        $this->put(ConsentRecord::class, ['seeker_id' => $seeker, 'document_type' => $purpose, 'purpose' => $purpose,
+            'scope' => 'Peer support, as described in the Privacy Notice', 'version' => ConsentService::VERSION, 'decision' => 'accepted',
+            'consent_given' => true, 'consent_date' => $at, 'withdrawn' => false], $at);
+    }
+
     private function accounts(): void
     {
         foreach (self::STAFF as [$role, $email, $first, $last, $password]) {
-            if (User::where('email', $email)->exists()) {
+            if ($this->reuse($email, $password)) {
                 continue;
             }
             $user = $this->put(User::class, ['name' => "$first $last", 'email' => $email, 'password' => Hash::make($password), 'role' => $role,
@@ -211,7 +248,7 @@ class ShowcaseData
         }
         foreach (self::SEEKERS as $i => [$first, $last, $alias, $age, $gender]) {
             $email = strtolower($first).'.'.strtolower($last).'@compass.local';
-            if (User::where('email', $email)->exists()) {
+            if ($this->reuse($email, 'Seeker@123')) {
                 continue;
             }
             $joined = $this->now->subDays(self::DAYS + 6 - (int) ($i * self::DAYS / count(self::SEEKERS)));
@@ -220,9 +257,7 @@ class ShowcaseData
             $this->put(HelpSeeker::class, ['user_account_id' => $user->id, 'generated_alias' => $alias, 'age' => $age, 'gender' => $gender,
                 'account_created' => $joined, 'pseudo_id' => (string) Str::uuid(), 'is_verified' => true, 'verified_at' => $joined], $joined);
             foreach (['privacy_policy', 'informed_consent'] as $purpose) {
-                $this->put(ConsentRecord::class, ['seeker_id' => $user->helpSeeker()->value('id'), 'document_type' => $purpose, 'purpose' => $purpose,
-                    'scope' => 'Peer support, as described in the Privacy Notice', 'version' => ConsentService::VERSION, 'decision' => 'accepted',
-                    'consent_given' => true, 'consent_date' => $joined, 'withdrawn' => false], $joined);
+                $this->consent($user->helpSeeker()->value('id'), $purpose, $joined);
             }
         }
     }
@@ -264,8 +299,8 @@ class ShowcaseData
                 : ($risk === 'moderate' && mt_rand(1, 100) <= 45 ? 'needs_follow_up' : (mt_rand(1, 100) <= 15 ? 'needs_follow_up' : 'stable'));
             $moderator = $moderators->isEmpty() ? null : $moderators[mt_rand(0, $moderators->count() - 1)];
 
-            $queue = $this->put(QueueRequest::class, ['seeker_id' => $seeker->id, 'request_date' => $submitted, 'request_status' => 'completed',
-                'priority_level' => $risk === 'low' ? 'normal' : 'high', 'preferred_session_type' => $voice ? 'voice' : 'chat', 'assigned_helper_id' => $helper->id,
+            $queue = $this->put(QueueRequest::class, ['seeker_id' => $seeker->id, 'request_date' => $submitted, 'request_status' => 'assigned',
+                'priority_level' => $risk, 'preferred_session_type' => $voice ? 'voice' : 'chat', 'assigned_helper_id' => $helper->id,
                 'queued_at' => $submitted, 'first_processed_at' => $submitted->addSeconds(40), 'helper_proposed_at' => $submitted->addMinute(),
                 'helper_accepted_at' => $start, 'assigned_at' => $start, 'matched_date' => $start, 'completed_at' => $end], $submitted);
             $session = $this->put(Session::class, [
@@ -464,7 +499,7 @@ class ShowcaseData
             $seeker = $seekers[mt_rand(0, $seekers->count() - 1)];
             $concern = $concerns[mt_rand(0, $concerns->count() - 1)];
             $at = $this->now->subDays(mt_rand(2, self::DAYS))->setTime(mt_rand(1, 13), mt_rand(0, 59));
-            $queue = $this->put(QueueRequest::class, ['seeker_id' => $seeker->id, 'request_date' => $at, 'request_status' => 'cancelled', 'priority_level' => 'normal',
+            $queue = $this->put(QueueRequest::class, ['seeker_id' => $seeker->id, 'request_date' => $at, 'request_status' => 'cancelled', 'priority_level' => 'low',
                 'preferred_session_type' => 'chat', 'queued_at' => $at, 'cancelled_at' => $at->addMinutes(mt_rand(4, 25))], $at);
             $session = $this->put(Session::class, ['seeker_id' => $seeker->id, 'queue_request_id' => $queue->id, 'concern_id' => $concern->id,
                 'concern_category' => $concern->concern_name, 'session_type' => 'chat', 'session_status' => 'cancelled', 'completion_status' => 'cancelled',
