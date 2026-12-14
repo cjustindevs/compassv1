@@ -60,6 +60,14 @@ class EmergencyCoordinator
         }, 3);
     }
 
+    /** Caller holds the alert lock. The recorded coordinator's account is being closed, so the case moves to the given Adviser. */
+    public function handOver(EmergencyAlert $alert, Adviser $next, string $reason): void
+    {
+        if ((int) $alert->adviser_id !== (int) $next->id) {
+            $this->assign($alert, $next, $reason, true);
+        }
+    }
+
     private function assign(EmergencyAlert $alert, Adviser $next, string $reason, bool $manual = false): void
     {
         $previousId = $alert->adviser_id;

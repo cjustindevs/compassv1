@@ -256,10 +256,12 @@ class UserController extends Controller
             // Adviser resignation: their Helpers and open referrals move to the chosen Adviser first.
             if ($user->role === 'adviser' && ($adviser = $user->adviser)) {
                 $openReferrals = Referral::where('adviser_id', $adviser->id)->whereNotIn('status', ['completed', 'closed', 'declined', 'cancelled'])->exists();
-                if (Helper::where('adviser_id', $adviser->id)->exists() || $openReferrals) {
+                $pendingReviews = \App\Models\Session::where('review_adviser_id', $adviser->id)->where('requires_adviser_review', true)->where('session_status', '!=', 'cancelled')->exists();
+                $openEmergencies = EmergencyAlert::where('adviser_id', $adviser->id)->whereNotIn('status', \App\Services\ModeratorEmergencyCases::TERMINAL)->whereNull('archived_at')->exists();
+                if (Helper::where('adviser_id', $adviser->id)->exists() || $openReferrals || $pendingReviews || $openEmergencies) {
                     $replacement = Adviser::find((int) $request->input('replacement_adviser_id'));
                     if (! $replacement || $replacement->id === $adviser->id) {
-                        throw ValidationException::withMessages(['replacement_adviser_id' => 'Choose the Adviser who will take over '.$user->name.'\'s Helpers and open referrals.']);
+                        throw ValidationException::withMessages(['replacement_adviser_id' => 'Choose the Adviser who will take over '.$user->name.'\'s Helpers, open referrals, screening reviews and emergencies.']);
                     }
                     $handedOver = app(\App\Services\AdviserAssignmentService::class)->handOver($adviser, $replacement, 'Adviser account deactivated by an Administrator')
                         + ['to' => $replacement->full_name];
@@ -279,9 +281,18 @@ class UserController extends Controller
                 .' another Professional; '.($professionalCases === 1 ? 'its Adviser was' : 'their Advisers were').' notified to transfer or reassign '.($professionalCases === 1 ? 'it' : 'them').'.');
         }
 
-        return back()->with('success', $handedOver
-            ? 'Account deactivated. '.$handedOver[0].' '.($handedOver[0] === 1 ? 'Helper' : 'Helpers').' and '.$handedOver[1].' open '.($handedOver[1] === 1 ? 'referral' : 'referrals').' moved to '.$handedOver['to'].'.'
-            : 'Account deactivated.');
+        if (! $handedOver) {
+            return back()->with('success', 'Account deactivated.');
+        }
+        $moved = array_values(array_filter([
+            $handedOver[0] ? $handedOver[0].' '.($handedOver[0] === 1 ? 'Helper' : 'Helpers') : null,
+            $handedOver[1] ? $handedOver[1].' open '.($handedOver[1] === 1 ? 'referral' : 'referrals') : null,
+            $handedOver[2] ? $handedOver[2].' screening '.($handedOver[2] === 1 ? 'review' : 'reviews') : null,
+            $handedOver[3] ? $handedOver[3].' open '.($handedOver[3] === 1 ? 'emergency' : 'emergencies') : null,
+        ]));
+        $last = array_pop($moved);
+
+        return back()->with('success', 'Account deactivated. '.($moved ? implode(', ', $moved).' and ' : '').$last.' moved to '.$handedOver['to'].'.');
     }
 
     /** Referrals a Professional is responsible for, or is being asked to take over, that are still open. */

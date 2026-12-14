@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\Adviser;
+use App\Models\EmergencyAlert;
 use App\Models\Helper;
 use App\Models\Notification;
 use App\Models\Referral;
+use App\Models\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -13,8 +15,8 @@ class AdviserAssignmentService
 {
     /**
      * Adviser resignation (COMPASS paper 4.7): when an Administrator deactivates an Adviser, every
-     * supervised Helper and every open referral of that Adviser moves to the chosen Adviser.
-     * Returns [helpers moved, referrals moved].
+     * supervised Helper, open referral, screening review waiting on them and open emergency they
+     * coordinate moves to the chosen Adviser. Returns [helpers, referrals, screening reviews, emergencies].
      */
     public function handOver(Adviser $from, Adviser $to, string $reason): array
     {
@@ -44,13 +46,32 @@ class AdviserAssignmentService
                 $referral->update(['adviser_id' => $to->id]);
                 SupportAudit::record('referral_supervision_transferred', $referral, ['previous_adviser_id' => $from->id, 'adviser_id' => $to->id, 'reason' => $reason]);
             }
+            // Screening reviews and risk reassessments waiting on this Adviser would otherwise be seen by no one.
+            $reviews = Session::where('review_adviser_id', $from->id)->where('requires_adviser_review', true)
+                ->where('session_status', '!=', 'cancelled')->lockForUpdate()->get();
+            foreach ($reviews as $session) {
+                $session->update(['review_adviser_id' => $to->id]);
+                SupportAudit::record('screening_review_transferred', $session, ['previous_adviser_id' => $from->id, 'adviser_id' => $to->id, 'reason' => $reason]);
+            }
+            if ($reviews->isNotEmpty()) {
+                Notification::create(['user_account_id' => $target->user_account_id, 'title' => 'Screening reviews handed over to you', 'notification_type' => 'system',
+                    'message' => $reviews->count().' '.($reviews->count() === 1 ? 'screening review' : 'screening reviews').' from '.$from->full_name.' now '.($reviews->count() === 1 ? 'waits' : 'wait').' for you.',
+                    'link' => '/adviser/screenings']);
+            }
+            // Open emergencies get the new coordinator at once; every coordinator is told who now leads each case.
+            $emergencies = EmergencyAlert::where('adviser_id', $from->id)->whereNotIn('status', ModeratorEmergencyCases::TERMINAL)
+                ->whereNull('archived_at')->orderBy('id')->lockForUpdate()->get();
+            foreach ($emergencies as $alert) {
+                app(EmergencyCoordinator::class)->handOver($alert, $target, $reason);
+                app(EmergencyStaffNotifications::class)->deliver($alert);
+            }
             if ($helpers->isNotEmpty() || $referrals->isNotEmpty()) {
                 Notification::create(['user_account_id' => $target->user_account_id, 'title' => 'Supervision handed over to you', 'notification_type' => 'system',
                     'message' => $from->full_name.' was deactivated. You now supervise '.$helpers->count().' '.($helpers->count() === 1 ? 'Helper' : 'Helpers').' and '.$referrals->count().' open '.($referrals->count() === 1 ? 'referral' : 'referrals').'.',
                     'link' => '/adviser/helpers']);
             }
 
-            return [$helpers->count(), $referrals->count()];
+            return [$helpers->count(), $referrals->count(), $reviews->count(), $emergencies->count()];
         });
     }
 

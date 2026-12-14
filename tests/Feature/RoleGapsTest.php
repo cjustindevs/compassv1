@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Adviser;
+use App\Models\EmergencyAlert;
 use App\Models\Helper;
 use App\Models\HelperAvailabilityLog;
 use App\Models\HelperSchedule;
@@ -84,7 +85,7 @@ class RoleGapsTest extends TestCase
         $open = Referral::create(['session_id' => $session->id, 'helper_id' => $helper->id, 'adviser_id' => $leaving->id, 'referral_reason' => 'Needs support', 'status' => 'pending_adviser']);
         $closed = Referral::create(['session_id' => $session->id, 'helper_id' => $helper->id, 'adviser_id' => $leaving->id, 'referral_reason' => 'Done', 'status' => 'closed']);
 
-        $this->actingAs($admin)->get(route('admin.users'))->assertOk()->assertSee('Adviser who takes over their Helpers and open referrals')->assertSee('data-user-role="adviser"', false);
+        $this->actingAs($admin)->get(route('admin.users'))->assertOk()->assertSee('Adviser who takes over their Helpers, open referrals, screening reviews and emergencies')->assertSee('data-user-role="adviser"', false);
         $this->post(route('admin.users.deactivate', $leaving->user_account_id), ['confirm_deactivation' => '1'])->assertSessionHasErrors('replacement_adviser_id');
         $this->assertTrue($leaving->user->fresh()->is_active);
         $this->post(route('admin.users.deactivate', $leaving->user_account_id), ['confirm_deactivation' => '1', 'replacement_adviser_id' => $leaving->id])->assertSessionHasErrors('replacement_adviser_id');
@@ -97,6 +98,38 @@ class RoleGapsTest extends TestCase
         $this->assertSame($leaving->id, $closed->fresh()->adviser_id, 'Finished referrals keep their history.');
         $this->assertDatabaseHas('notifications', ['user_account_id' => $taking->user_account_id, 'title' => 'Supervision handed over to you']);
         $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->user_account_id, 'title' => 'New Adviser']);
+    }
+
+    public function test_deactivating_an_adviser_hands_over_their_screening_reviews_and_open_emergencies(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $leaving = $this->adviser('Leaving');
+        $taking = $this->adviser('Taking');
+        $su = User::factory()->create(['role' => 'seeker']);
+        $seeker = HelpSeeker::create(['user_account_id' => $su->id, 'generated_alias' => 'S'.$su->id]);
+        $review = Session::create(['seeker_id' => $seeker->id, 'session_type' => 'chat', 'session_status' => 'pending_review', 'workflow_state' => 'adviser_review_required',
+            'requires_adviser_review' => true, 'review_adviser_id' => $leaving->id, 'risk_level' => 'high', 'created_date' => now()]);
+        $reviewed = Session::create(['seeker_id' => $seeker->id, 'session_type' => 'chat', 'session_status' => 'completed', 'requires_adviser_review' => false,
+            'review_adviser_id' => $leaving->id, 'risk_level' => 'low', 'created_date' => now()->subWeek()]);
+        $open = EmergencyAlert::create(['session_id' => $review->id, 'seeker_id' => $seeker->id, 'adviser_id' => $leaving->id, 'trigger_reason' => 'Synthetic emergency',
+            'triggered_at' => now(), 'status' => 'acknowledged', 'acknowledged_at' => now()]);
+        $resolved = EmergencyAlert::create(['session_id' => $reviewed->id, 'seeker_id' => $seeker->id, 'adviser_id' => $leaving->id, 'trigger_reason' => 'Synthetic emergency',
+            'triggered_at' => now()->subWeek(), 'status' => 'resolved', 'resolved_at' => now()->subWeek()]);
+
+        // No Helpers and no referrals, but work is still waiting on this Adviser, so a replacement is required.
+        $this->actingAs($admin)->post(route('admin.users.deactivate', $leaving->user_account_id), ['confirm_deactivation' => '1'])->assertSessionHasErrors('replacement_adviser_id');
+        $this->assertTrue($leaving->user->fresh()->is_active);
+
+        $this->post(route('admin.users.deactivate', $leaving->user_account_id), ['confirm_deactivation' => '1', 'replacement_adviser_id' => $taking->id])
+            ->assertSessionHas('success', 'Account deactivated. 1 screening review and 1 open emergency moved to Taking Adviser.');
+        $this->assertSame($taking->id, $review->fresh()->review_adviser_id);
+        $this->assertSame($leaving->id, $reviewed->fresh()->review_adviser_id, 'Finished reviews keep their history.');
+        $this->assertSame($taking->id, $open->fresh()->adviser_id);
+        $this->assertSame($leaving->id, $resolved->fresh()->adviser_id, 'Concluded emergencies keep their history.');
+        $this->assertSame(1, Session::pendingScreeningReviewForAdviser($taking->id)->count());
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $taking->user_account_id, 'title' => 'Screening reviews handed over to you']);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $taking->user_account_id, 'notification_type' => 'emergency', 'emergency_alert_id' => $open->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'emergency_coordinator_transferred', 'target_id' => $open->id]);
     }
 
     public function test_an_adviser_with_nothing_to_hand_over_is_deactivated_directly(): void

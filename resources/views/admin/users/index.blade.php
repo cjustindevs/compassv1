@@ -467,14 +467,14 @@
             <p class="confirmation-copy">You are preparing to deactivate <strong data-deactivate-name>this user</strong>. They will no longer be able to sign in. Existing records and history will be retained.</p>
             <p class="confirmation-copy" data-open-cases-note role="status" hidden>This Professional has <strong data-open-cases-count>0 open referrals</strong>. Each one's Adviser will be notified to transfer or reassign it, and transfers waiting on this Professional are cancelled.</p>
             <label class="admin-field" data-replacement-field hidden>
-                <span>Adviser who takes over their Helpers and open referrals</span>
+                <span>Adviser who takes over their Helpers, open referrals, screening reviews and emergencies</span>
                 <select name="replacement_adviser_id" form="deactivateUserForm">
                     <option value="">Choose an Adviser</option>
                     @foreach ($activeAdvisers as $option)
                         <option value="{{ $option->id }}" data-user-id="{{ $option->user_account_id }}">{{ $option->full_name }} ({{ $option->helpers_count }} {{ $option->helpers_count === 1 ? 'Helper' : 'Helpers' }})</option>
                     @endforeach
                 </select>
-                <small class="field-validation" style="color:var(--admin-muted)">Required when the Adviser still supervises Helpers or has open referrals.</small>
+                <small class="field-validation" style="color:var(--admin-muted)">Required when the Adviser still supervises Helpers or has open referrals, screening reviews or emergencies.</small>
             </label>
             @error('replacement_adviser_id') <p class="field-validation" role="alert">{{ $message }}</p> @enderror
         </div>
