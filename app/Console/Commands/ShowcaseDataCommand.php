@@ -34,6 +34,7 @@ class ShowcaseDataCommand extends Command
         $this->info('Preview only: '.ShowcaseData::BATCH);
         $this->line('About '.ShowcaseData::SESSIONS.' finished chat and voice sessions over '.ShowcaseData::DAYS.' days, '.ShowcaseData::CANCELLED.' cancelled requests, '
             .count(ShowcaseData::SEEKERS).' extra Seekers, reports, ratings, Adviser evaluations, referrals, resolved emergencies, duty days and identity-vault records.');
+        $this->line('Plus '.count(ShowcaseData::TEAM).' Helpers supervised by Paolo Reyes with about '.ShowcaseData::TEAM_SESSIONS.' finished sessions, added once while he has no active Helper.');
         $this->line($data->existing() ? 'This batch is already present. Use remove to take it out.' : 'Nothing written. Use apply to add it.');
 
         return self::SUCCESS;
@@ -44,6 +45,13 @@ class ShowcaseDataCommand extends Command
         $result = $data->import();
         $this->info($result['created'] ? 'Showcase history added: '.ShowcaseData::BATCH : 'Showcase history already present; skipped.');
         $this->table(['Table', 'Records'], collect($result['counts'])->map(fn ($count, $table) => [$table, $count])->values()->all());
+        $team = $result['team'] ?? ['created' => false, 'counts' => []];
+        if ($team['created']) {
+            $this->info('Paolo Reyes\'s Helpers and their session history added.');
+            $this->table(['Table', 'Records'], collect($team['counts'])->map(fn ($count, $table) => [$table, $count])->values()->all());
+        } else {
+            $this->line($data->teamExisting() ? 'Paolo Reyes\'s Helpers already present; skipped.' : 'Paolo Reyes\'s Helpers not added (he is missing, inactive, or already supervises active Helpers).');
+        }
 
         return self::SUCCESS;
     }

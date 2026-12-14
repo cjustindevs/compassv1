@@ -56,6 +56,18 @@ class ShowcaseData
 
     public const DAYS = 84;
 
+    /** Recorded on its own, so a deployment that already has the batch still gets Paolo Reyes's team once. */
+    public const TEAM_ACTION = 'showcase_team_imported';
+
+    public const TEAM_SESSIONS = 45;
+
+    /** Helpers supervised by Paolo Reyes: [email, first, last, competency level, focus areas]. Password Helper@123. */
+    public const TEAM = [
+        ['lea@compass.local', 'Lea', 'Fernandez', 4, 'Anxiety, Academic Stress, Self-Care'],
+        ['josh@compass.local', 'Josh', 'Gonzales', 3, 'Relationships, Family Concerns, Peer Support'],
+        ['riza@compass.local', 'Riza', 'Mercado', 4, 'Grief, Wellbeing, Mindfulness'],
+    ];
+
     /** Accounts added so every role has enough to try: [role, email, first, last, password]. */
     public const STAFF = [
         ['adviser', 'paolo@compass.local', 'Paolo', 'Reyes', 'Adviser@123'],
@@ -86,14 +98,25 @@ class ShowcaseData
     /** The batch currently in place: its latest import, unless a removal was recorded after it (audit entries are append-only). */
     public function existing(): ?AuditLog
     {
-        $row = AuditLog::whereIn('action', [self::ACTION, 'showcase_data_removed'])->where('description', self::BATCH)->latest('id')->first();
-
-        return $row?->action === self::ACTION ? $row : null;
+        return $this->current(self::ACTION, 'showcase_data_removed');
     }
 
-    private function vaultIds(AuditLog $batch): array
+    /** Paolo Reyes's Helpers and their history, when in place. */
+    public function teamExisting(): ?AuditLog
     {
-        return AuditLog::where('action', 'showcase_vault_imported')->where('description', self::BATCH)->where('id', '>', $batch->id)
+        return $this->current(self::TEAM_ACTION, 'showcase_team_removed');
+    }
+
+    private function current(string $imported, string $removed): ?AuditLog
+    {
+        $row = AuditLog::whereIn('action', [$imported, $removed])->where('description', self::BATCH)->latest('id')->first();
+
+        return $row?->action === $imported ? $row : null;
+    }
+
+    private function vaultIds(AuditLog $batch, string $action): array
+    {
+        return AuditLog::where('action', $action)->where('description', self::BATCH)->where('id', '>', $batch->id)
             ->latest('id')->first()?->metadata['vault_ids'] ?? [];
     }
 
@@ -141,31 +164,117 @@ class ShowcaseData
 
         // The identity vault is a separate database, so it is filled after the main batch is saved.
         if ($result['created']) {
-            $result['counts'] += $this->vault();
+            $result['counts'] += $this->vault('showcase_vault_imported');
+        }
+        $result['team'] = $this->team();
+
+        return $result;
+    }
+
+    /**
+     * Paolo Reyes (the showcase Adviser) gets three fictional Helpers with a finished history, so his
+     * Helper list and Performance Analytics have data. Runs once, and only while he supervises no active Helper.
+     */
+    public function team(): array
+    {
+        $this->now = CarbonImmutable::now();
+        $this->manifest = [];
+        $this->referred = [];
+        mt_srand(20261215);
+
+        $result = DB::transaction(function () {
+            if (DB::getDriverName() === 'pgsql') {
+                DB::select('SELECT pg_advisory_xact_lock(20261213, 2)');
+            }
+            if ($batch = $this->teamExisting()) {
+                return ['created' => false, 'counts' => $batch->metadata['counts'] ?? []];
+            }
+            $adviser = Adviser::with('user')->whereHas('user', fn ($q) => $q->where('email', self::STAFF[0][1])->where('role', 'adviser')->where('is_active', true))->first();
+            if (! $adviser || $adviser->helpers()->whereHas('user', fn ($q) => $q->where('is_active', true))->exists()) {
+                return ['created' => false, 'counts' => []];
+            }
+
+            return Model::withoutEvents(function () use ($adviser) {
+                $helpers = $this->teamAccounts($adviser);
+                $seekers = HelpSeeker::with('user')->whereHas('user', fn ($q) => $q->where('role', 'seeker')->where('is_active', true))->orderBy('id')->get();
+                $professionals = PsychologyProfessional::whereHas('user', fn ($q) => $q->where('is_active', true))->orderBy('id')->get();
+                $concerns = ConcernCategory::where('is_active', true)->orderBy('id')->get();
+                if ($helpers->isEmpty() || $seekers->isEmpty() || $professionals->isEmpty() || $concerns->isEmpty()) {
+                    throw new RuntimeException('Paolo Reyes\'s Helpers, active Seekers, Professionals and concern categories are required.');
+                }
+                $moderators = User::where('role', 'moderator')->where('is_active', true)->pluck('id');
+
+                $this->sessions($helpers, $seekers, $professionals, $concerns, $moderators, self::TEAM_SESSIONS);
+                $this->dutyDays($helpers);
+                foreach ($helpers as $helper) {
+                    $helper->syncSessionCounters();
+                }
+                $counts = array_map('count', $this->manifest);
+                AuditLog::create(['action' => self::TEAM_ACTION, 'module' => 'demo_data', 'description' => self::BATCH, 'outcome' => 'success',
+                    'metadata' => ['batch' => self::BATCH, 'adviser_id' => $adviser->id, 'counts' => $counts, 'record_ids' => $this->manifest,
+                        'notifications_sent' => false, 'source' => 'fictional showcase history']]);
+
+                return ['created' => true, 'counts' => $counts];
+            });
+        }, 3);
+
+        if ($result['created']) {
+            $result['counts'] += $this->vault('showcase_team_vault_imported');
         }
 
         return $result;
     }
 
-    /** Remove the batch: records are deleted children first; accounts it added are deactivated. */
+    /** The team's accounts: new ones are created verified and supervised by Paolo; ones an earlier load created are switched back on. */
+    private function teamAccounts(Adviser $adviser)
+    {
+        foreach (self::TEAM as $i => [$email, $first, $last, $level, $areas]) {
+            if ($this->reuse($email, 'Helper@123')) {
+                continue;
+            }
+            $joined = $this->now->subDays(self::DAYS + 10);
+            $user = $this->put(User::class, ['name' => "$first $last", 'email' => $email, 'password' => Hash::make('Helper@123'), 'role' => 'helper',
+                'is_active' => true, 'email_verified_at' => $joined, 'approval_status' => 'approved', 'approved_at' => $joined], $joined);
+            $this->put(Helper::class, ['user_account_id' => $user->id, 'adviser_id' => $adviser->id, 'first_name' => $first, 'last_name' => $last, 'email' => $email,
+                'student_id' => '2023-'.sprintf('%05d', 41001 + $i), 'status' => 'offline', 'competency_level' => $level, 'max_concurrent_sessions' => 2,
+                'specializations' => $areas, 'bio' => 'Peer helper dedicated to active listening, empathy, and compassionate support.', 'preferred_language' => 'English',
+                'verification_status' => 'verified', 'verified_at' => $joined, 'verified_by' => $adviser->user_account_id, 'training_verified' => true,
+                'qualification_evidence' => 'Completed the COMPASS peer helper training.'], $joined);
+        }
+
+        return Helper::with('adviser')->where('adviser_id', $adviser->id)->whereIn('email', array_column(self::TEAM, 0))
+            ->whereHas('user', fn ($q) => $q->where('role', 'helper')->where('is_active', true))->orderBy('id')->get();
+    }
+
+    /** Remove the batch and Paolo's team: records are deleted children first; accounts they added are deactivated. */
     public function remove(bool $deactivateAccounts = true): array
     {
-        $batch = $this->existing();
-        if (! $batch) {
-            return [];
-        }
         $removed = [];
-        $vault = $this->vaultIds($batch);
+        foreach ([[$this->teamExisting(), 'showcase_team_vault_imported', 'showcase_team_removed'], [$this->existing(), 'showcase_vault_imported', 'showcase_data_removed']] as [$batch, $vault, $done]) {
+            if ($batch) {
+                foreach ($this->removeBatch($batch, $vault, $done, $deactivateAccounts) as $table => $count) {
+                    $removed[$table] = ($removed[$table] ?? 0) + $count;
+                }
+            }
+        }
+
+        return $removed;
+    }
+
+    private function removeBatch(AuditLog $batch, string $vaultAction, string $removedAction, bool $deactivateAccounts): array
+    {
+        $removed = [];
+        $vault = $this->vaultIds($batch, $vaultAction);
         if ($vault && $this->cipher()) {
             $db = DB::connection('identity_vault');
             foreach (['idv_release_records' => 'release_id', 'idv_access_logs' => 'log_id', 'idv_identities' => 'identity_id'] as $table => $key) {
                 $removed[$table] = $db->table($table)->whereIn($key, $vault[$table] ?? [])->delete();
             }
         }
-        DB::transaction(function () use ($batch, $deactivateAccounts, &$removed) {
+        DB::transaction(function () use ($batch, $deactivateAccounts, $removedAction, &$removed) {
             $ids = $batch->metadata['record_ids'] ?? [];
             $users = $ids['users'] ?? [];
-            unset($ids['users'], $ids['help_seekers'], $ids['advisers'], $ids['moderators']);
+            unset($ids['users'], $ids['help_seekers'], $ids['helpers'], $ids['advisers'], $ids['moderators']);
             // Tables point at each other in both directions (an alert at a later referral, a referral's consent
             // beside earlier account consents), so delete newest tables first and retry any a reference still holds.
             $left = array_reverse($ids, true);
@@ -185,7 +294,7 @@ class ShowcaseData
             if ($deactivateAccounts && $users) {
                 User::whereIn('id', $users)->update(['is_active' => false, 'password' => Hash::make(Str::random(64)), 'remember_token' => null]);
             }
-            AuditLog::create(['action' => 'showcase_data_removed', 'module' => 'demo_data', 'description' => self::BATCH, 'outcome' => 'success',
+            AuditLog::create(['action' => $removedAction, 'module' => 'demo_data', 'description' => self::BATCH, 'outcome' => 'success',
                 'metadata' => ['removed' => $removed]]);
         });
 
@@ -212,7 +321,7 @@ class ShowcaseData
         if (! $user) {
             return false;
         }
-        $this->earlierAccounts ??= AuditLog::where('action', self::ACTION)->where('description', self::BATCH)->get()
+        $this->earlierAccounts ??= AuditLog::whereIn('action', [self::ACTION, self::TEAM_ACTION])->where('description', self::BATCH)->get()
             ->flatMap(fn ($log) => $log->metadata['record_ids']['users'] ?? [])->map(fn ($id) => (int) $id)->all();
         if (! $user->is_active && in_array((int) $user->id, $this->earlierAccounts, true)) {
             $user->forceFill(['is_active' => true, 'password' => Hash::make($password)])->save();
@@ -274,12 +383,12 @@ class ShowcaseData
         return (string) array_key_first($weights);
     }
 
-    private function sessions($helpers, $seekers, $professionals, $concerns, $moderators): void
+    private function sessions($helpers, $seekers, $professionals, $concerns, $moderators, int $count = self::SESSIONS): void
     {
         $zone = 'Asia/Manila';
-        for ($i = 0; $i < self::SESSIONS; $i++) {
+        for ($i = 0; $i < $count; $i++) {
             // More sessions in recent weeks than at the start, as a new service grows.
-            $daysAgo = max(1, (int) floor(self::DAYS * (1 - sqrt(($i + 0.5) / self::SESSIONS))) + mt_rand(0, 2));
+            $daysAgo = max(1, (int) floor(self::DAYS * (1 - sqrt(($i + 0.5) / $count))) + mt_rand(0, 2));
             $start = CarbonImmutable::now($zone)->startOfDay()->subDays($daysAgo)->setTime(mt_rand(8, 20), mt_rand(0, 11) * 5)->utc();
             $helper = $helpers[mt_rand(0, $helpers->count() - 1)];
             $seeker = $seekers[($i * 7 + mt_rand(0, 3)) % $seekers->count()];
@@ -541,7 +650,7 @@ class ShowcaseData
     }
 
     /** Fictional identities for referred Seekers, with the release and access trail a real referral leaves. */
-    private function vault(): array
+    private function vault(string $action): array
     {
         $cipher = $this->cipher();
         if (! $cipher || ! $this->referred) {
@@ -596,7 +705,7 @@ class ShowcaseData
             $log($pseudo, $entry['adviser_user'], 'adviser', 'release', $entry['accepted'], 'Contact details necessary for approved referral coordination');
             $log($pseudo, $entry['professional']->user_account_id, 'professional', 'read', $entry['accepted']->addHours(2));
         }
-        AuditLog::create(['action' => 'showcase_vault_imported', 'module' => 'demo_data', 'description' => self::BATCH, 'outcome' => 'success',
+        AuditLog::create(['action' => $action, 'module' => 'demo_data', 'description' => self::BATCH, 'outcome' => 'success',
             'metadata' => ['vault_ids' => $ids, 'counts' => array_map('count', $ids)]]);
 
         return array_map('count', $ids);

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AuditLog;
 use App\Models\ConsentRecord;
+use App\Models\Helper;
 use App\Models\HelperCompetencyHistory;
 use App\Models\HelpSeekerEvaluation;
 use App\Models\Message;
@@ -79,7 +80,7 @@ class ShowcaseDataTest extends TestCase
         $this->assertTrue(Hash::check('Seeker@123', $bea->password));
         $this->assertSame(1, ConsentRecord::where('seeker_id', $bea->helpSeeker->id)->where('document_type', 'privacy_policy')->count());
         $this->assertTrue((bool) User::where('email', 'paolo@compass.local')->value('is_active'));
-        $this->assertSame(16, DB::connection('identity_vault')->table('idv_identities')->count());
+        $this->assertSame(20, DB::connection('identity_vault')->table('idv_identities')->count(), '16 from the main history, 4 from Paolo\'s team.');
 
         // A pre-existing inactive account that only shares an email is never switched on.
         $outsider = User::where('email', 'seeker1@compass.edu.ph')->first();
@@ -87,6 +88,63 @@ class ShowcaseDataTest extends TestCase
         $outsider->forceFill(['is_active' => false])->save();
         app(ShowcaseData::class)->import();
         $this->assertFalse((bool) $outsider->fresh()->is_active);
+    }
+
+    public function test_paolo_supervises_helpers_with_a_finished_history_once(): void
+    {
+        $this->artisan('compass:showcase', ['action' => 'apply'])->assertSuccessful();
+
+        $paolo = User::where('email', 'paolo@compass.local')->first();
+        $team = Helper::where('adviser_id', $paolo->adviser->id)->get();
+        $this->assertCount(count(ShowcaseData::TEAM), $team);
+        $this->assertTrue(Hash::check('Helper@123', User::where('email', 'lea@compass.local')->value('password')));
+        $sessions = Session::whereIn('helper_id', $team->pluck('id'));
+        $this->assertSame(ShowcaseData::TEAM_SESSIONS, (clone $sessions)->count());
+        $this->assertSame(0, (clone $sessions)->whereNotIn('session_status', ['completed', 'evaluated'])->count(), 'Nothing is left open.');
+        $this->assertSame(ShowcaseData::TEAM_SESSIONS, (clone $sessions)->where('review_adviser_id', $paolo->adviser->id)->count());
+        $this->assertGreaterThan(5, HelperCompetencyHistory::whereIn('helper_id', $team->pluck('id'))->count());
+        $this->assertGreaterThan(5, (clone $sessions)->where('start_time', '>=', now()->subDays(30))->count(), 'Recent sessions fill the default monthly view.');
+
+        $response = $this->actingAs($paolo)->get('/performance-analytics');
+        $response->assertOk();
+        $response->assertDontSee('No sessions were recorded for these filters');
+
+        $first = app(ShowcaseData::class)->teamExisting()->id;
+        $this->artisan('compass:showcase', ['action' => 'apply'])->assertSuccessful();
+        $this->assertSame($first, app(ShowcaseData::class)->teamExisting()->id, 'Applying twice adds nothing.');
+        $this->assertSame(ShowcaseData::TEAM_SESSIONS, Session::whereIn('helper_id', $team->pluck('id'))->count());
+
+        $this->artisan('compass:showcase', ['action' => 'remove'])->assertSuccessful();
+        $this->assertSame(0, Session::whereIn('helper_id', $team->pluck('id'))->count());
+        $this->assertFalse((bool) User::where('email', 'lea@compass.local')->value('is_active'));
+        $this->assertNull(app(ShowcaseData::class)->teamExisting());
+
+        // Loading again switches the same Helpers back on under Paolo.
+        $this->assertTrue(app(ShowcaseData::class)->import()['team']['created']);
+        $this->assertTrue((bool) User::where('email', 'lea@compass.local')->value('is_active'));
+        $this->assertSame(count(ShowcaseData::TEAM), Helper::where('adviser_id', $paolo->adviser->id)->count());
+        $this->assertSame(ShowcaseData::TEAM_SESSIONS, Session::whereIn('helper_id', $team->pluck('id'))->count());
+    }
+
+    public function test_a_deployment_that_already_has_the_history_gets_paolos_team_on_the_next_apply(): void
+    {
+        // Paolo already supervises an active Helper, so the first load leaves his team out (as on a deployment loaded before the team existed).
+        $this->artisan('compass:showcase', ['action' => 'apply'])->assertSuccessful();
+        app(ShowcaseData::class)->remove();
+        $paolo = User::where('email', 'paolo@compass.local')->first();
+        $paolo->forceFill(['is_active' => true])->save();
+        $gab = User::where('email', 'gab@compass.local')->first()->helper;
+        $home = $gab->adviser_id;
+        $gab->adviser_id = $paolo->adviser->id;
+        $gab->save();
+        $this->assertFalse(app(ShowcaseData::class)->import()['team']['created']);
+        $this->assertNotNull(app(ShowcaseData::class)->existing());
+
+        $gab->adviser_id = $home;
+        $gab->save();
+        $this->artisan('compass:showcase', ['action' => 'apply'])->expectsOutputToContain('already present')->assertSuccessful();
+        $this->assertNotNull(app(ShowcaseData::class)->teamExisting());
+        $this->assertSame(count(ShowcaseData::TEAM), Helper::where('adviser_id', $paolo->adviser->id)->whereHas('user', fn ($q) => $q->where('is_active', true))->count());
     }
 
     public function test_every_page_without_parameters_loads_for_each_role_with_the_history(): void
