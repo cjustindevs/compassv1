@@ -118,9 +118,27 @@ class ModeratorAdviserModuleTest extends TestCase
         $this->get(route('api.transcript.download', $session->id))->assertForbidden();
         $this->get(route('moderator.sessions'))->assertOk()->assertDontSee('/moderator/sessions/'.$session->id);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'moderator_session_content_viewed', 'target_id' => $session->id, 'user_account_id' => $modUser->id]);
-        // Once the session is finished, its content stays closed to Moderators.
+        // Once the session is finished, its content stays closed: the Moderator is sent back with a note, not an error page.
         $session->update(['session_status' => 'completed']);
-        $this->get(route('moderator.sessions.show', $session))->assertForbidden();
+        $this->get(route('moderator.sessions.show', $session))->assertRedirect(route('moderator.sessions'))
+            ->assertSessionHas('status', 'Session #'.$session->id.' has ended. Its conversation stays private; its final status is shown on this page.');
+        $this->get(route('moderator.sessions'))->assertSee('has ended. Its conversation stays private')->assertDontSee('Most recent message in the conversation.');
+        $this->get(route('moderator.live.show', $session->id))->assertRedirect(route('moderator.sessions'));
+    }
+
+    public function test_view_session_status_opens_emergency_coordination_for_an_emergency_chat(): void
+    {
+        [$modUser] = $this->moderatorUser();
+        [$seeker] = $this->seeker();
+        $session = Session::create(['seeker_id' => $seeker->id, 'session_type' => 'chat', 'session_status' => 'active', 'risk_level' => 'emergency', 'requires_immediate_action' => true, 'created_date' => now()]);
+        $alert = \App\Models\EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $seeker->id, 'alert_type' => 'safety_threat', 'trigger_reason' => 'Immediate threat', 'status' => 'notified']);
+
+        $this->actingAs($modUser)->get(route('moderator.sessions.show', $session))
+            ->assertRedirect(route('moderator.emergency.coordinate', ['emergency_alerts', $alert->id]));
+
+        // When the emergency is resolved but the chat is still running, the Moderator can watch it live.
+        $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
+        $this->get(route('moderator.sessions.show', $session))->assertRedirect(route('moderator.live.show', $session->id));
     }
 
     public function test_reviewing_adviser_can_read_the_chat_conversation_for_a_screening_review(): void

@@ -38,7 +38,10 @@
             @if($incident->status === 'requested' && $incident->session->isActive() && !$emergency)
             <form method="POST" action="{{ route('reconnections.offer',$incident) }}" data-connection-form>@csrf<button type="submit">Find replacement Helper</button></form>
             @endif
-            <a class="ru-button" href="{{ route('moderator.sessions.show',$incident->session_id) }}">View session status</a>
+            @if($connectionState === 'Active')
+            {{-- Opens Emergency coordination for an open emergency, otherwise the read-only Live session. --}}
+            <a class="ru-button" href="{{ route('moderator.sessions.show',$incident->session_id) }}">{{ $emergency ? 'Open emergency coordination' : 'Watch live session' }}</a>
+            @endif
         @else
             @if($incident->status === 'offered' && $incident->session->isActive() && auth()->user()->helper)
                 @include('session.partials.handoff-brief', ['brief' => app(\App\Services\SessionHandoffService::class)->brief($incident->session, auth()->user()->helper), 'open' => true])

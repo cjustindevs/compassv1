@@ -185,6 +185,9 @@ class ModeratorRefinementTest extends TestCase
         foreach (['active' => 'Active', 'declined' => 'Last replacement offer declined', 'cancelled' => 'Cancelled', 'completed' => 'Completed'] as $state => $label) {
             $this->actingAs($user)->get(route('moderator.reconnections', ['state' => $state]))->assertOk()->assertSee($label)->assertViewHas('incidents', fn ($rows) => $rows->total() === 1);
         }
+        // The button says where it goes: a running chat can be watched live; a finished one has no link to its content.
+        $this->get(route('moderator.reconnections', ['state' => 'active']))->assertSee('Watch live session')->assertDontSee('View session status');
+        $this->get(route('moderator.reconnections', ['state' => 'completed']))->assertDontSee('Watch live session')->assertDontSee('/moderator/sessions/', false);
     }
 
     public function test_schedule_shows_the_saved_appointment_without_exposing_identity(): void

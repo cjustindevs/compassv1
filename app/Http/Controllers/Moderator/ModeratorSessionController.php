@@ -49,11 +49,22 @@ class ModeratorSessionController extends Controller
 
     public function show($id)
     {
-        // A live chat or call opens read-only in Live session; finished sessions stay restricted.
-        $live = \App\Models\Session::whereKey((int) $id)->where('session_status', \App\Models\Session::STATUS_ACTIVE)
+        // "View session status" sends the Moderator where they can act: an open emergency goes to Emergency
+        // coordination, a live chat or call opens read-only in Live session, and a finished session's
+        // conversation stays private (the Moderator returns to Active Sessions with a note).
+        $id = (int) $id;
+        $case = app(\App\Services\ModeratorEmergencyCases::class)->active()->where('session_id', $id)->orderByDesc('triggered_at')->first();
+        if ($case) {
+            return redirect()->route('moderator.emergency.coordinate', [$case->source, $case->id]);
+        }
+        $live = \App\Models\Session::whereKey($id)->where('session_status', \App\Models\Session::STATUS_ACTIVE)
             ->whereIn('session_type', ['chat', 'voice'])->where('is_test_record', false)->exists();
-        if ($live) return redirect()->route('moderator.live.show', (int) $id);
-        abort(403, 'Moderators coordinate assignments and emergency status. Content of finished sessions is restricted.');
+        if ($live) {
+            return redirect()->route('moderator.live.show', $id);
+        }
+        abort_unless(\App\Models\Session::whereKey($id)->exists(), 404);
+
+        return redirect()->route('moderator.sessions')->with('status', 'Session #'.$id.' has ended. Its conversation stays private; its final status is shown on this page.');
     }
 
     public function stats(): JsonResponse
