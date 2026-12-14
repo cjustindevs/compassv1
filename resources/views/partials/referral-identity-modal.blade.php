@@ -155,7 +155,7 @@
                 <li>Professional release</li>
             </ol>
 
-            <p class="rv-hint">Details are encrypted in the Identity Vault. Your assigned Adviser controls release to the assigned Professional. Helpers and Moderators cannot view them. Retention: up to {{ config('identity_vault.retention_days') }} days. Withdrawing referral consent stops future Professional access.</p>
+            <p class="rv-hint">Details are encrypted in the Identity Vault. A COMPASS Adviser controls release to the assigned Professional. Helpers and Moderators cannot view them. Retention: up to {{ config('identity_vault.retention_days') }} days. Withdrawing referral consent stops future Professional access.</p>
             <section data-focus-panel data-focus-label="View referral consent">@include('partials.referral-consent-terms')</section>
             <label class="rv-consent rv-consent--gate">
                 <input type="checkbox" name="identity_disclosure" value="1" required @checked($identitySaved) @disabled($identitySaved)>
@@ -166,6 +166,7 @@
                 <legend>Help Seeker information</legend>
                 <div class="rv-grid">
                     <div class="rv-field rv-full"><label for="identity-alias-{{ $referral->id }}">Help Seeker Username</label><input id="identity-alias-{{ $referral->id }}" value="{{ $referral->session?->seeker?->generated_alias ?? '' }}" readonly></div>
+                    <div class="rv-field rv-full"><label for="identity-{{ $referral->id }}-real_name">Full name</label><input id="identity-{{ $referral->id }}-real_name" name="real_name" type="text" maxlength="200" autocomplete="name" required><p class="rv-hint">The name the Professional will use when they contact you.</p><p class="rv-error" data-error-for="real_name"></p></div>
                     <div class="rv-field"><label for="identity-{{ $referral->id }}-age">Age <span class="rv-opt">(optional)</span></label><input id="identity-{{ $referral->id }}-age" name="age" type="number" min="1" max="120"><p class="rv-error" data-error-for="age"></p></div>
                     <div class="rv-field"><label for="identity-{{ $referral->id }}-gender">Gender <span class="rv-opt">(optional)</span></label><select id="identity-{{ $referral->id }}-gender" name="gender"><option value="">Select</option><option value="female">Female</option><option value="male">Male</option><option value="non_binary">Non-binary</option><option value="prefer_not_to_say">Prefer not to say</option></select><p class="rv-error" data-error-for="gender"></p></div>
                     <div class="rv-field"><label for="identity-{{ $referral->id }}-phone_number">Contact number</label><input id="identity-{{ $referral->id }}-phone_number" name="phone_number" type="tel" maxlength="30" autocomplete="tel"><p class="rv-error" data-error-for="phone_number"></p></div>

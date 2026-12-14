@@ -205,7 +205,7 @@ class IdentityVaultTest extends TestCase
         auth()->logout();
         $this->artisan('identity-vault:purge-expired')->assertSuccessful();
         $row = DB::connection('identity_vault')->table('idv_identities')->first();
-        $this->assertNull($row->real_name);
+        $this->assertNotSame('Fictional Person',$row->real_name);
         $this->assertFalse((bool) $row->is_active);
     }
 
@@ -341,12 +341,12 @@ class IdentityVaultTest extends TestCase
     {
         $referral=$this->referral();
         $this->actingAs($referral->session->seeker->user)->postJson(route('identity.store',$referral),[
-            'identity_disclosure'=>true,'email'=>'reach@example.test','age'=>21,'gender'=>'prefer_not_to_say',
+            'identity_disclosure'=>true,'real_name'=>'Fictional Person','email'=>'reach@example.test','age'=>21,'gender'=>'prefer_not_to_say',
         ])->assertOk();
         $row=DB::connection('identity_vault')->table('idv_identities')->first();
         $this->assertNotSame('21',$row->age);
         $this->assertNotSame('prefer_not_to_say',$row->gender);
-        $this->assertNull($row->real_name);
+        $this->assertNotSame('Fictional Person',$row->real_name);
         $this->assertNull($row->phone_number);
         $this->actingAs($referral->adviser->user);
         app(IdentityVaultService::class)->releaseForReferral($referral,['email','age','gender']);
@@ -362,11 +362,27 @@ class IdentityVaultTest extends TestCase
         $referral=$this->referral();
         $this->actingAs($referral->session->seeker->user);
         $this->postJson(route('identity.store',$referral),['identity_disclosure'=>true,'age'=>21])->assertUnprocessable();
-        $data=['identity_disclosure'=>true,'email'=>'reach@example.test','emergency_contact_name'=>'Authorized Contact','emergency_contact_phone'=>'+639170000000'];
+        $data=['identity_disclosure'=>true,'real_name'=>'Fictional Person','email'=>'reach@example.test','emergency_contact_name'=>'Authorized Contact','emergency_contact_phone'=>'+639170000000'];
         $this->postJson(route('identity.store',$referral),$data)->assertUnprocessable();
         $this->postJson(route('identity.store',$referral),$data+['emergency_contact_authorized'=>true,'age'=>999])->assertUnprocessable();
         $this->postJson(route('identity.store',$referral),$data+['emergency_contact_authorized'=>true,'age'=>21])->assertOk();
         $this->assertNotSame('Authorized Contact',DB::connection('identity_vault')->table('idv_identities')->value('emergency_contact_name'));
     }
 
+    public function test_the_seeker_gives_their_full_name_when_sharing_contact_details(): void
+    {
+        $referral = $this->referral();
+        $this->actingAs($referral->session->seeker->user);
+
+        // The form asks for the name the Professional will use.
+        $this->get(route('seeker.referrals'))->assertOk()
+            ->assertSee('name="real_name"', false)->assertSee('Full name')->assertSee('autocomplete="name"', false);
+
+        // Without a name the details are not stored.
+        $this->postJson(route('identity.store', $referral), ['identity_disclosure' => true, 'phone_number' => '+639170000000'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['real_name' => 'Enter your full name so the Professional knows who they are meeting.']);
+        $this->assertSame(0, DB::connection('identity_vault')->table('idv_identities')->whereNotNull('real_name')->count());
+
+        $this->postJson(route('identity.store', $referral), ['identity_disclosure' => true, 'real_name' => 'Fictional Person', 'phone_number' => '+639170000000'])->assertOk();
+    }
 }

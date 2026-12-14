@@ -20,7 +20,7 @@ class IdentityVaultController extends Controller
     {
         // Never flash this form's input into the operational session database.
         $rules = array_fill_keys(IdentityVaultService::FIELDS, ['nullable', 'string', 'max:500']);
-        $rules['real_name'] = ['nullable', 'string', 'max:200'];
+        $rules['real_name'] = ['required', 'string', 'max:200'];
         $rules['phone_number'] = ['nullable','required_without:email', 'string', 'regex:/^[+0-9 ()-]{7,30}$/'];
         $rules['email'] = ['nullable','required_without:phone_number', 'email', 'max:254'];
         $rules['age'] = ['nullable','integer','between:1,120'];
@@ -33,7 +33,9 @@ class IdentityVaultController extends Controller
             $rules['emergency_contact_phone'][] = 'required_with:emergency_contact_name,emergency_contact_relationship';
             $rules['emergency_contact_phone'][] = 'regex:/^[+0-9 ()-]{7,30}$/';
         }
-        $validator = Validator::make($request->only(IdentityVaultService::FIELDS), $rules);
+        $validator = Validator::make($request->only(IdentityVaultService::FIELDS), $rules, [
+            'real_name.required' => 'Enter your full name so the Professional knows who they are meeting.',
+        ]);
         if ($validator->fails()) {
             return response()->json(['message' => 'Please check the identity fields.', 'errors' => $validator->errors()], 422);
         }
