@@ -473,6 +473,8 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::post('/emergency/cases/{source}/{id}/assign', [\App\Http\Controllers\EmergencyCoordinationController::class, 'assign'])->name('emergency.assign');
     Route::post('/emergency/cases/{source}/{id}/escalation', [\App\Http\Controllers\EmergencyCoordinationController::class, 'escalate'])->name('emergency.escalation');
     Route::post('/emergency/cases/{source}/{id}/message', [\App\Http\Controllers\EmergencyCoordinationController::class, 'message'])->middleware('throttle:10,1')->name('emergency.message');
+    Route::post('/emergency/cases/{source}/{id}/actions', [\App\Http\Controllers\EmergencyCoordinationController::class, 'record'])->middleware('throttle:20,1')->name('emergency.record');
+    Route::post('/emergency/cases/{source}/{id}/guide', [\App\Http\Controllers\EmergencyCoordinationController::class, 'guide'])->middleware('throttle:10,1')->name('emergency.guide');
     Route::get('/schedule', [ModeratorScheduleController::class, 'index'])->name('schedule');
     Route::get('/schedule/workload', [ModeratorScheduleController::class, 'workload'])->name('schedule.workload');
     Route::post('/schedule/update', [ModeratorScheduleController::class, 'store'])->name('schedule.update');
@@ -628,6 +630,8 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     Route::post('/emergency/cases/{source}/{id}/assign', [\App\Http\Controllers\EmergencyCoordinationController::class, 'assign'])->name('emergency.assign');
     Route::post('/emergency/cases/{source}/{id}/escalation', [\App\Http\Controllers\EmergencyCoordinationController::class, 'escalate'])->name('emergency.escalation');
     Route::post('/emergency/cases/{source}/{id}/message', [\App\Http\Controllers\EmergencyCoordinationController::class, 'message'])->middleware('throttle:10,1')->name('emergency.message');
+    Route::post('/emergency/cases/{source}/{id}/actions', [\App\Http\Controllers\EmergencyCoordinationController::class, 'record'])->middleware('throttle:20,1')->name('emergency.record');
+    Route::post('/emergency/cases/{source}/{id}/guide', [\App\Http\Controllers\EmergencyCoordinationController::class, 'guide'])->middleware('throttle:10,1')->name('emergency.guide');
     Route::post('/emergency/{id}/escalate', [ModeratorEmergencyController::class, 'escalate'])->name('emergency.escalate');
     Route::post('/emergency/{id}/resolve', [ModeratorEmergencyController::class, 'resolve'])->name('emergency.resolve');
     Route::get('/emergency/stats', [ModeratorEmergencyController::class, 'stats'])->name('emergency.stats');

@@ -52,10 +52,15 @@ class EmergencyCoordinationPageTest extends TestCase
             ->assertSee('Open for')->assertSee('12 minutes')
             ->assertSeeInOrder(['Response timeline', 'Emergency raised', 'Coordinator notified', 'Acknowledged by the coordinator', 'Helper accepted', 'Referred to a Professional', 'Resolved'])
             ->assertSee('Emergency hotlines')->assertSee('tel:1553', false)->assertSee('Campus Security Office')->assertSee('tel:0744421111', false)
+            ->assertSee('1 minute after')->assertSee('4 minutes after')
             ->assertSee('Message the coordinator')->assertSee('Miguel Reviewer')
             ->assertDontSee('Private fixture narrative.')
             // Another Adviser does not supervise this Helper, so there is no live link for them.
             ->assertDontSee('Watch live session');
+
+        // A Helper already in the session before the emergency was raised is shown as before, not after.
+        Session::whereKey($alert->session_id)->update(['helper_accepted_at' => now()->subMinutes(15)]);
+        $this->get(route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertSee('3 minutes before');
     }
 
     public function test_moderator_gets_a_watch_live_link_and_can_offer_backup_to_the_coordinator(): void
@@ -88,5 +93,44 @@ class EmergencyCoordinationPageTest extends TestCase
         $this->actingAs($other)->get(route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()
             ->assertSee('Resolved after')->assertDontSee('Message the coordinator');
         $this->post(route('adviser.emergency.message', ['emergency_alerts', $alert->id]), ['kind' => 'backup'])->assertStatus(409);
+    }
+
+    public function test_anyone_on_the_case_records_an_action_that_everyone_sees_and_the_coordinator_is_told(): void
+    {
+        [$coordinator, $other, , $alert] = $this->fixture();
+        $url = route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]);
+        $this->actingAs($other)->get($url)->assertOk()->assertSee('Record an action')->assertSee('Not yet')->assertDontSee('@else', false)->assertSee('Call NCMH 1553')->assertSee('No actions recorded yet.');
+
+        $this->post(route('adviser.emergency.record', ['emergency_alerts', $alert->id]), ['action' => 'other'])->assertSessionHasErrors(['note' => 'Describe what you did.']);
+        $this->post(route('adviser.emergency.record', ['emergency_alerts', $alert->id]), ['action' => 'called_911'])->assertSessionHas('success', 'Recorded: Called emergency services (911).');
+        $this->assertTrue(Notification::where('user_account_id', $coordinator->id)->where('title', 'Emergency #'.$alert->id.': Paolo Reviewer recorded an action')->exists());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'emergency_coordination_action_recorded']);
+
+        // The coordinator sees who did what.
+        $this->actingAs($coordinator)->get($url)->assertOk()->assertSeeInOrder(['Actions taken', 'Called emergency services (911)', 'Paolo Reviewer (Adviser)']);
+
+        // A concluded case takes no more actions and shows no action bar.
+        $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
+        $this->post(route('adviser.emergency.record', ['emergency_alerts', $alert->id]), ['action' => 'called_ncmh'])->assertStatus(409);
+        $this->get($url)->assertOk()->assertDontSee('aria-label="Emergency actions"', false)->assertSee('Called emergency services (911)');
+    }
+
+    public function test_guide_the_helper_reaches_only_the_helper_and_is_logged(): void
+    {
+        [, , $session, $alert] = $this->fixture();
+        $mod = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+        $this->actingAs($mod)->get(route('moderator.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()->assertSee('Guide the Helper')->assertSee('Send to Helper');
+
+        $this->post(route('moderator.emergency.guide', ['emergency_alerts', $alert->id]), ['guidance' => 'note'])->assertSessionHasErrors(['note' => 'Write your guidance.']);
+        $this->post(route('moderator.emergency.guide', ['emergency_alerts', $alert->id]), ['guidance' => 'safety'])->assertSessionHas('success', 'Guidance sent to Luna Santos.');
+        $helperUser = $session->helper->user_account_id;
+        $this->assertTrue(Notification::where('user_account_id', $helperUser)->where('title', 'Emergency guidance for your session')
+            ->where('message', 'A Moderator coordinating this emergency: Ask the Seeker if they are safe right now and where they are.')->exists());
+        $this->assertFalse(Notification::where('user_account_id', $session->seeker->user_account_id)->exists());
+        $this->get(route('moderator.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertSee('Sent guidance to the Helper');
+
+        // No Helper on a finished session: nothing to guide.
+        $session->update(['session_status' => 'completed']);
+        $this->post(route('moderator.emergency.guide', ['emergency_alerts', $alert->id]), ['guidance' => 'stay'])->assertStatus(409);
     }
 }

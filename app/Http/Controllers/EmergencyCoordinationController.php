@@ -44,8 +44,10 @@ class EmergencyCoordinationController extends Controller
             && app(\App\Services\VoiceSupervisionService::class)->canSupervise(auth()->user(), $session->loadMissing('helper'))
             ? route(auth()->user()->role.'.live.show', $session->id) : null;
         $recipients = $terminal ? collect() : $this->coordinators($case);
+        $actions = \App\Models\EmergencyCoordinationAction::with('user.adviser', 'user.moderator')->where('source', $source)->where('incident_id', $id)->latest()->latest('id')->get();
+        $canGuide = ! $terminal && $session && $session->isActive() && $session->helper_id && $session->helper?->user_account_id;
 
-        return response()->view('emergency-coordination', compact('case', 'terminal', 'current', 'canAssign', 'helpers', 'helperChoices', 'timeline', 'hotlines', 'watchUrl', 'recipients'))->header('Cache-Control', 'private, no-store');
+        return response()->view('emergency-coordination', compact('case', 'terminal', 'current', 'canAssign', 'helpers', 'helperChoices', 'timeline', 'hotlines', 'watchUrl', 'recipients', 'actions', 'canGuide'))->header('Cache-Control', 'private, no-store');
     }
 
     /** What has happened so far, in order, so anyone opening the case sees where it stands. */
@@ -70,6 +72,69 @@ class EmergencyCoordinationController extends Controller
     {
         return \App\Models\Adviser::with('user')->whereIn('id', array_filter([(int) $case->adviser_id, (int) $case->primary_adviser_id]))->get()
             ->filter(fn ($adviser) => $adviser->user?->is_active && (int) $adviser->user_account_id !== (int) auth()->id())->values();
+    }
+
+    /** Record something the person did (called 911, checked on the Helper...). Everyone on the case sees it, and the coordinator is told. */
+    public function record(Request $request, string $source, int $id)
+    {
+        $case = $this->openCase($source, $id);
+        $data = $request->validate([
+            'action' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Models\EmergencyCoordinationAction::ACTIONS))],
+            'note' => 'nullable|required_if:action,other|string|max:300',
+        ], ['action.required' => 'Choose what you did.', 'note.required_if' => 'Describe what you did.', 'note.max' => 'Keep the note to 300 characters.']);
+        $entry = $this->log($request, $case, $data['action'], $data['note'] ?? null);
+        $this->tellCoordinators($case, $request->user(), $entry->label.($entry->note ? ': '.$entry->note : ''), 'recorded an action');
+
+        return back()->with('success', 'Recorded: '.$entry->label.'.');
+    }
+
+    /** Send the Helper in the session a short instruction while the emergency is handled. */
+    public function guide(Request $request, string $source, int $id)
+    {
+        $case = $this->openCase($source, $id);
+        $session = Session::with('helper')->find($case->session_id);
+        abort_unless($session && $session->isActive() && $session->helper?->user_account_id, 409, 'The session has no Helper on it right now.');
+        $data = $request->validate([
+            'guidance' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Models\EmergencyCoordinationAction::GUIDANCE))],
+            'note' => 'nullable|required_if:guidance,note|string|max:300',
+        ], ['guidance.required' => 'Choose the guidance to send.', 'note.required_if' => 'Write your guidance.', 'note.max' => 'Keep the guidance to 300 characters.']);
+        $text = $data['guidance'] === 'note' ? trim($data['note']) : \App\Models\EmergencyCoordinationAction::GUIDANCE[$data['guidance']];
+        $from = $request->user()->role === 'adviser' ? 'An Adviser' : 'A Moderator';
+        Notification::create(['user_account_id' => $session->helper->user_account_id, 'notification_type' => 'emergency',
+            'emergency_alert_id' => $source === 'emergency_alerts' ? $id : null,
+            'title' => 'Emergency guidance for your session', 'message' => $from.' coordinating this emergency: '.$text,
+            'link' => route('helper.chat.show', $session->id, false)]);
+        $this->log($request, $case, \App\Models\EmergencyCoordinationAction::GUIDED, $text);
+
+        return back()->with('success', 'Guidance sent to '.($session->helper->full_name ?? 'the Helper').'.');
+    }
+
+    private function openCase(string $source, int $id): object
+    {
+        $case = $this->incident($source, $id, true);
+        abort_if(in_array($case->status, ModeratorEmergencyCases::TERMINAL, true) || $case->archived_at, 409, 'This emergency has concluded.');
+
+        return $case;
+    }
+
+    private function log(Request $request, object $case, string $action, ?string $note): \App\Models\EmergencyCoordinationAction
+    {
+        $entry = \App\Models\EmergencyCoordinationAction::create(['source' => $case->source, 'incident_id' => $case->id, 'user_account_id' => $request->user()->id,
+            'role' => $request->user()->role, 'action' => $action, 'note' => $note !== null ? mb_substr(trim($note), 0, 300) : null]);
+        SupportAudit::record('emergency_coordination_action_recorded', Session::find($case->session_id) ?? $request->user(), ['source' => $case->source, 'incident_id' => $case->id, 'action' => $action]);
+
+        return $entry;
+    }
+
+    private function tellCoordinators(object $case, User $sender, string $text, string $verb): void
+    {
+        $name = $sender->role === 'adviser' ? ($sender->adviser?->full_name ?? $sender->name) : ($sender->moderator?->full_name ?? $sender->name);
+        foreach ($this->coordinators($case) as $adviser) {
+            Notification::create(['user_account_id' => $adviser->user_account_id, 'notification_type' => 'emergency',
+                'emergency_alert_id' => $case->source === 'emergency_alerts' ? $case->id : null,
+                'title' => 'Emergency #'.$case->id.': '.$name.' '.$verb, 'message' => mb_substr($name.' ('.ucfirst($sender->role).'): '.$text, 0, 500),
+                'link' => route('adviser.emergency.coordinate', [$case->source, $case->id], false)]);
+        }
     }
 
     /** A short message to the case's coordinator and primary Adviser: offer backup, ask for an update, or a note. */
