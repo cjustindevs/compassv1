@@ -62,6 +62,39 @@ class HelperQueueRetryTest extends TestCase
             app(HelperMatchingService::class)->manualAssign($session->queue->fresh(), $helper->id));
     }
 
+    public function test_a_helper_the_seeker_declined_is_not_offered_to_them_again(): void
+    {
+        $declined = $this->helper();
+        $session = $this->waiting();
+        app(HelperMatchingService::class)->processQueueRequest($session->queue);
+        $this->assertSame($declined->id, $session->fresh()->helper_id);
+
+        $this->actingAs($session->seeker->user)->post(route('request.matching.decline'))->assertRedirect(route('request.matching'));
+        $this->assertNull($session->fresh()->helper_id);
+
+        // Later sweeps (a Helper opening their dashboard, the scheduler) must not bring the same Helper back.
+        app(HelperMatchingService::class)->matchWaitingRequests();
+        $this->assertNull($session->fresh()->helper_id);
+        $this->assertSame('waiting', $session->queue->fresh()->request_status);
+        $this->assertIsString(app(HelperMatchingService::class)->manualAssign($session->queue->fresh(), $declined->id));
+
+        $other = $this->helper();
+        app(HelperMatchingService::class)->matchWaitingRequests();
+        $this->assertSame($other->id, $session->fresh()->helper_id);
+    }
+
+    public function test_a_helper_who_declined_a_request_is_not_offered_it_again(): void
+    {
+        $helper = $this->helper();
+        $session = $this->waiting();
+        app(HelperMatchingService::class)->processQueueRequest($session->queue);
+        $this->actingAs($helper->user)->post(route('helper.cases.decline', $session->id), ['reason' => 'academic_conflict'])->assertRedirect();
+        $this->assertNull($session->fresh()->helper_id);
+
+        app(HelperMatchingService::class)->matchWaitingRequests();
+        $this->assertNull($session->fresh()->helper_id);
+    }
+
     public function test_dashboard_does_not_assign_helper_with_expired_readiness(): void
     {
         $helper = $this->helper();

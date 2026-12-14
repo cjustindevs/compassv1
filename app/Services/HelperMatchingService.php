@@ -194,7 +194,7 @@ class HelperMatchingService
         if (! $session || ! $session->submitted_at || ! $session->permitsPeerMatching() || ! $session->seeker?->user?->is_active) {
             return null;
         }
-        $excluded = $this->previousEmergencyOffers($session);
+        $excluded = $this->declinedOffers($session);
         app(QueueAssignmentHistory::class)->processed($queue);
         $eligible = $this->getEligibleHelpers($session->matchingRiskLevel(), $excludeHelperId)
             ->reject(fn ($candidate) => in_array($candidate->id, $excluded, true))
@@ -244,8 +244,8 @@ class HelperMatchingService
             if (config('app.relax_duty_hours', false) || app(OperatingHoursService::class)->acceptsAssignments()) {
                 app(QueueAssignmentHistory::class)->processed($queue);
             }
-            if (in_array($helperId, $this->previousEmergencyOffers($session), true)) {
-                return 'This Helper has already declined or missed this emergency support offer.';
+            if (in_array($helperId, $this->declinedOffers($session), true)) {
+                return app(HelperEligibilityService::class)->declinedOfferReason($session);
             }
             if ($session->permitsEmergencySupport() && $emergencyOverride) {
                 return 'Emergency support requires all normal Helper eligibility checks.';
@@ -360,15 +360,9 @@ class HelperMatchingService
         return $reason;
     }
 
-    private function previousEmergencyOffers(Session $session): array
+    private function declinedOffers(Session $session): array
     {
-        if ($session->risk_level !== 'emergency') {
-            return [];
-        }
-
-        return AuditLog::where('target_type', $session->getTable())->where('target_id', $session->id)
-            ->whereIn('action', ['helper_declined', 'helper_recommendation_declined', 'helper_recommendation_expired', 'helper_recommendation_eligibility_changed'])
-            ->get()->map(fn ($entry) => (int) ($entry->metadata['helper_id'] ?? 0))->all();
+        return app(HelperEligibilityService::class)->declinedOffers($session);
     }
 
     protected function pendingSessionForQueue(QueueRequest $queue): ?Session

@@ -54,14 +54,34 @@ class HelperEligibilityService
         return $session ? array_merge($reasons, $this->requestReasons($helper, $session)) : $reasons;
     }
 
+    /**
+     * Helpers this request is never offered to again: a Helper who declined it, and a Helper the Seeker declined.
+     * An emergency also skips Helpers who missed the offer or became ineligible, so it reaches someone quickly.
+     */
+    public function declinedOffers(Session $session): array
+    {
+        $actions = ['helper_declined', 'helper_recommendation_declined_by_seeker'];
+        if ($session->risk_level === 'emergency') {
+            $actions = array_merge($actions, ['helper_recommendation_declined', 'helper_recommendation_expired', 'helper_recommendation_eligibility_changed']);
+        }
+
+        return \App\Models\AuditLog::where('target_type', $session->getTable())->where('target_id', $session->id)->whereIn('action', $actions)
+            ->get()->map(fn ($entry) => (int) ($entry->metadata['helper_id'] ?? 0))->filter()->unique()->values()->all();
+    }
+
+    public function declinedOfferReason(Session $session): string
+    {
+        return $session->risk_level === 'emergency'
+            ? 'This Helper already declined or missed this emergency support offer.'
+            : 'This Helper declined this request, or the Seeker asked for a different Helper.';
+    }
+
     /** Request-specific checks shared by matching and the live queue options. */
     public function requestReasons(Helper $helper, Session $session): array
     {
         $reasons = [];
-        if ($session->risk_level === 'emergency' && \App\Models\AuditLog::where('target_type', $session->getTable())->where('target_id', $session->id)
-            ->whereIn('action', ['helper_declined', 'helper_recommendation_declined', 'helper_recommendation_expired', 'helper_recommendation_eligibility_changed'])
-            ->get()->contains(fn ($entry) => (int) ($entry->metadata['helper_id'] ?? 0) === $helper->id)) {
-            $reasons[] = 'This Helper already declined or missed this emergency support offer.';
+        if (in_array($helper->id, $this->declinedOffers($session), true)) {
+            $reasons[] = $this->declinedOfferReason($session);
         }
         if (! $helper->canHandleRiskLevel($session->matchingRiskLevel()) || ! $session->permitsPeerMatching()) {
             $reasons[] = 'This request requires a different competency or adviser review.';
