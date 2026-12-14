@@ -298,7 +298,7 @@
         .room-header .chat-session-end .end-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 12px;border:1px solid #b91c1c;border-radius:8px;background:#b91c1c;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
         .room-header .chat-session-end .end-btn:hover{background:#991b1b}
         .room-header .chat-session-end .end-btn:disabled{background:#e5e7eb;border-color:#d1d5db;color:#4b5563;cursor:not-allowed}
-        .room-header .end-hold-note{flex-basis:100%;margin:4px 0 0;font-size:12.5px;font-weight:600;color:#92400e}
+        .room-header .end-hold-note{flex-basis:100%;margin:4px 0 0;font-size:13px;font-weight:600;color:#92400e}
         @media(max-width:768px){.room-header .session-badges{flex-basis:100%}.room-header .chat-session-end .end-btn{min-height:44px}}
     </style>
 @include('session.referral-prompt')
