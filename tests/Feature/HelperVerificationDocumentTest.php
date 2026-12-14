@@ -96,4 +96,19 @@ class HelperVerificationDocumentTest extends TestCase
         Storage::disk('local')->assertMissing($old);
         $this->get(route('adviser.helper.verification-document', $helper->id))->assertOk()->assertHeader('Content-Type', 'application/pdf')->assertHeaderMissing('Content-Security-Policy');
     }
+
+    public function test_certificates_go_to_the_cloudflare_r2_bucket_whenever_it_is_configured(): void
+    {
+        // Nothing set and no bucket: the recordings disk (local in development).
+        config(['filesystems.helper_documents_disk' => null, 'filesystems.disks.s3.bucket' => null, 'filesystems.disks.s3.key' => null, 'voice.recording.disk' => 'local']);
+        $this->assertSame('local', \App\Services\HelperVerificationDocuments::diskName());
+
+        // The R2 bucket is configured (as on Render): certificates go there even if RECORDING_DISK was left as local.
+        config(['filesystems.disks.s3.bucket' => 'compass-private', 'filesystems.disks.s3.key' => 'test-key']);
+        $this->assertSame('s3', \App\Services\HelperVerificationDocuments::diskName());
+
+        // An explicit HELPER_DOCUMENT_DISK still wins.
+        config(['filesystems.helper_documents_disk' => 'local']);
+        $this->assertSame('local', \App\Services\HelperVerificationDocuments::diskName());
+    }
 }

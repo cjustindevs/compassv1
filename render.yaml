@@ -106,6 +106,7 @@ services:
         sync: false
       - key: RECORDING_RETENTION_DAYS
         value: "365"
+      # Helper certificates go to the same R2 bucket automatically once the AWS_* settings are set.
 
       # --- Runtime behavior ---
       - key: QUEUE_CONNECTION

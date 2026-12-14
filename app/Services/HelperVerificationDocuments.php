@@ -36,9 +36,22 @@ class HelperVerificationDocuments
         ];
     }
 
+    /** HELPER_DOCUMENT_DISK if set; otherwise the R2 bucket when it is configured; otherwise the recordings disk. */
+    public static function diskName(): string
+    {
+        if ($explicit = config('filesystems.helper_documents_disk')) {
+            return $explicit;
+        }
+        if (config('filesystems.disks.s3.bucket') && config('filesystems.disks.s3.key')) {
+            return 's3';
+        }
+
+        return config('voice.recording.disk') ?: 'local';
+    }
+
     private function disk()
     {
-        return Storage::disk(config('filesystems.helper_documents_disk', 'local'));
+        return Storage::disk(self::diskName());
     }
 
     /** Store (or replace) the Helper's certificate. The previous file is removed after the new one is saved. */

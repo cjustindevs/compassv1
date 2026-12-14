@@ -153,4 +153,20 @@ class SystemHealthTest extends TestCase
         $this->assertLessThan(strpos($html, '<details class="health-details"'), strpos($html, 'id="health-incidents"'), 'Recent errors stay visible above the details.');
         $this->assertStringNotContainsString('Voice recordings', $html, 'Calls are never recorded, so preview data must not suggest recordings.');
     }
+
+    public function test_configuration_checks_say_where_helper_certificates_are_stored(): void
+    {
+        $check = fn () => collect((new SystemHealthMonitor)->snapshot()['checks'])->firstWhere('label', 'Helper certificates');
+
+        config(['filesystems.helper_documents_disk' => null, 'filesystems.disks.s3.bucket' => 'compass-private', 'filesystems.disks.s3.key' => 'test-key']);
+        $this->assertTrue($check()['ok']);
+        $this->assertSame('Stored in the private Cloudflare R2 bucket', $check()['detail']);
+
+        // In production, the server's own disk is wiped on every deploy, so that is a warning.
+        config(['filesystems.helper_documents_disk' => 'local']);
+        $this->app['env'] = 'production';
+        $this->assertFalse($check()['ok']);
+        $this->assertSame('warning', $check()['status']);
+        $this->assertSame("Stored on the server's own disk, which is wiped on every deploy. Fill in the AWS_* settings for the R2 bucket.", $check()['detail']);
+    }
 }

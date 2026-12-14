@@ -211,6 +211,17 @@ class SystemHealthMonitor
     }
 
     /** Settings that weaken security or leave testing behaviour on. */
+    /** Helper certificates must live in the R2 bucket in production: Render's own disk is wiped on every deploy. */
+    private function certificateStorageCheck(bool $production): array
+    {
+        $disk = \App\Services\HelperVerificationDocuments::diskName();
+        $remote = config('filesystems.disks.'.$disk.'.driver') === 's3';
+
+        return ['label' => 'Helper certificates', 'ok' => $remote || ! $production, 'detail' => $remote
+            ? 'Stored in the private Cloudflare R2 bucket'
+            : ($production ? "Stored on the server's own disk, which is wiped on every deploy. Fill in the AWS_* settings for the R2 bucket." : 'Stored on this computer (local copy)')];
+    }
+
     private function configurationChecks(): array
     {
         $production = app()->environment('production');
@@ -222,6 +233,7 @@ class SystemHealthMonitor
             ['label' => 'Administrator two-factor', 'ok' => (bool) config('compass.admin_two_factor_required'), 'detail' => config('compass.admin_two_factor_required') ? 'Required for Administrators' : 'Not required. Set ADMIN_TWO_FACTOR_REQUIRED=true'],
             ['label' => 'Helper duty rules', 'ok' => ! config('app.relax_duty_hours'), 'detail' => config('app.relax_duty_hours') ? 'Testing mode: verification, duty and readiness checks are skipped (RELAX_DUTY_HOURS=true)' : 'Enforced'],
             ['label' => 'Demo accounts', 'ok' => ! config('compass.run_seed_demo'), 'detail' => config('compass.run_seed_demo') ? 'Demo accounts with known passwords are created on start (RUN_SEED_DEMO=true)' : 'Not created on start'],
+            $this->certificateStorageCheck($production),
         ];
 
         return array_map(fn ($c) => $c + ['status' => $c['ok'] ? 'healthy' : 'warning'], $checks);
