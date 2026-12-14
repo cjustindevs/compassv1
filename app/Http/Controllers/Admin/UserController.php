@@ -232,7 +232,8 @@ class UserController extends Controller
         $request->validate(['confirm_deactivation' => 'required|accepted', 'replacement_adviser_id' => 'nullable|integer']);
         $handedOver = null;
         $professionalCases = 0;
-        DB::transaction(function () use ($user, $request, $auditLogger, &$handedOver, &$professionalCases) {
+        $seekerClosed = null;
+        DB::transaction(function () use ($user, $request, $auditLogger, &$handedOver, &$professionalCases, &$seekerClosed) {
             // Lock administrators in a consistent order so concurrent requests
             // cannot remove the final active administrator or act as an inactive one.
             $administrators = User::where('role', 'admin')->orderBy('id')->lockForUpdate()->get();
@@ -272,9 +273,18 @@ class UserController extends Controller
             if ($user->role === 'professional' && ($professional = $user->psychologyProfessional)) {
                 $professionalCases = $this->releaseProfessionalCases($professional, $user);
             }
+            if ($user->role === 'seeker' && ($seeker = $user->helpSeeker)) {
+                $seekerClosed = $this->closeSeekerWork($seeker, $user);
+            }
             $user->update(['is_active' => false]);
             $auditLogger->record($request->user(), 'account_deactivated', 'users', 'Account deactivated: '.$user->name, $request, $user);
         });
+
+        if ($seekerClosed && ($seekerClosed[0] || $seekerClosed[1])) {
+            return back()->with('success', 'Account deactivated.'
+                .($seekerClosed[0] ? ' '.$seekerClosed[0].' open '.($seekerClosed[0] === 1 ? 'request was' : 'requests were').' withdrawn.' : '')
+                .($seekerClosed[1] ? ' The Adviser'.($seekerClosed[1] === 1 ? ' of 1 open referral was' : 's of '.$seekerClosed[1].' open referrals were').' notified.' : ''));
+        }
 
         if ($professionalCases > 0) {
             return back()->with('success', 'Account deactivated. '.$professionalCases.' open '.($professionalCases === 1 ? 'referral needs' : 'referrals need')
@@ -293,6 +303,40 @@ class UserController extends Controller
         $last = array_pop($moved);
 
         return back()->with('success', 'Account deactivated. '.($moved ? implode(', ', $moved).' and ' : '').$last.' moved to '.$handedOver['to'].'.');
+    }
+
+    /**
+     * A Seeker's account is closed: a live chat or open emergency must end first; a request that has not
+     * started is withdrawn (a recommended Helper is told); the Adviser and Professional of each open referral
+     * are told the Seeker can no longer respond. Returns [requests withdrawn, referrals flagged].
+     */
+    private function closeSeekerWork(HelpSeeker $seeker, User $user): array
+    {
+        $open = \App\Models\Session::where('seeker_id', $seeker->id)->whereNotIn('session_status', ['completed', 'evaluated', 'cancelled', 'no_show'])->lockForUpdate()->get();
+        $emergency = EmergencyAlert::where('seeker_id', $seeker->id)->whereNotIn('status', \App\Services\ModeratorEmergencyCases::TERMINAL)->whereNull('archived_at')->exists();
+        if ($emergency || $open->contains(fn ($session) => $session->isActive())) {
+            throw ValidationException::withMessages(['account' => 'This Seeker is in a live session or has an open emergency. Deactivate the account after the session ends and the emergency is concluded.']);
+        }
+        foreach ($open as $session) {
+            app(\App\Services\SeekerWorkflowService::class)->cancel($user, $session, false, true);
+        }
+        $referrals = Referral::whereHas('session', fn ($query) => $query->where('seeker_id', $seeker->id))
+            ->whereNotIn('status', [Referral::STATUS_COMPLETED, Referral::STATUS_CLOSED, Referral::STATUS_DECLINED])->lockForUpdate()->get();
+        foreach ($referrals as $referral) {
+            if ($adviserUser = $referral->adviser?->user_account_id) {
+                Notification::create(['user_account_id' => $adviserUser, 'title' => 'Referral Seeker deactivated', 'notification_type' => 'referral',
+                    'message' => 'Referral #'.$referral->id.': the Seeker\'s account was deactivated, so they can no longer answer consent requests or appointments. Review the referral and close it if it cannot continue.',
+                    'link' => '/adviser/referral/'.$referral->id]);
+            }
+            if ($professionalUser = $referral->professional?->user_account_id) {
+                Notification::create(['user_account_id' => $professionalUser, 'title' => 'Referral Seeker deactivated', 'notification_type' => 'referral',
+                    'message' => 'The Seeker\'s account was deactivated. Hold upcoming appointments until the Adviser confirms whether this referral continues.',
+                    'link' => '/professional/referral/'.$referral->id]);
+            }
+            \App\Services\SupportAudit::record('referral_seeker_deactivated', $referral, ['adviser_id' => $referral->adviser_id, 'professional_id' => $referral->professional_id]);
+        }
+
+        return [$open->count(), $referrals->count()];
     }
 
     /** Referrals a Professional is responsible for, or is being asked to take over, that are still open. */

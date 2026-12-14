@@ -191,7 +191,7 @@ class HelperMatchingService
             return null;
         }
         $session = $this->pendingSessionForQueue($queue);
-        if (! $session || ! $session->submitted_at || ! $session->permitsPeerMatching()) {
+        if (! $session || ! $session->submitted_at || ! $session->permitsPeerMatching() || ! $session->seeker?->user?->is_active) {
             return null;
         }
         $excluded = $this->previousEmergencyOffers($session);
@@ -236,6 +236,10 @@ class HelperMatchingService
             $session = $this->pendingSessionForQueue($queue);
             if (! $session || ! $session->submitted_at || ! $session->permitsPeerMatching()) {
                 return 'This request requires a different competency or adviser review and cannot be assigned to a peer helper.';
+            }
+            // A Helper is never matched to someone who can no longer sign in.
+            if (! $session->seeker?->user?->is_active) {
+                return 'The Seeker\'s account is inactive, so this request cannot be assigned.';
             }
             if (config('app.relax_duty_hours', false) || app(OperatingHoursService::class)->acceptsAssignments()) {
                 app(QueueAssignmentHistory::class)->processed($queue);

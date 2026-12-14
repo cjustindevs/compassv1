@@ -113,9 +113,10 @@ class SeekerWorkflowService {
             return $session;
         });
     }
-    public function cancel(User $user, Session $session, bool $expired = false): void {
-        if (!$expired) Gate::authorize('update',$session);
-        DB::transaction(function () use ($session,$expired) {
+    /** $closedByAdministrator: the Seeker's account is being deactivated, so an Administrator withdraws the request for them. */
+    public function cancel(User $user, Session $session, bool $expired = false, bool $closedByAdministrator = false): void {
+        if (!$expired && !$closedByAdministrator) Gate::authorize('update',$session);
+        DB::transaction(function () use ($session,$expired,$closedByAdministrator) {
             $session=Session::whereKey($session->id)->lockForUpdate()->firstOrFail();
             if (in_array($session->session_status,['completed','evaluated','cancelled','no_show'])) return;
             abort_if($session->isActive() && $expired,409);
@@ -132,7 +133,7 @@ class SeekerWorkflowService {
                 Notification::create(['user_account_id'=>$assignedHelper->user->id,'title'=>'The Seeker closed the session','message'=>'The Seeker withdrew from the session, so the chat has closed. Complete your session notes.','notification_type'=>'session','link'=>'/helper/session/'.$session->id.'/notes']);
                 DB::afterCommit(fn()=>$this->broadcastSafely(new \App\Events\SessionEnded($session,'seeker')));
             }
-            SupportAudit::record($expired?'request_expired':'request_cancelled',$session);
+            SupportAudit::record($expired?'request_expired':'request_cancelled',$session,$closedByAdministrator?['reason'=>'seeker_account_deactivated']:[]);
             Notification::create(['user_account_id'=>$session->seeker->user_account_id,'title'=>$expired?'Request expired':'Request cancelled',
                 'message'=>'Your request has closed. Its history is retained. You can start a new request.','notification_type'=>'system','link'=>'/seeker/requests']);
             DB::afterCommit(fn()=>$this->broadcastQueueUpdate());

@@ -50,6 +50,18 @@ class HelperQueueRetryTest extends TestCase
         $this->assertSame($count, Notification::where('title', 'New case assigned')->count());
     }
 
+    public function test_a_deactivated_seekers_waiting_request_is_never_matched(): void
+    {
+        $helper = $this->helper();
+        $session = $this->waiting();
+        $session->seeker->user->update(['is_active' => false]);
+        $this->actingAs($helper->user)->get(route('helper.dashboard'))->assertOk();
+        $this->assertNull($session->fresh()->helper_id);
+        $this->assertSame('waiting', $session->queue->fresh()->request_status);
+        $this->assertSame("The Seeker's account is inactive, so this request cannot be assigned.",
+            app(HelperMatchingService::class)->manualAssign($session->queue->fresh(), $helper->id));
+    }
+
     public function test_dashboard_does_not_assign_helper_with_expired_readiness(): void
     {
         $helper = $this->helper();
