@@ -186,7 +186,7 @@
             <div class="rv-done" data-identity-done @if($identitySaved) data-shown="1" @endif>
 
                 <h3>Details stored securely</h3>
-                <p data-identity-done-text>{{ $identitySaved ? "Your details are saved. Your adviser will coordinate the next step." : "" }}</p>
+                <p data-identity-done-text>{{ $identitySaved ? "Your details are saved. A COMPASS Adviser will coordinate the next step." : "" }}</p>
             </div>
         </div>
 
@@ -314,7 +314,7 @@
             fields.hidden = true;
             submit.textContent = "Submitted";
             fields.disabled = true;
-            doneText.textContent = body.message || 'Your details were stored. Your adviser can now authorize release to the assigned professional.';
+            doneText.textContent = body.message || 'Your details were stored. A COMPASS Adviser can now authorize release to the assigned Professional.';
             done.dataset.shown = '1';
             const dismiss = form.querySelector('[data-identity-dismiss]');
             if (dismiss) dismiss.textContent = 'Close';

@@ -54,7 +54,7 @@ class IdentityVaultController extends Controller
                 'notification_type' => 'referral', 'link' => '/adviser/referral/' . $referral->id,
             ]);
         }
-        return response()->json(['message' => 'Details saved securely. Your Adviser will coordinate the next step.']);
+        return response()->json(['message' => 'Details saved securely. A COMPASS Adviser will coordinate the next step.']);
     }
 
     public function release(Request $request, Referral $referral, IdentityVaultService $vault)

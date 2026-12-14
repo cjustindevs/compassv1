@@ -13,7 +13,7 @@
         <span class="status-badge {{ $canDecide ? '' : 'muted' }}">{{ $canDecide ? 'Your decision needed' : $statusLabel }}</span>
     </header>
     @endunless
-    <dl class="referral-facts"><div><dt>Priority</dt><dd>{{ ucfirst($referral->priority_level) }}</dd></div><div><dt>Adviser review</dt><dd>{{ $referral->approved_at ? 'Approved' : 'Awaiting review' }}</dd></div></dl>
+    <dl class="referral-facts"><div><dt>Priority</dt><dd>{{ ucfirst($referral->priority_level) }}</dd></div><div><dt>COMPASS review</dt><dd>{{ $referral->approved_at ? 'Approved' : 'Awaiting review' }}</dd></div></dl>
     <div class="{{ $canDecide ? 'referral-overview' : '' }}">
         <section aria-label="Recommendation overview">
             <h3>Why this was recommended</h3>
@@ -25,7 +25,7 @@
         @if($canDecide)
             <section class="referral-decision" aria-labelledby="referral-decision-{{ $referral->id }}">
                 <h3 id="referral-decision-{{ $referral->id }}">Would you like to proceed?</h3>
-                <p>Your Adviser approved this recommendation. Agreeing allows the assigned Professional to review authorized referral records.</p>
+                <p>A COMPASS Adviser approved this recommendation. Agreeing allows the assigned Professional to review authorized referral records.</p>
                 @include('partials.referral-consent-terms')
                 <div class="referral-actions">
                     <form method="POST" action="{{ route('referrals.consent', $referral) }}" data-referral-decision="agree" data-confirm="Agree to this referral?" data-confirm-message="Your decision will be recorded. Contact details and identity disclosure remain a separate step." data-confirm-text="Agree to referral" data-confirm-class="bg-green-700 hover:bg-green-800">
@@ -41,37 +41,41 @@
     @if(!$canDecide)
     <div class="referral-next">
         @if($referral->approved_at && $referral->help_seeker_consent)
-            <div class="referral-coordination">
-                @if($referral->professional && app(\App\Services\ConsentService::class)->valid($referral->session->seeker, 'identity_disclosure', $referral->id))
-                    <p><strong>Your assigned professional: {{ $referral->professional->full_name }}</strong></p>
-                @elseif($referral->professional)
-                    <p>Your Professional's name appears here after you provide contact details for coordination below.</p>
-                @else
-                    <p><strong>Professional assignment pending.</strong> After your identity details are saved, your Adviser assigns a Professional for review.</p>
-                @endif
-                {{-- QA: tell the Seeker to wait for the Professional, and what to do meanwhile. --}}
-                @php
-                    $waitNote = match ($referral->status) {
-                        \App\Models\Referral::STATUS_PENDING_PROFESSIONAL => ['Please wait for the Professional', 'Your referral was sent to a Professional. They will review it and accept as soon as they can. You will get a notification when they respond. You do not need to do anything else right now.'],
-                        \App\Models\Referral::STATUS_NO_PROFESSIONAL_AVAILABLE => ['Finding another Professional', 'No Professional was available yet. Your Adviser is arranging another one, and you will be notified.'],
-                        \App\Models\Referral::STATUS_ACCEPTED, \App\Models\Referral::STATUS_IN_PROGRESS => ['Your Professional accepted', 'Your Professional will contact you using the details you shared to arrange your session. Watch your notifications.'],
-                        default => null,
-                    };
-                @endphp
-                @if($waitNote)
-                    <div class="referral-wait" role="status"><strong>{{ $waitNote[0] }}</strong><p>{{ $waitNote[1] }} Meanwhile, you can keep talking to a peer Helper or use the self-help tools.</p></div>
-                    <x-emergency-callout compact />
-                @endif
+            {{-- QA: one clear status (no repeated "pending" lines), what happens next, and what to do meanwhile.
+                 A Seeker has no Adviser of their own, so the Adviser is "a COMPASS Adviser". --}}
+            @php
+                $named = $referral->professional && app(\App\Services\ConsentService::class)->valid($referral->session->seeker, 'identity_disclosure', $referral->id);
+                $who = $named ? ' Your Professional is '.$referral->professional->full_name.'.' : ($referral->professional ? ' Their name appears here after you share your contact details below.' : '');
+                $state = match ($referral->status) {
+                    \App\Models\Referral::STATUS_PENDING_PROFESSIONAL => ['wait', 'Please wait for the Professional', 'Your referral was sent to a Professional. They will review it and accept as soon as they can. You will get a notification when they respond.'.$who],
+                    \App\Models\Referral::STATUS_NO_PROFESSIONAL_AVAILABLE => ['wait', 'Finding another Professional', 'No Professional was available yet. A COMPASS Adviser is arranging another one, and you will be notified.'],
+                    \App\Models\Referral::STATUS_ACCEPTED, \App\Models\Referral::STATUS_IN_PROGRESS => ['done', 'Your Professional accepted', ($named ? $referral->professional->full_name.' will' : 'Your Professional will').' contact you using the details you shared to arrange your session. Watch your notifications.'],
+                    default => $referral->professional
+                        ? ['wait', 'Your referral is with a Professional', 'You will be notified about the next step.'.$who]
+                        : ['wait', 'Choosing a Professional for you', 'A COMPASS Adviser is choosing a Professional to review your referral. You will be notified when one is assigned.'],
+                };
+            @endphp
+            <div class="referral-status is-{{ $state[0] }}" role="status">
+                <span class="referral-status-icon" aria-hidden="true"><x-ui-icon :name="$state[0] === 'done' ? 'check-circle' : 'clock'" /></span>
+                <div>
+                    <strong>{{ $state[1] }}</strong>
+                    <p>{{ $state[2] }}</p>
+                    @if($state[0] === 'wait')<p class="referral-status-meanwhile">You do not need to do anything else right now. Meanwhile, you can keep talking to a peer Helper or use the self-help tools.</p>@endif
+                </div>
             </div>
+            <x-emergency-callout compact />
         @endif
         @if($referral->canProvideIdentity())
-            <p>You agreed to this referral. Contact details are optional and collected separately for coordination.</p>
-            <div class="referral-actions">
-                <button type="button" class="page-button light" onclick="document.getElementById('identity-dialog-{{ $referral->id }}').showModal()">Provide contact details for coordination</button>
-                <form method="POST" action="{{ route('seeker.privacy.decision') }}" data-confirm="Withdraw referral consent and stop future professional access?">
-                    @csrf<input type="hidden" name="purpose" value="referral"><input type="hidden" name="decision" value="withdrawn"><input type="hidden" name="referral_id" value="{{ $referral->id }}"><button class="page-button danger" type="submit">Withdraw referral consent</button>
-                </form>
-            </div>
+            <section class="referral-step" aria-labelledby="referral-contact-{{ $referral->id }}">
+                <h3 id="referral-contact-{{ $referral->id }}">Share your contact details <span class="referral-optional">(optional)</span></h3>
+                <p>You agreed to this referral. Your contact details are kept separately and used only to arrange your session with the Professional.</p>
+                <div class="referral-actions">
+                    <button type="button" class="page-button" onclick="document.getElementById('identity-dialog-{{ $referral->id }}').showModal()">Provide contact details for coordination</button>
+                    <form method="POST" action="{{ route('seeker.privacy.decision') }}" data-confirm="Withdraw referral consent and stop future professional access?">
+                        @csrf<input type="hidden" name="purpose" value="referral"><input type="hidden" name="decision" value="withdrawn"><input type="hidden" name="referral_id" value="{{ $referral->id }}"><button class="page-button danger" type="submit">Withdraw referral consent</button>
+                    </form>
+                </div>
+            </section>
             @include('partials.referral-identity-modal')
         @elseif($referral->help_seeker_consent)
             <p>You agreed to this referral. It is no longer an open case, so no further action is available here.</p>
@@ -80,7 +84,7 @@
         @elseif(in_array($referral->status, ['closed','declined','completed'], true))
             <p>{{ $referral->consent_declined_at ? 'You declined this referral. Your decision was recorded.' : 'This referral is '.strtolower($statusLabel).'.' }}</p>
         @else
-            <p>This referral is awaiting your Adviser's review. There is nothing to do right now.</p>
+            <p>This referral is awaiting review by a COMPASS Adviser. There is nothing to do right now.</p>
         @endif
     </div>
     @endif

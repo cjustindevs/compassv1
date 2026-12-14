@@ -143,7 +143,7 @@ class ScreeningReviewController extends Controller
             }
             SupportAudit::record('risk_reassessed', $screening, ['original_screening_id' => $original?->id, 'evidence_source' => $data['evidence_source']]);
             Notification::create(['user_account_id' => $session->seeker->user_account_id,
-                'title' => 'Screening reviewed', 'message' => 'Your adviser has reviewed your screening. Open your request to see the next step.',
+                'title' => 'Screening reviewed', 'message' => 'A COMPASS Adviser has reviewed your screening. Open your request to see the next step.',
                 'notification_type' => 'system', 'link' => '/seeker/requests']);
             if ($session->queue_request_id) {
                 QueueRequest::whereKey($session->queue_request_id)

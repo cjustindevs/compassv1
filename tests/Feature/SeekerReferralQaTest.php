@@ -74,6 +74,25 @@ class SeekerReferralQaTest extends TestCase
             ->assertSee('href="tel:911"', false)->assertSee('href="tel:1553"', false);
     }
 
+    public function test_seeker_sees_one_status_without_a_repeated_pending_line_or_their_adviser(): void
+    {
+        [$su, , $referral] = $this->fixture(Referral::STATUS_PENDING_PROFESSIONAL);
+        $html = $this->actingAs($su)->get(route('seeker.referrals'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'class="referral-status is-wait"'));
+        $this->assertStringNotContainsString('Professional assignment pending', $html);
+        // A Seeker has no Adviser of their own.
+        $this->assertDoesNotMatchRegularExpression('/\byour Adviser/i', strip_tags($html));
+        $this->assertStringContainsString('Their name appears here after you share your contact details below.', $html);
+
+        // Before a Professional is assigned, the Seeker is told a COMPASS Adviser is choosing one.
+        $referral->update(['professional_id' => null, 'status' => Referral::STATUS_PENDING_ADVISER_ASSIGNMENT]);
+        $this->get(route('seeker.referrals'))->assertOk()->assertSee('Choosing a Professional for you')->assertSee('A COMPASS Adviser is choosing a Professional');
+
+        // Once accepted, the status turns into a confirmation.
+        $referral->update(['professional_id' => \App\Models\PsychologyProfessional::value('id'), 'status' => Referral::STATUS_ACCEPTED]);
+        $this->get(route('seeker.referrals'))->assertOk()->assertSee('class="referral-status is-done"', false)->assertSee('Your Professional accepted');
+    }
+
     public function test_professional_sees_one_history_across_follow_up_referrals_for_the_same_seeker(): void
     {
         [, $pu, $first, $make] = $this->fixture();
