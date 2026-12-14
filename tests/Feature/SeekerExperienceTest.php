@@ -51,7 +51,7 @@ class SeekerExperienceTest extends TestCase
     {
         $preferences = file_get_contents(resource_path('views/request/preferences.blade.php'));
         $this->assertStringContainsString('class="request-review-note"', $preferences);
-        $this->assertStringContainsString('A COMPASS Adviser may read your chat, listen live to your call, or review its recording, to keep support safe and of good quality. Voice calls are recorded; text chat is not.', $preferences);
+        $this->assertStringContainsString('A COMPASS Adviser may read your chat, listen live to your call, or review its recording, and a COMPASS Moderator may read your chat or listen live while it happens, to keep support safe and of good quality. Voice calls are recorded; text chat is not.', $preferences);
 
         $html = $this->actingAs($this->seeker())->get(route('seeker.referrals'))->assertOk()->getContent();
         $this->assertStringContainsString('After you agree, please wait for the Professional to contact you. You will get a notification when they do.', $html);

@@ -49,7 +49,11 @@ class ModeratorSessionController extends Controller
 
     public function show($id)
     {
-        abort(403, 'Moderators coordinate assignments and emergency status. Session content is restricted.');
+        // A live chat or call opens read-only in Live session; finished sessions stay restricted.
+        $live = \App\Models\Session::whereKey((int) $id)->where('session_status', \App\Models\Session::STATUS_ACTIVE)
+            ->whereIn('session_type', ['chat', 'voice'])->where('is_test_record', false)->exists();
+        if ($live) return redirect()->route('moderator.live.show', (int) $id);
+        abort(403, 'Moderators coordinate assignments and emergency status. Content of finished sessions is restricted.');
     }
 
     public function stats(): JsonResponse

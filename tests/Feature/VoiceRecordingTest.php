@@ -93,7 +93,7 @@ class VoiceRecordingTest extends TestCase
     {
         // consent_records.scope is varchar(100); PostgreSQL rejects longer text (SQLite does not check).
         $this->assertLessThanOrEqual(100, mb_strlen(VoiceRecordingService::SEEKER_SCOPE));
-        $this->assertLessThanOrEqual(100, mb_strlen('Supervising Adviser may listen live.'));
+        $this->assertLessThanOrEqual(100, mb_strlen(\App\Services\VoiceSupervisionService::SCOPE));
     }
 
     public function test_the_helper_agrees_once_before_calling_or_answering(): void

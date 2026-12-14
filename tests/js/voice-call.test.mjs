@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { VoiceCallClient, setButtonLabel } from '../../resources/js/voice-call-client.mjs';
+import { VoiceCallClient, setButtonLabel, supervisionNotice } from '../../resources/js/voice-call-client.mjs';
 
 function room() {
     const elements = {};
@@ -455,4 +455,11 @@ test('finished calls say what happened, worded for each side, and mark missed or
     await client.poll();
     assert.equal(client.outcome,null);
     assert.equal(elements.badge.textContent,'Ready');
+});
+
+test('the listening notice names who is listening', () => {
+    assert.equal(supervisionNotice([{ id: 1 }]), 'A COMPASS Adviser is listening for supervision.');
+    assert.equal(supervisionNotice([{ id: 1, role: 'adviser' }]), 'A COMPASS Adviser is listening for supervision.');
+    assert.equal(supervisionNotice([{ id: 2, role: 'moderator' }]), 'A COMPASS Moderator is listening for supervision.');
+    assert.equal(supervisionNotice([{ id: 1, role: 'adviser' }, { id: 2, role: 'moderator' }]), 'A COMPASS Adviser and a Moderator are listening for supervision.');
 });

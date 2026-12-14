@@ -24,12 +24,18 @@ use Illuminate\View\View;
  * active chat of one of their Helpers, read-only (Seeker shown by alias only), and send private
  * coaching notes that only the Helper sees. Access is limited to active sessions of Helpers the
  * Adviser supervises, and every view and note is audited (supervision consent covers review).
+ *
+ * Client request (Dec 2026): Moderators may also watch every live session, read-only, and listen to
+ * calls receive-only (when the Seeker agreed to Moderators listening). Coaching and private notes stay
+ * with the Adviser. Every Moderator view and listen is audited the same way.
  */
 class AdviserLiveSessionController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $adviser = $this->actor($request);
+        // Moderators already have every live session on Active Sessions, with a Watch live button.
+        if (! $adviser) return redirect()->route('moderator.sessions');
         $sessions = $this->liveQuery($adviser->id)->with(['helper', 'seeker', 'concern'])->orderBy('start_time')->get();
 
         return view('adviser.live-sessions', compact('sessions'));
@@ -38,16 +44,22 @@ class AdviserLiveSessionController extends Controller
     public function show(Request $request, int $id): View|RedirectResponse
     {
         $adviser = $this->actor($request);
-        $session = $this->liveQuery($adviser->id)->with(['helper', 'seeker', 'concern'])->find($id);
+        $session = $this->liveQuery($adviser?->id)->with(['helper', 'seeker', 'concern'])->find($id);
         if (! $session) {
-            return redirect()->route('adviser.live.index')->with('status', 'That session is no longer live. Completed sessions are reviewed from Pending Evaluations.');
+            return $adviser
+                ? redirect()->route('adviser.live.index')->with('status', 'That session is no longer live. Completed sessions are reviewed from Pending Evaluations.')
+                : redirect()->route('moderator.sessions')->with('status', 'That session is no longer live.');
         }
-        SupportAudit::record('adviser_live_session_viewed', $session, ['adviser_id' => $adviser->id]);
+        $adviser
+            ? SupportAudit::record('adviser_live_session_viewed', $session, ['adviser_id' => $adviser->id])
+            : SupportAudit::record('moderator_live_session_viewed', $session, ['moderator_user_id' => $request->user()->id]);
 
         // Live voice supervision: why listening is not possible right now (null when it is).
         $listenBlocker = app(VoiceSupervisionService::class)->blocker($request->user(), $session);
 
-        return view('adviser.live-session', compact('session', 'listenBlocker'));
+        $role = $adviser ? 'adviser' : 'moderator';
+
+        return view('adviser.live-session', compact('session', 'listenBlocker', 'role'));
     }
 
     /** Messages and coach notes after the given ids; also reports whether the session is still live. */
@@ -55,7 +67,7 @@ class AdviserLiveSessionController extends Controller
     {
         $adviser = $this->actor($request);
         $session = Session::with(['helper', 'seeker'])->findOrFail($id);
-        abort_unless($session->helper?->adviser_id === $adviser->id, 403);
+        abort_unless(app(VoiceSupervisionService::class)->canSupervise($request->user(), $session), 403);
         $live = $session->isActive() && in_array($session->session_type, ['chat', 'voice'], true);
         $after = (int) $request->query('after', 0);
         $notesAfter = (int) $request->query('notes_after', 0);
@@ -63,12 +75,13 @@ class AdviserLiveSessionController extends Controller
             ->map(fn (Message $m) => [
                 'id' => $m->id,
                 'from' => $m->is_helper ? 'helper' : 'seeker',
-                // Alias only for the Seeker; the Helper is shown by name to their own Adviser.
+                // Alias only for the Seeker; the Helper is shown by name to their own Adviser and to Moderators.
                 'name' => $m->is_helper ? ($session->helper?->full_name ?? 'Helper') : ($session->seeker?->generated_alias ?? 'Seeker'),
                 'text' => $m->message_text,
                 'time' => ($m->sent_datetime ?? $m->created_at)?->copy()->timezone('Asia/Manila')->format('g:i A'),
             ]) : collect();
-        $notes = SessionCoachNote::with('adviser')->where('session_id', $session->id)->where('id', '>', $notesAfter)->orderBy('id')->get()->map->toFeed();
+        // Coaching and private notes are between the Adviser and their Helper: Moderators never receive them.
+        $notes = $adviser ? SessionCoachNote::with('adviser')->where('session_id', $session->id)->where('id', '>', $notesAfter)->orderBy('id')->get()->map->toFeed() : collect();
 
         return response()->json(['live' => $live, 'status' => $session->status_label, 'messages' => $messages, 'notes' => $notes]);
     }
@@ -76,6 +89,7 @@ class AdviserLiveSessionController extends Controller
     public function storeNote(Request $request, int $id): JsonResponse|RedirectResponse
     {
         $adviser = $this->actor($request);
+        abort_unless($adviser, 403, 'Only the supervising Adviser can write notes.');
         $data = $request->validate(['note' => 'required|string|min:2|max:600', 'private' => 'sometimes|boolean']);
         $session = $this->liveQuery($adviser->id)->findOrFail($id);
         $private = (bool) ($data['private'] ?? false);
@@ -93,18 +107,19 @@ class AdviserLiveSessionController extends Controller
             : back()->with('success', $private ? 'Private note saved.' : 'Coach note sent to the Helper.');
     }
 
+    /** The Adviser watching, or null for a Moderator (who sees every live session). */
     private function actor(Request $request)
     {
-        abort_unless($request->user()?->role === 'adviser' && $request->user()?->is_active, 403);
+        abort_unless(in_array($request->user()?->role, ['adviser', 'moderator'], true) && $request->user()?->is_active, 403);
 
-        return app(AdviserScope::class)->actor();
+        return $request->user()->role === 'adviser' ? app(AdviserScope::class)->actor() : null;
     }
 
-    private function liveQuery(int $adviserId)
+    private function liveQuery(?int $adviserId)
     {
         return Session::where('session_status', Session::STATUS_ACTIVE)->whereIn('session_type', ['chat', 'voice'])
             ->where('is_test_record', false)
-            ->whereHas('helper', fn ($q) => $q->where('adviser_id', $adviserId));
+            ->when($adviserId !== null, fn ($query) => $query->whereHas('helper', fn ($q) => $q->where('adviser_id', $adviserId)));
     }
 
     // ── Live voice supervision (receive-only; listening adds no recording of its own) ────────────────────────────────
@@ -151,7 +166,7 @@ class AdviserLiveSessionController extends Controller
             'candidate.candidate' => 'required_if:type,candidate|string|max:1500',
             'candidate.sdpMid' => 'nullable|string|max:50', 'candidate.sdpMLineIndex' => 'nullable|integer|min:0|max:10', 'candidate.usernameFragment' => 'nullable|string|max:100']);
         \App\Http\Controllers\VoiceCallController::assertRelayAudio($data);
-        abort_if($data['type'] === 'answer' && preg_match('/^a=(?:sendrecv|sendonly)\b/m', $data['sdp']), 422, 'The Adviser can only listen.');
+        abort_if($data['type'] === 'answer' && preg_match('/^a=(?:sendrecv|sendonly)\b/m', $data['sdp']), 422, 'Supervisors can only listen.');
         $recipient = $data['to'] === 'helper' ? $session->helper?->user_account_id : $session->seeker?->user_account_id;
         abort_unless($recipient, 409);
         $payload = ['call_id' => $record->call_id, 'type' => $data['type'], 'listener_id' => $record->id];
@@ -175,9 +190,9 @@ class AdviserLiveSessionController extends Controller
     /** @return array{0: Session, 1: VoiceListen} */
     private function ownListen(Request $request, int $id, int $listen): array
     {
-        $adviser = $this->actor($request);
+        $this->actor($request);
         $session = Session::with(['helper', 'seeker'])->findOrFail($id);
-        abort_unless((int) $session->helper?->adviser_id === (int) $adviser->id, 403);
+        abort_unless(app(VoiceSupervisionService::class)->canSupervise($request->user(), $session), 403);
         $record = VoiceListen::where('session_id', $session->id)->where('adviser_user_id', $request->user()->id)->findOrFail($listen);
 
         return [$session, $record];

@@ -619,7 +619,7 @@
                         <label class="request-mode-option {{ !$voiceReady ? 'is-unavailable' : '' }}"><input type="radio" name="support_mode" value="voice" @checked($voiceReady && $mode === 'voice') @disabled(!$voiceReady)><span><strong>Voice</strong><small>{{ $voiceReady ? 'Speak with a helper' : 'Not available right now' }}</small></span><x-ui-icon name="phone" /></label>
                     </div>
                     @if($voiceReady)
-                        <label class="request-voice-agree hidden" data-voice-agree><input type="checkbox" name="voice_participation" value="1" @checked(old('voice_participation'))> <span>I agree to a live call. My Adviser may listen live to keep it safe.</span></label>
+                        <label class="request-voice-agree hidden" data-voice-agree><input type="checkbox" name="voice_participation" value="1" @checked(old('voice_participation'))> <span>I agree to a live call. My Adviser or a COMPASS Moderator may listen live to keep it safe.</span></label>
                         @error('voice_participation')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
                         {{-- Voice calls are recorded (Privacy Notice, Appendix Q): a separate agreement. Without it, Text chat is the option. --}}
                         <label class="request-voice-agree hidden" data-voice-agree><input type="checkbox" name="voice_recording" value="1" @checked(old('voice_recording'))> <span>I agree that the call is recorded. The recording is encrypted, used only for supervision and quality review, and deleted after the retention period. If you prefer not to be recorded, choose Text chat.</span></label>

@@ -34,6 +34,13 @@ const OUTCOME_LABELS = {
 // Outcomes shown in red with the "problem" end tone: the call did not happen as hoped.
 export const PROBLEM_OUTCOMES = ['missed', 'no_answer', 'declined', 'declined_by_you', 'failed', 'dropped'];
 
+/** Who the participants are told is listening: an Adviser, a Moderator, or both. */
+export function supervisionNotice(listeners) {
+    const roles = new Set((listeners || []).map((listener) => listener?.role === 'moderator' ? 'moderator' : 'adviser'));
+    if (roles.has('moderator') && roles.has('adviser')) return 'A COMPASS Adviser and a Moderator are listening for supervision.';
+    return roles.has('moderator') ? 'A COMPASS Moderator is listening for supervision.' : 'A COMPASS Adviser is listening for supervision.';
+}
+
 export class VoiceCallClient {
     constructor(root, config, environment) {
         this.root = root; this.config = config; this.env = environment;
@@ -229,8 +236,12 @@ export class VoiceCallClient {
         if (this.status?.setAttribute) this.status.setAttribute('data-repeats-title', String(!!words(title) && words(this.status.textContent).startsWith(words(title))));
         this.updateDuration();
         this.renderDetails();
-        // Both participants always see when a supervising Adviser is listening.
-        if (this.supervisedNotice) this.supervisedNotice.hidden = !(this.listenerIds?.length && this.pc);
+        // Both participants always see when a supervising Adviser or a Moderator is listening, and who.
+        if (this.supervisedNotice) {
+            this.supervisedNotice.hidden = !(this.listenerIds?.length && this.pc);
+            const text = this.supervisedNotice.querySelector?.('[data-voice-supervised-text]');
+            if (text) text.textContent = supervisionNotice(this.listenerIds);
+        }
         // Both participants see that the call is recorded while it is on.
         if (this.recordingNotice) {
             const live = !!this.pc && ['connecting','connected','reconnecting'].includes(this.uiState);

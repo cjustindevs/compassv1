@@ -74,4 +74,32 @@ class AdviserLiveSessionTest extends TestCase
         $this->actingAs($au)->get(route('adviser.live.show', $ended->id))->assertRedirect(route('adviser.live.index'));
         $this->getJson(route('adviser.live.feed', $ended->id))->assertOk()->assertJsonPath('live', false)->assertJsonCount(0, 'messages');
     }
+
+    public function test_moderator_watches_any_live_session_read_only_without_the_advisers_notes(): void
+    {
+        [$au, , $su, $session, $seeker] = $this->fixture();
+        SessionCoachNote::create(['session_id' => $session->id, 'adviser_id' => Adviser::where('user_account_id', $au->id)->value('id'),
+            'helper_id' => $session->helper_id, 'note' => 'Coaching meant for the Helper only.', 'is_private' => false]);
+        $mod = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+
+        $this->actingAs($mod)->get(route('moderator.sessions'))->assertOk()->assertSee(route('moderator.live.show', $session->id), false)->assertSee('Watch live');
+        $this->get(route('moderator.live.show', $session->id))->assertOk()->assertSee($seeker->generated_alias)
+            ->assertSee('Back to Active Sessions')->assertDontSee('<form data-live-note-form', false)->assertDontSee('Keep private (not sent to the Helper)');
+        $this->getJson(route('moderator.live.feed', $session->id))->assertOk()
+            ->assertJsonPath('live', true)
+            ->assertJsonPath('messages.0.text', 'I feel stressed about exams.')
+            ->assertJsonPath('messages.0.name', $seeker->generated_alias)
+            ->assertJsonCount(0, 'notes')
+            ->assertJsonMissing(['name' => $su->name]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'moderator_live_session_viewed', 'target_id' => $session->id]);
+
+        // Moderators cannot write notes, and Helpers cannot use the Moderator's view.
+        $this->postJson('/adviser/live/'.$session->id.'/notes', ['note' => 'Not allowed.'])->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'helper', 'is_active' => true]))->getJson(route('moderator.live.feed', $session->id))->assertForbidden();
+
+        // A finished session is no longer watchable.
+        $session->update(['session_status' => 'completed']);
+        $this->actingAs($mod)->get(route('moderator.live.show', $session->id))->assertRedirect(route('moderator.sessions'));
+        $this->getJson(route('moderator.live.feed', $session->id))->assertOk()->assertJsonPath('live', false)->assertJsonCount(0, 'messages');
+    }
 }

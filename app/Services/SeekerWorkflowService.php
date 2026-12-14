@@ -93,7 +93,7 @@ class SeekerWorkflowService {
                 // Separate records for voice participation, recording and live supervision (no automatic transcription).
                 app(ConsentService::class)->decide($user,'voice_participation','accepted',$session->id,null,'Live audio with the assigned Helper.');
                 app(ConsentService::class)->decide($user,'voice_recording','accepted',$session->id,null,VoiceRecordingService::SEEKER_SCOPE);
-                app(ConsentService::class)->decide($user,'voice_supervision','accepted',$session->id,null,'Supervising Adviser may listen live.');
+                app(ConsentService::class)->decide($user,'voice_supervision','accepted',$session->id,null,VoiceSupervisionService::SCOPE);
             }
             $session->update(['workflow_state'=>'ready_for_submission','session_type'=>$mode,'voice_consent_obtained'=>$mode==='voice','voice_recording_consent'=>$mode==='voice']);
             $user->update(['preferred_language'=>$data['preferred_language'],'preferred_communication_mode'=>$mode]);

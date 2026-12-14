@@ -31,7 +31,7 @@ class VoiceCallController extends Controller
             // Voice calls are recorded (Privacy Notice, Appendix Q): a separate consent record for the recording.
             if (!$recordings->seekerConsented($case)) $consents->decide($request->user(),'voice_recording','accepted',$case->id,null,\App\Services\VoiceRecordingService::SEEKER_SCOPE);
             // The same agreement names live supervision: the supervising Adviser may listen.
-            if (!app(\App\Services\VoiceSupervisionService::class)->hasConsent($case)) $consents->decide($request->user(),'voice_supervision','accepted',$case->id,null,'Supervising Adviser may listen live.');
+            if (!app(\App\Services\VoiceSupervisionService::class)->hasConsent($case)) $consents->decide($request->user(),'voice_supervision','accepted',$case->id,null,\App\Services\VoiceSupervisionService::SCOPE);
             $case->update(['voice_consent_obtained'=>true,'voice_recording_consent'=>true]);
         });
         return response()->json(['message'=>'Voice enabled. Calls in this session are recorded. You can start or accept a call.']);

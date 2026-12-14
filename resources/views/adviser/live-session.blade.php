@@ -2,9 +2,11 @@
 @section('title', 'Watching live session - COMPASS')
 @section('content')
 @include('partials.sensitive-guard', ['page' => 'Live session', 'target' => $session])
-<div class="adviser-page-content lw-page" data-live-feed="{{ route('adviser.live.feed', $session->id) }}" data-live-notes="{{ route('adviser.live.notes', $session->id) }}">
+@php($role = ($role ?? 'adviser') === 'moderator' ? 'moderator' : 'adviser')
+@php($roleWord = $role === 'moderator' ? 'a Moderator' : 'an Adviser')
+<div class="adviser-page-content lw-page {{ $role === 'moderator' ? 'lw-page--watch' : '' }}" data-live-feed="{{ route($role.'.live.feed', $session->id) }}" @if($role === 'adviser') data-live-notes="{{ route('adviser.live.notes', $session->id) }}" @endif>
     @php($risk = $session->risk_level ?? 'low')
-    <x-ui.page-header title="Live session" description="Read-only supervision, recorded in the audit log. Reading the chat is not shown to the participants; when you listen to a call, they see that an Adviser is listening." :back-href="route('adviser.live.index')" back-label="Back to Live sessions" />
+    <x-ui.page-header title="Live session" description="Read-only supervision, recorded in the audit log. Reading the chat is not shown to the participants; when you listen to a call, they see that {{ $roleWord }} is listening." :back-href="$role === 'moderator' ? route('moderator.sessions') : route('adviser.live.index')" :back-label="$role === 'moderator' ? 'Back to Active Sessions' : 'Back to Live sessions'" />
 
     <x-ui.card>
         <dl class="ui-summary">
@@ -18,7 +20,7 @@
     </x-ui.card>
 
     {{-- Live voice supervision: listen receive-only (your microphone is never used; listening adds no recording of its own). --}}
-    <section class="ui-card lw-listen" data-voice-listen="{{ route('adviser.live.listen.start', $session->id) }}" data-listen-state="idle" aria-labelledby="lwListenTitle">
+    <section class="ui-card lw-listen" data-voice-listen="{{ route($role.'.live.listen.start', $session->id) }}" data-listen-state="idle" aria-labelledby="lwListenTitle">
         <div class="lw-listen-copy">
             <span class="lw-listen-icon" aria-hidden="true"><x-ui-icon name="phone" /></span>
             <div>
@@ -34,7 +36,7 @@
         <div data-listen-audio hidden></div>
     </section>
     <dialog id="voiceListenDialog" class="workflow-dialog" aria-labelledby="voiceListenTitle">
-        <header class="workflow-dialog__header"><div><h2 id="voiceListenTitle">Listen to this call</h2><p>The Seeker and the Helper will see a notice that an Adviser is listening. This is recorded in the audit log.</p></div><button type="button" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button></header>
+        <header class="workflow-dialog__header"><div><h2 id="voiceListenTitle">Listen to this call</h2><p>The Seeker and the Helper will see a notice that {{ $roleWord }} is listening. This is recorded in the audit log.</p></div><button type="button" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button></header>
         <form>
             <div class="workflow-dialog__body lw-listen-form">
                 <label for="lwListenPurpose">Purpose <span aria-hidden="true">*</span></label>
@@ -57,6 +59,7 @@
                 <p class="lw-empty" data-live-empty>Loading messages…</p>
             </div>
         </section>
+        @if($role === 'adviser')
         <aside class="ui-card lw-coach" aria-labelledby="lwCoach">
             <h2 class="ui-card-title" id="lwCoach">Notes</h2>
             <p class="ui-card-sub">Send a coach note that only {{ $session->helper?->first_name ?? 'the Helper' }} sees, or keep a private note for yourself. Private notes appear again when you evaluate this session.</p>
@@ -71,11 +74,13 @@
             <h3>Notes</h3>
             <ul class="lw-notes" data-live-notes-list><li class="lw-empty" data-live-notes-empty>No notes yet.</li></ul>
         </aside>
+        @endif
     </div>
 </div>
 <style>
 .lw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
 .lw-grid .ui-card { margin: 0; }
+.lw-page--watch .lw-grid { grid-template-columns: minmax(0, 1fr); }
 .lw-live.is-ended { background: #F3F4F6; color: #4B5563; }
 .lw-messages { height: min(62vh, 640px); overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 8px; background: #F9FAFB; border-radius: 12px; }
 .lw-msg { max-width: 75%; padding: 8px 12px; border-radius: 12px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
@@ -115,20 +120,21 @@
     const notesList = root.querySelector('[data-live-notes-list]');
     const notesEmpty = root.querySelector('[data-live-notes-empty]');
     const badge = root.querySelector('[data-live-badge]');
+    // Moderators watch without the notes panel (coaching stays with the Adviser).
     const form = root.querySelector('[data-live-note-form]');
     const error = root.querySelector('[data-live-note-error]');
-    const token = form.querySelector('input[name="_token"]').value;
+    const token = form ? form.querySelector('input[name="_token"]').value : '';
     let after = 0, notesAfter = 0, stopped = false, timer = null;
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
     const addNote = (n) => {
-        if (notesList.querySelector('[data-note-id="' + n.id + '"]')) return;
+        if (!notesList || notesList.querySelector('[data-note-id="' + n.id + '"]')) return;
         notesEmpty.hidden = true; const li = el('li', n.private ? 'is-private' : ''); li.dataset.noteId = n.id;
         li.append(el('small', '', n.time + (n.private ? ' · Private, only you' : (n.read ? ' · Sent · seen' : ' · Sent to Helper'))), document.createTextNode(n.note));
         notesList.prepend(li); notesAfter = Math.max(notesAfter, n.id);
     };
-    const privateBox = form.querySelector('input[name="private"]');
-    const submitLabel = form.querySelector('[data-note-submit]');
-    privateBox.addEventListener('change', () => { submitLabel.textContent = privateBox.checked ? 'Save private note' : 'Send to Helper'; });
+    const privateBox = form?.querySelector('input[name="private"]');
+    const submitLabel = form?.querySelector('[data-note-submit]');
+    privateBox?.addEventListener('change', () => { submitLabel.textContent = privateBox.checked ? 'Save private note' : 'Send to Helper'; });
     async function poll() {
         if (stopped || document.hidden) return;
         try {
@@ -147,13 +153,13 @@
             if (!data.live) {
                 stopped = true; clearInterval(timer);
                 badge.textContent = 'Ended'; badge.classList.add('is-ended');
-                form.querySelector('button').disabled = true;
-                const end = el('p', 'lw-empty', 'This session has ended. Review it from Pending Evaluations once the Helper submits documentation.');
+                if (form) form.querySelector('button').disabled = true;
+                const end = el('p', 'lw-empty', form ? 'This session has ended. Review it from Pending Evaluations once the Helper submits documentation.' : 'This session has ended.');
                 box.append(end);
             }
         } catch (_) { /* keep the last view during a brief network drop */ }
     }
-    form.addEventListener('submit', async (e) => {
+    form?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const button = form.querySelector('button');
         const note = form.note.value.trim();

@@ -54,12 +54,13 @@
         $riskTone = fn ($level) => match ($level) { 'emergency' => 'red', 'high' => 'orange', 'moderate' => 'amber', default => 'green' };
     @endphp
 
-    <x-ui.page-header title="Active Sessions" description="Live monitoring of all ongoing peer support sessions">
+    <x-ui.page-header title="Active Sessions" description="Every ongoing peer support session. Watch a chat or listen to a call, read-only; each view is recorded in the audit log.">
         <x-slot:actions>
             <a href="{{ route('moderator.queue') }}" class="btn-secondary page-action-link"><x-ui-icon name="hourglass" /> Review Queue</a>
             <a href="{{ route('moderator.emergency') }}" class="btn-primary page-action-link"><x-ui-icon name="warning" /> Emergency</a>
         </x-slot:actions>
     </x-ui.page-header>
+    @if(session('status'))<p class="ui-notice" role="status">{{ session('status') }}</p>@endif
 
     <x-ui.kpi-grid>
         <x-ui.kpi label="Ongoing" :value="$stats['ongoing']" tone="green" data-stat="ongoing" />
@@ -75,7 +76,7 @@
                 <x-ui.empty title="No active sessions right now" />
             @else
                 <x-ui.table :stack="true">
-                    <thead><tr><th>Session ID</th><th>Alias</th><th>Helper</th><th>Risk</th><th>Duration</th><th>Mode</th><th>Status</th></tr></thead>
+                    <thead><tr><th>Session ID</th><th>Alias</th><th>Helper</th><th>Risk</th><th>Duration</th><th>Mode</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
                     <tbody>
                     @foreach($sessions as $session)
                         <tr data-id="{{ $session->id }}">
@@ -86,6 +87,7 @@
                             <td data-label="Duration">{{ $session->elapsed_label }}</td>
                             <td data-label="Mode">{{ $session->mode_label }}</td>
                             <td data-label="Status"><x-ui.badge :tone="$session->session_status === 'active' ? 'blue' : 'amber'">{{ $session->session_status === 'active' ? 'Active' : 'Awaiting Start' }}</x-ui.badge></td>
+                            <td data-label="Actions">@if($session->session_status === 'active' && in_array($session->session_type, ['chat', 'voice'], true) && ! $session->is_test_record)<a class="btn-secondary btn-sm" href="{{ route('moderator.live.show', $session->id) }}"><x-ui-icon name="eye" /> {{ $session->session_type === 'voice' ? 'Watch and listen' : 'Watch live' }}</a>@else<span class="text-muted">Not started</span>@endif</td>
                         </tr>
                     @endforeach
                     </tbody>

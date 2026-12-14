@@ -400,7 +400,7 @@
                         </div>
                     @if($voiceReady)
                         <p id="voiceAvailability" class="request-mode-status">Voice calls are available. Choose Voice call to continue with live audio.</p>
-                        <label class="flex items-start gap-2 text-sm mt-3"><input type="checkbox" name="voice_participation" value="1" @checked(old('voice_participation'))> <span>For Voice, I agree to a live audio call with my assigned Helper. My supervising COMPASS Adviser may listen live to keep support safe, and I will see a notice when they do. Text chat stays available if the call fails.</span></label>
+                        <label class="flex items-start gap-2 text-sm mt-3"><input type="checkbox" name="voice_participation" value="1" @checked(old('voice_participation'))> <span>For Voice, I agree to a live audio call with my assigned Helper. My supervising COMPASS Adviser or a COMPASS Moderator may listen live to keep support safe, and I will see a notice when they do. Text chat stays available if the call fails.</span></label>
                         @error('voice_participation')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
                         <label class="flex items-start gap-2 text-sm mt-3"><input type="checkbox" name="voice_recording" value="1" @checked(old('voice_recording'))> <span>For Voice, I agree that the call is recorded. The recording is encrypted, used only for Adviser supervision, competency evaluation, quality assurance, referral review, emergency verification and incident investigation, and deleted after the retention period. Calls are not transcribed. If I prefer not to be recorded, I can choose Text chat.</span></label>
                         @error('voice_recording')<p class="text-red-500 text-sm mt-1">{{ $message }}</p>@enderror
@@ -410,7 +410,7 @@
                     @error('support_mode')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
-                    <p class="request-review-note"><x-ui-icon name="info" /> A COMPASS Adviser may read your chat, listen live to your call, or review its recording, to keep support safe and of good quality. Voice calls are recorded; text chat is not.</p>
+                    <p class="request-review-note"><x-ui-icon name="info" /> A COMPASS Adviser may read your chat, listen live to your call, or review its recording, and a COMPASS Moderator may read your chat or listen live while it happens, to keep support safe and of good quality. Voice calls are recorded; text chat is not.</p>
                 </div>
 
                 <!-- ============================================ -->

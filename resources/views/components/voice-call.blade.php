@@ -27,10 +27,10 @@
         <div class="voice-call-heading"><h2>Voice support</h2><span class="voice-call-badge" data-voice-badge>Checking</span><time data-voice-duration hidden aria-label="Call duration">00:00</time></div>
         <h3 data-voice-title>Getting your call ready</h3>
         <p data-voice-status role="status" aria-live="polite">Checking call availability…</p>
-        <small>Voice calls are recorded and encrypted for supervision and quality review, then deleted after the retention period. Your supervising COMPASS Adviser may also listen live to keep support safe. Leaving the call keeps this support session and text chat open.</small>
+        <small>Voice calls are recorded and encrypted for supervision and quality review, then deleted after the retention period. Your supervising COMPASS Adviser or a COMPASS Moderator may also listen live to keep support safe. Leaving the call keeps this support session and text chat open.</small>
     </div>
-    {{-- Live supervision is never hidden: both participants see this while an Adviser is listening. --}}
-    <p class="voice-call-supervised" data-voice-supervised role="status" hidden><x-ui-icon name="eye" /> A COMPASS Adviser is listening for supervision.</p>
+    {{-- Live supervision is never hidden: both participants see this while an Adviser or a Moderator is listening. --}}
+    <p class="voice-call-supervised" data-voice-supervised role="status" hidden><x-ui-icon name="eye" /> <span data-voice-supervised-text>A COMPASS Adviser is listening for supervision.</span></p>
     {{-- Both participants see this whenever the call is on. --}}
     <p class="voice-call-recording" data-voice-recording role="status" hidden><span class="voice-call-recording-dot" aria-hidden="true"></span> <span data-voice-recording-text>This call is recorded for supervision and quality review.</span></p>
     <div class="voice-call-actions">
@@ -52,7 +52,7 @@
         <div class="cm-scroll">
             <div class="cm-head"><span class="cm-icon" aria-hidden="true"><x-ui-icon name="phone" /></span><div><h2 class="cm-title">Enable voice calls?</h2><p class="cm-text">Voice calls in COMPASS are recorded. The recording is encrypted, used only for Adviser supervision, competency evaluation, quality assurance, referral review, emergency verification and incident investigation, and deleted after the retention period. Calls are not transcribed. If you prefer not to be recorded, keep using messages.</p></div></div>
             <div class="cm-body">
-                <label class="cm-check"><input type="checkbox" data-voice-consent-check> I agree to live audio with my assigned Helper. My supervising COMPASS Adviser may listen live, and I will see a notice when they do.</label>
+                <label class="cm-check"><input type="checkbox" data-voice-consent-check> I agree to live audio with my assigned Helper. My supervising COMPASS Adviser or a COMPASS Moderator may listen live, and I will see a notice when they do.</label>
                 <label class="cm-check"><input type="checkbox" data-voice-recording-check> I agree that my voice calls in this session are recorded.</label>
             </div>
         </div>

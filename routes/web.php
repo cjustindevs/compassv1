@@ -595,6 +595,13 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     Route::get('/sessions', [ModeratorSessionController::class, 'index'])->name('sessions');
     Route::get('/sessions/stats', [ModeratorSessionController::class, 'stats'])->name('sessions.stats');
     Route::get('/sessions/{id}', [ModeratorSessionController::class, 'show'])->name('sessions.show');
+    // Live sessions (client request, Dec 2026): read the chat and listen to calls receive-only. No notes.
+    Route::get('/live/{id}', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'show'])->whereNumber('id')->name('live.show');
+    Route::get('/live/{id}/feed', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'feed'])->whereNumber('id')->name('live.feed');
+    Route::post('/live/{id}/listen', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'listenStart'])->whereNumber('id')->middleware('throttle:10,1')->name('live.listen.start');
+    Route::get('/live/{id}/listen/{listen}', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'listenState'])->whereNumber(['id', 'listen'])->name('live.listen.state');
+    Route::post('/live/{id}/listen/{listen}/signal', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'listenSignal'])->whereNumber(['id', 'listen'])->middleware('throttle:240,1')->name('live.listen.signal');
+    Route::post('/live/{id}/listen/{listen}/stop', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'listenStop'])->whereNumber(['id', 'listen'])->name('live.listen.stop');
 
     // Schedule Management
     Route::get('/schedules', [ModeratorScheduleController::class, 'index'])->name('schedules');

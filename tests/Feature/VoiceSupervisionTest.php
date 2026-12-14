@@ -98,7 +98,7 @@ class VoiceSupervisionTest extends TestCase
 
         $otherUser = User::factory()->create(['role' => 'adviser', 'is_active' => true]);
         Adviser::create(['user_account_id' => $otherUser->id, 'first_name' => 'Other', 'last_name' => 'Adviser', 'email' => $otherUser->email]);
-        $this->listen($otherUser, $session)->assertStatus(409)->assertJsonPath('message', 'Only the Adviser who supervises this Helper can listen.');
+        $this->listen($otherUser, $session)->assertStatus(409)->assertJsonPath('message', 'Only the Adviser who supervises this Helper, or a Moderator, can listen.');
         $this->actingAs($otherUser)->postJson(route('adviser.live.listen.start', $session->id), ['purpose' => 'quality_assurance', 'reason' => 'short'])->assertUnprocessable();
     }
 
@@ -107,7 +107,27 @@ class VoiceSupervisionTest extends TestCase
         [$seeker, $helper, $session] = $this->room(false);
         ConsentRecord::where('purpose', 'voice_participation')->delete();
         $this->actingAs($seeker)->postJson(route('voice.consent', $session), ['voice_participation' => true, 'voice_recording' => true])->assertOk();
-        $this->assertDatabaseHas('consent_records', ['session_id' => $session->id, 'purpose' => 'voice_supervision', 'decision' => 'accepted']);
+        $this->assertDatabaseHas('consent_records', ['session_id' => $session->id, 'purpose' => 'voice_supervision', 'decision' => 'accepted',
+            'scope' => \App\Services\VoiceSupervisionService::SCOPE]);
+    }
+
+    public function test_moderator_listens_only_when_the_seeker_agreed_to_moderators_and_the_notice_says_so(): void
+    {
+        [$seeker, $helper, $session] = $this->room();
+        $this->connectedCall($seeker, $helper, $session);
+        $mod = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+        $start = fn () => $this->actingAs($mod)->postJson(route('moderator.live.listen.start', $session->id), ['purpose' => 'quality_assurance', 'reason' => 'Checking a high-risk call as the duty Moderator.']);
+
+        // Agreed under the earlier wording (Adviser only): a Moderator may not listen.
+        $start()->assertStatus(409)->assertJsonPath('message', 'The Seeker agreed only to their supervising Adviser listening to this call, so a Moderator cannot listen.');
+
+        ConsentRecord::where('session_id', $session->id)->where('purpose', 'voice_supervision')->update(['scope' => \App\Services\VoiceSupervisionService::SCOPE]);
+        $listenId = $start()->assertCreated()->json('listen_id');
+        $this->assertDatabaseHas('audit_logs', ['action' => 'moderator_voice_listen_started', 'target_id' => $session->id]);
+        $this->actingAs($seeker)->getJson(route('voice.state', $session))->assertJsonPath('listeners.0.id', $listenId)->assertJsonPath('listeners.0.role', 'moderator');
+        $this->actingAs($mod)->getJson(route('moderator.live.listen.state', [$session->id, $listenId]))->assertOk()->assertJsonPath('active', true);
+        $this->postJson(route('moderator.live.listen.stop', [$session->id, $listenId]))->assertOk();
+        $this->assertNotNull(VoiceListen::find($listenId)->ended_at);
     }
 
     public function test_call_screen_carries_the_listening_notice_and_supervision_wording(): void
@@ -116,8 +136,8 @@ class VoiceSupervisionTest extends TestCase
         $session->update(['session_type' => 'chat']);
         $html = $this->actingAs($seeker)->get(route('session.chat'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<p class="voice-call-supervised" data-voice-supervised role="status" hidden>/', $html);
-        $this->assertStringContainsString('A COMPASS Adviser is listening for supervision.</p>', $html);
-        $this->assertStringContainsString('My supervising COMPASS Adviser may listen live', $html);
+        $this->assertStringContainsString('<span data-voice-supervised-text>A COMPASS Adviser is listening for supervision.</span></p>', $html);
+        $this->assertStringContainsString('My supervising COMPASS Adviser or a COMPASS Moderator may listen live', $html);
         $this->assertStringContainsString('I agree that my voice calls in this session are recorded.', $html);
         $this->assertStringNotContainsString('Calls are not recorded', $html);
         $this->assertStringNotContainsString('Audio is not recorded or transcribed. I can leave', $html);

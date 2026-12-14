@@ -111,12 +111,16 @@ class ModeratorAdviserModuleTest extends TestCase
         }
         Message::create(['session_id' => $session->id, 'sender_id' => $seeker->user_account_id, 'sender' => 'seeker', 'message_text' => 'Most recent message in the conversation.', 'sent_datetime' => now()]);
 
-        $this->actingAs($modUser)->get(route('moderator.sessions.show', $session))->assertForbidden()
+        // Client request (Dec 2026): a live session opens read-only in Live session; transcripts and downloads stay blocked.
+        $this->actingAs($modUser)->get(route('moderator.sessions.show', $session))->assertRedirect(route('moderator.live.show', $session->id))
             ->assertDontSee('Most recent message in the conversation.');
         $this->get(route('chat.transcript', $session->id))->assertForbidden();
         $this->get(route('api.transcript.download', $session->id))->assertForbidden();
         $this->get(route('moderator.sessions'))->assertOk()->assertDontSee('/moderator/sessions/'.$session->id);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'moderator_session_content_viewed', 'target_id' => $session->id, 'user_account_id' => $modUser->id]);
+        // Once the session is finished, its content stays closed to Moderators.
+        $session->update(['session_status' => 'completed']);
+        $this->get(route('moderator.sessions.show', $session))->assertForbidden();
     }
 
     public function test_reviewing_adviser_can_read_the_chat_conversation_for_a_screening_review(): void
