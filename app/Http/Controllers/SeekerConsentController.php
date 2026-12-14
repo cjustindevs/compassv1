@@ -15,6 +15,7 @@ class SeekerConsentController extends Controller {
         DB::transaction(function () use($request,$data) {
             if ($data['purpose']==='referral') {
                 $referral=Referral::lockForUpdate()->findOrFail($data['referral_id'] ?? 0); Gate::authorize('update',$referral);
+                abort_unless($referral->isOpen(),409,'This referral is no longer open, so there is no consent to withdraw.');
                 app(ConsentService::class)->decide($request->user(),'referral',$data['decision'],$referral->session_id,$referral->id);
                 $referral->update(['help_seeker_consent'=>false,'status'=>'closed','closed_date'=>now()]);
             } else {

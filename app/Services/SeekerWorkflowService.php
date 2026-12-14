@@ -121,11 +121,17 @@ class SeekerWorkflowService {
             abort_if($session->isActive() && $expired,409);
             $assignedHelper=$session->helper;
             $pendingRecommendation=$assignedHelper && $session->session_status==='helper_assigned' && !$session->helper_accepted_at;
+            $liveChat=$assignedHelper && $session->isActive();
             $session->update(['session_status'=>'cancelled','completion_status'=>'cancelled','workflow_state'=>'closed',
                 $expired?'expired_at':'cancelled_at'=>now(),'end_time'=>$session->isActive()?now():null]);
             $session->queue?->update(['request_status'=>$expired?'expired':'cancelled',$expired?'expired_at':'cancelled_at'=>now()]);
             if ($assignedHelper) { $assignedHelper->syncSessionCounters(); if (!$assignedHelper->activeSessions()->exists() && $assignedHelper->status==='busy') app(HelperWorkflowMaintenance::class)->restoreOperationalStatus($assignedHelper); }
             if ($pendingRecommendation && $assignedHelper->user) Notification::create(['user_account_id'=>$assignedHelper->user->id,'title'=>'Request withdrawn','message'=>'A recommendation was withdrawn before you could accept it. You may receive another match.','notification_type'=>'system','link'=>'/helper/cases']);
+            // A live chat closed by the Seeker (for example by withdrawing consent): the Helper is told and their chat screen closes.
+            if ($liveChat && !$expired && $assignedHelper->user) {
+                Notification::create(['user_account_id'=>$assignedHelper->user->id,'title'=>'The Seeker closed the session','message'=>'The Seeker withdrew from the session, so the chat has closed. Complete your session notes.','notification_type'=>'session','link'=>'/helper/session/'.$session->id.'/notes']);
+                DB::afterCommit(fn()=>$this->broadcastSafely(new \App\Events\SessionEnded($session,'seeker')));
+            }
             SupportAudit::record($expired?'request_expired':'request_cancelled',$session);
             Notification::create(['user_account_id'=>$session->seeker->user_account_id,'title'=>$expired?'Request expired':'Request cancelled',
                 'message'=>'Your request has closed. Its history is retained. You can start a new request.','notification_type'=>'system','link'=>'/seeker/requests']);
