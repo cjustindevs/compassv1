@@ -436,6 +436,7 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::post('/referral/{id}/decline', [AdviserReferralController::class, 'decline'])->name('referral.decline');
     Route::post('/referral/{id}/request-info', [AdviserReferralController::class, 'requestInfo'])->name('referral.request-info');
     Route::post('/referral/{id}/assign', [AdviserReferralController::class, 'assignProfessional'])->name('referral.assign');
+    Route::post('/referral/{id}/remind-contact', [AdviserReferralController::class, 'remindContact'])->middleware('throttle:10,1')->name('referral.remind-contact');
 
     // Helper Management
     Route::get('/helpers', [AdviserHelperController::class, 'index'])->name('helpers');

@@ -680,7 +680,7 @@ class ReferralManagementService
     {
         $seekerUserId = $referral->session?->seeker?->user_account_id;
         $this->notifyUser($seekerUserId, 'Referral approved — provide contact details',
-            'Your adviser approved the referral and you have consented. Provide your contact details so the assigned professional can coordinate when needed.',
+            'A COMPASS Adviser approved the referral and you agreed. One more step: share your contact details. A Professional can only be arranged after you do.',
             '/referrals/'.$referral->id.'/identity', 'referral');
     }
 

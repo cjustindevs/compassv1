@@ -20,7 +20,10 @@
     @elseif(!$referral->help_seeker_consent)
         <p role="status"><strong>Waiting for Seeker referral consent.</strong> The Seeker can open Referral decisions to agree or decline. A Professional cannot be assigned yet.</p>
     @elseif(!$identityReady)
-        <p role="status"><strong>Waiting for Seeker contact details.</strong> Ask the Seeker to open Referral decisions, choose Provide contact details for coordination, and submit with identity-disclosure consent.</p>
+        <p role="status"><strong>Waiting for Seeker contact details.</strong> The Seeker agreed to the referral but has not shared how the Professional can reach them. A Professional can be assigned once they do. The Seeker is anonymous, so send them a reminder in COMPASS.</p>
+        @if(in_array($referral->status, ['pending_professional','no_professional_available'], true))
+        <form method="POST" action="{{ route('adviser.referral.remind-contact', $referral->case_reference) }}" class="rd-next-actions">@csrf<button type="submit" class="btn btn-outline">Remind the Seeker</button></form>
+        @endif
     @elseif(!$referral->professional_id && in_array($referral->status, ['pending_professional','no_professional_available'], true))
         @if($professionals->isEmpty())
             <p role="status"><strong>No available Professional.</strong> Keep the referral pending and coordinate availability. The emergency, if linked, remains open.</p>

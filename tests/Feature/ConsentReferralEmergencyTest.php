@@ -692,7 +692,7 @@ class ConsentReferralEmergencyTest extends TestCase
         $this->assertTrue($referral->canProvideIdentity());
 
         $this->actingAs($seekerUser)->get(route('identity.form', $referral))->assertOk();
-        $this->get(route('seeker.referrals'))->assertOk()->assertSee('Provide contact details for coordination')->assertDontSee('no longer an open case');
+        $this->get(route('seeker.referrals'))->assertOk()->assertSee('Provide contact details')->assertSee('Share your contact details to continue')->assertDontSee('no longer an open case');
     }
 
     public function test_helper_no_response_escalates_once_and_a_message_clears_it(): void

@@ -185,6 +185,29 @@ class AdviserReferralController extends Controller
         return back()->with('success', 'Professional assigned and an in-system notification sent. Identity release remains a separate action.');
     }
 
+    /** The Seeker agreed but has not shared contact details yet; a Professional cannot be assigned until they do. */
+    public function remindContact($id)
+    {
+        $referral = Referral::findOrFail($this->referralId($id));
+        $this->authorizeReferral($referral);
+        abort_unless($referral->approved_at && $referral->help_seeker_consent && in_array($referral->status, [Referral::STATUS_PENDING_PROFESSIONAL, Referral::STATUS_NO_PROFESSIONAL_AVAILABLE], true), 409, 'This referral is not waiting for the Seeker\'s contact details.');
+        if (app(\App\Services\IdentityVaultService::class)->hasCurrentSubmission($referral)) {
+            return back()->with('error', 'The Seeker has already shared their contact details.');
+        }
+        $seekerUserId = $referral->session?->seeker?->user_account_id;
+        abort_unless($seekerUserId, 409, 'This Seeker account is no longer available.');
+        $title = 'Share your contact details to continue your referral';
+        if (\App\Models\Notification::withoutGlobalScopes()->where('user_account_id', $seekerUserId)->where('title', $title)->where('created_at', '>=', now()->subHour())->exists()) {
+            return back()->with('error', 'A reminder was already sent in the last hour.');
+        }
+        \App\Models\Notification::create(['user_account_id' => $seekerUserId, 'title' => $title,
+            'message' => 'You agreed to referral #'.$referral->id.'. A COMPASS Adviser can arrange your Professional once you share how they can reach you. Open Referrals and choose Provide contact details.',
+            'notification_type' => 'referral', 'link' => '/seeker/referrals']);
+        \App\Services\SupportAudit::record('referral_contact_reminder_sent', $referral);
+
+        return back()->with('success', 'Reminder sent. The Seeker will see it in their notifications.');
+    }
+
     private function transition(callable $action, string $field): void
     {
         try {

@@ -46,6 +46,12 @@ class SeekerReferralQaTest extends TestCase
         return [$su, $pu, $make($status, now()->subDays(10)), $make, $p];
     }
 
+    /** Pretend the Seeker's contact details are in the Identity Vault (the vault itself is a separate database). */
+    private function contactDetailsShared(bool $shared = true): void
+    {
+        $this->partialMock(\App\Services\IdentityVaultService::class, fn ($mock) => $mock->shouldReceive('hasCurrentSubmission')->andReturn($shared));
+    }
+
     public function test_seeker_and_professional_are_notified_when_the_seeker_withdraws_a_referral(): void
     {
         [$su, $pu, $referral] = $this->fixture();
@@ -67,6 +73,7 @@ class SeekerReferralQaTest extends TestCase
 
     public function test_seeker_sees_a_wait_note_and_emergency_numbers_while_the_professional_reviews(): void
     {
+        $this->contactDetailsShared();
         [$su, , $referral] = $this->fixture(Referral::STATUS_PENDING_PROFESSIONAL);
 
         $this->actingAs($su)->get(route('seeker.referrals'))->assertOk()
@@ -76,6 +83,7 @@ class SeekerReferralQaTest extends TestCase
 
     public function test_seeker_sees_one_status_without_a_repeated_pending_line_or_their_adviser(): void
     {
+        $this->contactDetailsShared();
         [$su, , $referral] = $this->fixture(Referral::STATUS_PENDING_PROFESSIONAL);
         $html = $this->actingAs($su)->get(route('seeker.referrals'))->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, 'class="referral-status is-wait"'));
@@ -103,5 +111,61 @@ class SeekerReferralQaTest extends TestCase
             ->assertSee('Case history with this Seeker')
             ->assertSee('Referral #'.$first->id)->assertSee('Follow-up 1')
             ->assertSee('First intake note.');
+    }
+
+    public function test_after_agreeing_the_seeker_is_asked_for_contact_details_before_a_professional_is_chosen(): void
+    {
+        [$su, , $referral] = $this->fixture(Referral::STATUS_PENDING_PROFESSIONAL);
+        // Right after the Seeker agrees: no Professional yet and no contact details.
+        $referral->update(['professional_id' => null, 'accepted_at' => null]);
+        $this->contactDetailsShared(false);
+
+        $html = $this->actingAs($su)->get(route('seeker.referrals'))->assertOk()
+            ->assertSee('class="referral-status is-action"', false)
+            ->assertSee('Share your contact details to continue')
+            ->assertSee('A COMPASS Adviser can only arrange your Professional after you share how they can reach you.')
+            ->assertSee('Your action needed')
+            ->assertSee('Needed to continue')
+            ->assertDontSee('Please wait for the Professional')
+            ->assertDontSee('(optional)</span></h3>', false)
+            ->getContent();
+        $this->assertStringNotContainsString('You do not need to do anything else right now.', $html);
+
+        // Details saved: a COMPASS Adviser chooses the Professional.
+        $this->contactDetailsShared(true);
+        $this->get(route('seeker.referrals'))->assertOk()
+            ->assertSee('Choosing a Professional for you')
+            ->assertSee('Your contact details are saved')
+            ->assertDontSee('Needed to continue');
+
+        // A Professional is assigned: now the Seeker waits for them.
+        $referral->update(['professional_id' => PsychologyProfessional::value('id')]);
+        $this->get(route('seeker.referrals'))->assertOk()->assertSee('Please wait for the Professional');
+    }
+
+    public function test_the_adviser_can_remind_the_seeker_to_share_contact_details(): void
+    {
+        [$su, , $referral] = $this->fixture(Referral::STATUS_PENDING_PROFESSIONAL);
+        $referral->update(['professional_id' => null, 'accepted_at' => null]);
+        $this->contactDetailsShared(false);
+        $adviser = $referral->adviser->user;
+
+        $this->actingAs($adviser)->get(route('adviser.referral.show', $referral->case_reference))->assertOk()
+            ->assertSee('Waiting for Seeker contact details')->assertSee('Remind the Seeker');
+        $this->post(route('adviser.referral.remind-contact', $referral->case_reference))
+            ->assertRedirect()->assertSessionHas('success', 'Reminder sent. The Seeker will see it in their notifications.');
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $su->id, 'title' => 'Share your contact details to continue your referral', 'link' => '/seeker/referrals']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'referral_contact_reminder_sent']);
+
+        // One reminder an hour.
+        $this->post(route('adviser.referral.remind-contact', $referral->case_reference))
+            ->assertRedirect()->assertSessionHas('error', 'A reminder was already sent in the last hour.');
+        $this->assertSame(1, Notification::where('user_account_id', $su->id)->where('title', 'Share your contact details to continue your referral')->count());
+
+        // Not needed once the details are in.
+        $this->contactDetailsShared(true);
+        $this->travel(2)->hours();
+        $this->post(route('adviser.referral.remind-contact', $referral->case_reference))
+            ->assertRedirect()->assertSessionHas('error', 'The Seeker has already shared their contact details.');
     }
 }
