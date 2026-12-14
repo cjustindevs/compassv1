@@ -128,7 +128,7 @@ class SessionReconnectionService
     {
         if ($session->requires_immediate_action || $session->risk_level === 'emergency') {
             $reviewer = $session->supportEmergencyAlert?->adviser ?? $session->emergencyAlerts()->latest('id')->first()?->adviser;
-            $this->notice($reviewer?->user_account_id ?? $session->helper?->adviser?->user_account_id, 'Emergency session connection updated', '/adviser/emergencies');
+            $this->notice($reviewer?->user_account_id ?? $session->helper?->adviser?->user_account_id, 'Emergency session: '.$title, '/adviser/emergencies');
         }
     }
 
@@ -263,6 +263,14 @@ class SessionReconnectionService
             $incident->update(['status' => $decision === 'replace' ? 'requested' : 'waiting', 'offered_helper_id' => null, 'requested_at' => $decision === 'replace' ? now() : null]);
             SupportAudit::record('seeker_reconnection_choice', $session, ['decision' => $decision]);
             if ($decision === 'replace') {
+                // Staff hear about every request, even when automatic matching finds someone at once.
+                if (! $this->blockedByEmergency($session)) {
+                    foreach (User::where('role', 'moderator')->where('is_active', true)->pluck('id') as $id) {
+                        $this->once($id, 'replacement-requested:'.$incident->id.':'.$incident->requested_at?->getTimestamp(), 'A Seeker asked for another Helper',
+                            'Their Helper disconnected. An offer goes out automatically; you can also invite a Helper yourself.', '/moderator/reconnections');
+                    }
+                    $this->emergencyAdviser($session, 'the Seeker asked for another Helper');
+                }
                 $this->seekReplacement($session, $incident);
             }
         });
@@ -285,6 +293,60 @@ class SessionReconnectionService
         });
     }
 
+    /** True when the chat is an emergency without an open emergency case, so no other Helper may join yet. */
+    public function replacementBlocked(Session $session): bool
+    {
+        return $this->blockedByEmergency($session);
+    }
+
+    /** Helpers a Moderator may invite: eligible now, qualified for the risk level, not the original Helper, and not one who declined. */
+    public function inviteCandidates(Session $session)
+    {
+        if ($this->blockedByEmergency($session)) {
+            return collect();
+        }
+
+        return app(HelperMatchingService::class)->rankedCandidates($session, $this->declinedHelperIds($session));
+    }
+
+    /** A Moderator offers the chat to a Helper they chose from the eligible list. */
+    public function invite(SessionReconnection $incident, int $helperId): Helper
+    {
+        abort_unless(Auth::user()?->is_active && Auth::user()->role === 'moderator', 403);
+
+        return DB::transaction(function () use ($incident, $helperId) {
+            $session = Session::lockForUpdate()->findOrFail($incident->session_id);
+            $incident = SessionReconnection::lockForUpdate()->findOrFail($incident->id);
+            if (! $session->isActive() || ! in_array($incident->status, ['requested', 'offered'], true) || app(SessionDurationService::class)->expire($session)) {
+                throw ValidationException::withMessages(['connection' => 'This chat is no longer waiting for another Helper.']);
+            }
+            if ($this->blockedByEmergency($session)) {
+                throw ValidationException::withMessages(['connection' => 'This chat is flagged as an emergency but has no open emergency case, so another Helper cannot join yet.']);
+            }
+            $helper = $this->inviteCandidates($session)->first(fn ($candidate) => (int) $candidate->id === $helperId);
+            if (! $helper) {
+                throw ValidationException::withMessages(['connection' => 'That Helper cannot take this chat right now. Choose someone from the list.']);
+            }
+            $previous = $incident->status === 'offered' ? $incident->offered_helper_id : null;
+            if ($previous && $previous !== $helper->id) {
+                $this->notice(Helper::find($previous)?->user_account_id, 'Replacement offer withdrawn: a Moderator invited another Helper', '/helper/reconnections');
+                SupportAudit::record('replacement_offer_withdrawn', $session, ['helper_id' => $previous]);
+            }
+            $incident->update(['status' => 'offered', 'offered_helper_id' => $helper->id, 'offered_at' => now()]);
+            $this->notice($helper->user_account_id, 'Replacement session offer', '/helper/reconnections');
+            SupportAudit::record('replacement_helper_invited', $session, ['helper_id' => $helper->id, 'replaces_offer_to' => $previous]);
+            $this->emergencyAdviser($session, 'a Moderator invited a replacement Helper');
+
+            return $helper;
+        });
+    }
+
+    private function declinedHelperIds(Session $session): array
+    {
+        return \App\Models\AuditLog::where('target_type', $session->getTable())->where('target_id', $session->id)
+            ->whereIn('action', ['replacement_offer_declined', 'replacement_offer_expired'])->get()->map(fn ($row) => (int) ($row->metadata['helper_id'] ?? 0))->all();
+    }
+
     private function blockedByEmergency(Session $session): bool
     {
         return ($session->requires_immediate_action || $session->risk_level === 'emergency') && ! $session->permitsEmergencySupport() && ! $session->permitsParallelScreeningSupport();
@@ -293,8 +355,7 @@ class SessionReconnectionService
     /** Offer the session to the best eligible Helper who has not already declined or let an offer for it lapse. */
     private function offerNext(Session $session, SessionReconnection $incident, bool $automatic): ?Helper
     {
-        $excluded = \App\Models\AuditLog::where('target_type', $session->getTable())->where('target_id', $session->id)
-            ->whereIn('action', ['replacement_offer_declined', 'replacement_offer_expired'])->get()->map(fn ($row) => (int) ($row->metadata['helper_id'] ?? 0))->all();
+        $excluded = $this->declinedHelperIds($session);
         $helper = app(HelperMatchingService::class)->findBestMatch($session->seeker, $session->matchingRiskLevel(), $session->concern_category, $session->preferred_language, $session->helper_id, $excluded);
         if (! $helper) {
             return null;
@@ -317,7 +378,7 @@ class SessionReconnectionService
                 $this->once($id, 'replacement-emergency:'.$incident->id, 'Seeker in an emergency session asked for another Helper',
                     'Coordinate with the responsible Adviser. Ordinary replacement matching is paused for emergencies.', '/moderator/reconnections');
             }
-            $this->emergencyAdviser($session, 'Seeker in an emergency session asked for another Helper');
+            $this->emergencyAdviser($session, 'the Seeker asked for another Helper');
 
             return;
         }

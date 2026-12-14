@@ -94,6 +94,14 @@ class SessionReconnectionController extends Controller
         return view('session.reconnections', compact('incidents', 'state'));
     }
 
+    public function invite(Request $request, SessionReconnection $incident, SessionReconnectionService $service)
+    {
+        $data = $request->validate(['helper_id' => 'required|integer']);
+        $helper = $service->invite($incident, (int) $data['helper_id']);
+
+        return back()->with('success', 'Invitation sent to '.trim($helper->first_name.' '.$helper->last_name).'. They have 2 minutes to accept.');
+    }
+
     public function offer(SessionReconnection $incident, SessionReconnectionService $service)
     {
         $service->offer($incident);

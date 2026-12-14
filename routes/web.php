@@ -861,6 +861,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/moderator/reconnections', [SessionReconnectionController::class, 'index'])->name('moderator.reconnections');
     Route::get('/helper/reconnections', [SessionReconnectionController::class, 'index'])->name('helper.reconnections');
     Route::post('/reconnections/{incident}/offer', [SessionReconnectionController::class, 'offer'])->name('reconnections.offer');
+    Route::post('/reconnections/{incident}/invite', [SessionReconnectionController::class, 'invite'])->middleware('throttle:20,1')->name('reconnections.invite');
     Route::post('/reconnections/{incident}/accept', [SessionReconnectionController::class, 'accept'])->name('reconnections.accept');
 });
 

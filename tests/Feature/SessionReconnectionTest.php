@@ -367,7 +367,9 @@ class SessionReconnectionTest extends TestCase
         $second = $this->replacement();
         $this->actingAs($first)->post(route('reconnections.accept', $i), ['accept' => 0])->assertSessionHasNoErrors();
         $this->assertSame($second->helper->id, $i->fresh()->offered_helper_id, 'The next eligible Helper is offered at once.');
-        $this->assertSame(0, Notification::where('user_account_id', $m->id)->count());
+        // Moderators heard once that the Seeker asked; a decline that moves to the next Helper adds nothing.
+        $this->assertSame(1, Notification::where('user_account_id', $m->id)->count());
+        $this->assertSame(1, Notification::where('user_account_id', $m->id)->where('title', 'A Seeker asked for another Helper')->count());
 
         // The second lets the offer lapse; nobody else is eligible, so Moderators are told once.
         $this->travel(3)->minutes();
@@ -405,5 +407,91 @@ class SessionReconnectionTest extends TestCase
         $this->assertSame('requested', $i->fresh()->status);
         $this->assertNull($i->fresh()->offered_helper_id);
         $this->assertSame(1, Notification::where('user_account_id', $m->id)->where('title', 'Seeker in an emergency session asked for another Helper')->count());
+    }
+
+    private function named(User $user, string $first): User
+    {
+        $user->helper->update(['first_name' => $first, 'last_name' => 'Helper']);
+
+        return $user;
+    }
+
+    public function test_moderators_are_told_when_a_seeker_asks_for_another_helper_and_can_invite_a_chosen_helper(): void
+    {
+        $m = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+        $i = $this->incident();
+        $first = $this->named($this->replacement(), 'Bianca');
+        $second = $this->named($this->replacement(), 'Carlo');
+        $this->travel(2)->minutes();
+        $this->actingAs($this->seekerUser)->postJson(route('reconnections.choose', $this->session), ['decision' => 'replace'])->assertOk();
+        $offered = $i->fresh()->offered_helper_id;
+        $this->assertNotNull($offered, 'Automatic matching still makes the first offer.');
+        $this->assertSame(1, Notification::where('user_account_id', $m->id)->where('title', 'A Seeker asked for another Helper')->count());
+
+        // The Moderator sees who is eligible and can invite someone else.
+        $other = $offered === $first->helper->id ? $second : $first;
+        $taken = $offered === $first->helper->id ? $first : $second;
+        $this->actingAs($m)->get(route('moderator.reconnections'))->assertOk()
+            ->assertSee('Invite a Helper')->assertSee('Bianca Helper')->assertSee('Carlo Helper')->assertDontSee('Original Helper</span>', false);
+        $this->post(route('reconnections.invite', $i), ['helper_id' => $other->helper->id])
+            ->assertRedirect()->assertSessionHas('success', 'Invitation sent to '.$other->helper->first_name.' Helper. They have 2 minutes to accept.');
+        $this->assertSame($other->helper->id, $i->fresh()->offered_helper_id);
+        $this->assertSame('offered', $i->fresh()->status);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $other->id, 'title' => 'Replacement session offer']);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $taken->id, 'title' => 'Replacement offer withdrawn: a Moderator invited another Helper']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'replacement_helper_invited', 'user_account_id' => $m->id]);
+
+        // The original Helper, or anyone not eligible, cannot be invited.
+        $this->post(route('reconnections.invite', $i), ['helper_id' => $this->helperUser->helper->id])
+            ->assertSessionHasErrors(['connection' => 'That Helper cannot take this chat right now. Choose someone from the list.']);
+
+        // The invited Helper sees the offer and accepts it.
+        $this->actingAs($other)->get(route('helper.reconnections'))->assertOk()->assertSee('Accept and open chat');
+        $this->post(route('reconnections.accept', $i), ['accept' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('transferred', $i->fresh()->status);
+    }
+
+    public function test_an_emergency_chat_can_be_offered_to_a_qualified_helper_while_its_case_is_open(): void
+    {
+        $alert = app(\App\Services\EmergencyEscalationService::class)->escalateEmergency($this->session, $this->session->seeker);
+        $i = $this->incident();
+        $i->update(['status' => 'requested']);
+        $junior = $this->named($this->replacement(), 'Dana');
+        $senior = $this->named($this->replacement(), 'Elias');
+        $senior->helper->update(['competency_level' => 4]);
+        $m = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+
+        // Only Helpers qualified for emergency-level support are listed.
+        $this->actingAs($m)->get(route('moderator.reconnections'))->assertOk()
+            ->assertSee('Invite a Helper')->assertSee('Elias Helper')->assertDontSee('Dana Helper')
+            ->assertSee('Emergency chats need a Helper at competency level 4 or higher.');
+        $this->post(route('reconnections.invite', $i), ['helper_id' => $junior->helper->id])->assertSessionHasErrors('connection');
+        $this->post(route('reconnections.invite', $i), ['helper_id' => $senior->helper->id])->assertSessionHasNoErrors();
+        $this->assertSame($senior->helper->id, $i->fresh()->offered_helper_id);
+
+        // The responsible Adviser is told who was invited.
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $alert->adviser->user_account_id, 'title' => 'Emergency session: a Moderator invited a replacement Helper']);
+    }
+
+    public function test_an_emergency_chat_without_an_open_case_explains_what_is_needed(): void
+    {
+        $i = $this->incident();
+        $i->update(['status' => 'requested']);
+        $this->session->update(['risk_level' => 'emergency']);
+        $senior = $this->named($this->replacement(), 'Elias');
+        $senior->helper->update(['competency_level' => 4]);
+        $m = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+
+        $this->actingAs($m)->get(route('moderator.reconnections'))->assertOk()->assertDontSee('Send invitation')
+            ->assertSee('This chat is flagged as an emergency but has no open emergency case');
+        $this->post(route('reconnections.invite', $i), ['helper_id' => $senior->helper->id])->assertSessionHasErrors('connection');
+        $this->assertNull($i->fresh()->offered_helper_id);
+    }
+
+    public function test_the_seekers_find_another_helper_button_really_hides_once_a_replacement_is_underway(): void
+    {
+        // The dialog hides the button with the hidden attribute; the modal button style must not override it.
+        $css = file_get_contents(public_path('css/compass-modals.css'));
+        $this->assertMatchesRegularExpression('/\.cm-btn\[hidden\]\s*\{\s*display:\s*none\s*!important;?\s*\}/', $css);
     }
 }

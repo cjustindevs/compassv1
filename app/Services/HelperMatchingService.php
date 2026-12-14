@@ -70,6 +70,17 @@ class HelperMatchingService
         return $this->rankHelpers($eligibleHelpers, $riskLevel, $concernCategory, $language)->first();
     }
 
+    /** Every Helper automatic matching could choose for this session, best match first. */
+    public function rankedCandidates(Session $session, array $excludedHelperIds = []): Collection
+    {
+        $risk = $session->matchingRiskLevel();
+        $helpers = $this->getEligibleHelpers($risk, $session->helper_id)
+            ->reject(fn ($helper) => in_array((int) $helper->id, $excludedHelperIds, true))
+            ->reject(fn ($helper) => DB::table('helper_conflicts')->where('helper_id', $helper->id)->where('seeker_id', $session->seeker_id)->exists());
+
+        return $this->rankHelpers($helpers, $risk, $session->concern_category, $session->preferred_language)->values();
+    }
+
     protected function getEligibleHelpers(string $riskLevel, ?int $excludeHelperId = null): Collection
     {
         $relaxed = (bool) config('app.relax_duty_hours', false);

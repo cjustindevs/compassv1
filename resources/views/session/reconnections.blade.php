@@ -29,14 +29,19 @@
     @endphp
     <section class="ru-card">
         <div class="cr-header"><h2>Interrupted chat <span class="ru-muted">#{{ $incident->session_id }}</span></h2><span class="cr-badge">{{ $moderator ? $connectionState.' | ' : '' }}{{ $labels[$incident->status] ?? ucfirst($incident->status) }}</span></div>
-        <p>{{ $emergency && $connectionState === 'Active' ? 'Coordinate this emergency with the responsible Adviser. Ordinary replacement matching is unavailable.' : ($explanations[$incident->status] ?? 'See the recorded session status.') }}</p>
+        @php
+            $reconnect = app(\App\Services\SessionReconnectionService::class);
+            $blocked = $connectionState === 'Active' && $reconnect->replacementBlocked($incident->session);
+            $canInvite = $moderator && $connectionState === 'Active' && in_array($incident->status, ['requested', 'offered'], true) && ! $blocked;
+        @endphp
+        <p>{{ $blocked ? 'This chat is flagged as an emergency but has no open emergency case, so another Helper cannot join yet. The responsible Adviser has been told; coordinate with them.' : ($emergency && $connectionState === 'Active' ? 'Emergency chat: only Helpers qualified for emergency-level support can take it. The responsible Adviser is told about each invitation.' : ($explanations[$incident->status] ?? 'See the recorded session status.')) }}</p>
         @if($moderator && $incident->last_declined_at)<p class="ru-muted">Last replacement offer declined: {{ \Illuminate\Support\Carbon::parse($incident->last_declined_at)->timezone('Asia/Manila')->format('M j, g:i A') }} PHT. {{ $connectionState === 'Active' ? 'The request remains open for another eligible Helper.' : 'See the final session status below.' }}</p>@endif
         <dl class="cr-details"><div><dt>Interruption detected</dt><dd>{{ $incident->detected_at->timezone('Asia/Manila')->format('M j, g:i A') }} PHT</dd></div><div><dt>{{ $connectionState === 'Active' ? 'Disconnected for' : 'Final status' }}</dt><dd>{{ $connectionState === 'Active' ? $absenceMinutes.' minutes' : $connectionState }}</dd></div><div><dt>Session deadline</dt><dd>{{ $incident->session->start_time?->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes())->timezone('Asia/Manila')->format('g:i A') ?? 'Unavailable' }} PHT</dd></div></dl>
         <div class="cr-bottom">
         @if($moderator)
             <p class="ru-muted">Only eligible Helpers receive an offer. The original session deadline stays the same.</p>
-            @if($incident->status === 'requested' && $incident->session->isActive() && !$emergency)
-            <form method="POST" action="{{ route('reconnections.offer',$incident) }}" data-connection-form>@csrf<button type="submit">Find replacement Helper</button></form>
+            @if($canInvite)
+            <button type="button" class="ru-button" data-dialog-open="invite-{{ $incident->id }}">Invite a Helper</button>
             @endif
             @if($connectionState === 'Active')
             {{-- Opens Emergency coordination for an open emergency, otherwise the read-only Live session. --}}
@@ -51,6 +56,28 @@
         @endif
         </div>
     </section>
+    @if($canInvite)
+    @php($candidates = $reconnect->inviteCandidates($incident->session))
+    <dialog id="invite-{{ $incident->id }}" class="workflow-dialog" aria-labelledby="invite-title-{{ $incident->id }}">
+        <header class="workflow-dialog__header"><div><small>Interrupted chat #{{ $incident->session_id }}</small><h2 id="invite-title-{{ $incident->id }}">Invite a Helper</h2><p>The Helper you choose gets the offer and a notification, and has 2 minutes to accept. {{ $incident->status === 'offered' ? 'The current offer to another Helper is withdrawn.' : '' }}</p></div><button type="button" data-dialog-close aria-label="Close">&times;</button></header>
+        <form method="POST" action="{{ route('reconnections.invite', $incident) }}" data-connection-form>
+            @csrf
+            <div class="workflow-dialog__body">
+                @if($candidates->isEmpty())
+                    <p class="ru-muted">No eligible Helper is available right now. Matching keeps trying every minute, and you will be notified if nobody is found.</p>
+                @else
+                <fieldset class="cr-choices"><legend class="sr-only">Choose a Helper</legend>
+                    @foreach($candidates as $candidate)
+                    <label class="cr-choice"><input type="radio" name="helper_id" value="{{ $candidate->id }}" required @checked($loop->first && $incident->offered_helper_id !== $candidate->id)> <span><strong>{{ trim($candidate->first_name.' '.$candidate->last_name) }}</strong><small>{{ $loop->first ? 'Best match · ' : '' }}{{ $incident->offered_helper_id === $candidate->id ? 'Has the current offer · ' : '' }}Competency level {{ max((int) $candidate->competency_risk_level, (int) $candidate->competency_level) }}</small></span></label>
+                    @endforeach
+                </fieldset>
+                @endif
+                <p class="ru-muted">Listed: Helpers on duty and ready now, qualified for this chat's risk level, with no conflict with this Seeker. The Helper who disconnected and anyone who declined are left out.{{ $emergency ? ' Emergency chats need a Helper at competency level 4 or higher.' : '' }}</p>
+            </div>
+            <footer class="workflow-dialog__footer"><button type="button" class="cm-button" data-dialog-close>Cancel</button>@if($candidates->isNotEmpty())<button type="submit" class="cm-button cm-primary">Send invitation</button>@endif</footer>
+        </form>
+    </dialog>
+    @endif
     @empty
         <div class="ru-card cr-empty"><h2>{{ $moderator ? 'No connections match this status' : 'No replacement offers' }}</h2><p class="ru-muted">{{ $moderator ? 'New connection interruptions will appear here. You will also receive a notification.' : 'You will receive a notification when a Moderator sends you an offer.' }}</p><a class="ru-button" href="{{ route($moderator ? 'moderator.dashboard' : 'helper.dashboard') }}">Back to dashboard</a></div>
     @endforelse
@@ -71,6 +98,11 @@
 .connection-review button.cr-secondary{background:#fff;color:#52645a;border-color:#ccd9d1}
 .cr-alert{padding:14px 16px;background:#edf9f1;border:1px solid #cbe4d3;border-radius:10px;margin:16px 0}.cr-error{background:#fff4f2;color:#a12a21;border-color:#efc7c1}
 .connection-review .ru-card{margin-top:0;margin-bottom:16px}.connection-review .cr-empty{text-align:center;padding:40px 24px}.cr-empty-icon{margin:0 auto 16px;width:52px;height:52px;border-radius:50%;font-size:20px}.cr-empty p{max-width:460px;margin:10px auto 20px}.cr-empty h2{font-size:18px}
+.connection-review .cr-choices{border:0;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.connection-review .cr-choice{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #e0e9e3;border-radius:10px;cursor:pointer;font-weight:400}
+.connection-review .cr-choice:has(input:checked){border-color:#078749;background:#f0faf4}
+.connection-review .cr-choice input[type="radio"]{display:inline-block;flex:none;width:auto;margin:4px 0 0;padding:0;accent-color:#078749}
+.connection-review .cr-choice span{display:grid}.connection-review .cr-choice small{color:#64748b;font-size:12px;font-weight:400}
 @media(max-width:768px){.cr-summary{padding:18px}.cr-summary>p{flex-basis:100%}.cr-details{grid-template-columns:1fr}.cr-bottom form,.cr-bottom button{width:100%}.cr-bottom .ru-actions{display:grid}.cr-header{align-items:flex-start}.cr-list-heading{align-items:flex-start;flex-wrap:wrap}.connection-review .cr-empty{padding:32px 18px}}
 </style>
 <script>
