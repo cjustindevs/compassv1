@@ -297,6 +297,8 @@
         .chat-session-end{margin:0;flex-shrink:0}
         .room-header .chat-session-end .end-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 12px;border:1px solid #b91c1c;border-radius:8px;background:#b91c1c;color:#fff;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
         .room-header .chat-session-end .end-btn:hover{background:#991b1b}
+        .room-header .chat-session-end .end-btn:disabled{background:#e5e7eb;border-color:#d1d5db;color:#4b5563;cursor:not-allowed}
+        .room-header .end-hold-note{flex-basis:100%;margin:4px 0 0;font-size:12.5px;font-weight:600;color:#92400e}
         @media(max-width:768px){.room-header .session-badges{flex-basis:100%}.room-header .chat-session-end .end-btn{min-height:44px}}
     </style>
 @include('session.referral-prompt')
@@ -343,8 +345,25 @@
                           data-confirm-text="End session"
                           data-confirm-class="bg-red-600 hover:bg-red-700 focus:ring-red-500">
                         @csrf
-                        <button type="submit" class="end-btn"><x-ui-icon name="stop-circle" /> End session</button>
+                        @php $holdForAdviser = $session->isActive() && $session->awaitingEmergencyAcknowledgement(); @endphp
+                        <button type="submit" class="end-btn" id="endSessionBtn" @disabled($holdForAdviser)
+                                title="{{ $holdForAdviser ? 'Stay with the Seeker until a COMPASS Adviser acknowledges the emergency.' : 'End the session for you and the Seeker' }}"><x-ui-icon name="stop-circle" /> End session</button>
                     </form>
+                    <p class="end-hold-note" id="endHoldNote" role="status" @if(!$holdForAdviser) hidden @endif>Stay with the Seeker until a COMPASS Adviser acknowledges the emergency.</p>
+                    <script>
+                        // The chat reports whether the Helper may end the session; an emergency waiting for an Adviser keeps it open.
+                        window.addEventListener('compass-session-state', function (event) {
+                            var state = event.detail || {};
+                            if (String(state.session_id) !== @json((string) $session->id) || typeof state.helper_can_end !== 'boolean') return;
+                            var button = document.getElementById('endSessionBtn');
+                            var note = document.getElementById('endHoldNote');
+                            if (button) {
+                                button.disabled = !state.helper_can_end;
+                                button.title = state.helper_can_end ? 'End the session for you and the Seeker' : 'Stay with the Seeker until a COMPASS Adviser acknowledges the emergency.';
+                            }
+                            if (note) note.hidden = state.helper_can_end;
+                        });
+                    </script>
                 @endif
             </div>
         </div>

@@ -81,6 +81,12 @@ class ChatApp {
         }
         this.remainingSeconds = state.remaining_seconds;
         this.statusReceivedAt = performance.now();
+        // An open emergency case pauses the time limit: keep the conversation open.
+        this.emergencyHold = !!state.emergency_hold;
+        if (this.emergencyHold && this.deadlineReached) {
+            this.deadlineReached = false;
+            this.setInputDisabled(false);
+        }
         window.dispatchEvent(new CustomEvent('compass-session-state', {detail: state}));
         this.updateSessionTimer();
     }
@@ -90,6 +96,13 @@ class ChatApp {
         const timer = document.getElementById('sessionTimer');
         if (this.remainingSeconds == null) {
             if (timer) timer.textContent = 'Waiting to start';
+            return;
+        }
+        if (this.emergencyHold) {
+            if (timer) {
+                timer.textContent = 'Time limit paused';
+                timer.classList?.remove('session-ending-soon');
+            }
             return;
         }
         const remaining = Math.max(0, Math.ceil(this.remainingSeconds - (performance.now() - this.statusReceivedAt) / 1000));

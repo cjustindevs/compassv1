@@ -572,9 +572,37 @@ class HelperSessionController extends Controller
 
         app(SessionDurationService::class)->expire($session);
 
+        // A Seeker in an emergency is never left alone before an Adviser has taken responsibility.
+        if ($session->isActive() && $session->awaitingEmergencyAcknowledgement()) {
+            $message = 'Stay with the Seeker until a COMPASS Adviser acknowledges the emergency. You can end the session after that.';
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => $message], 409);
+            }
+
+            return redirect()->route('helper.session.chat', $session->id)->with('error', $message);
+        }
+        $openEmergencyAlerts = $session->isActive() && $session->hasOpenEmergencyCase()
+            ? \App\Models\EmergencyAlert::where('session_id', $session->id)->whereNotIn('status', \App\Services\ModeratorEmergencyCases::TERMINAL)->whereNull('archived_at')->with('adviser.user')->get()
+            : collect();
+
         if (! $session->isCompleted()) {
             if (! app(SessionDurationService::class)->complete($session)) {
                 return redirect()->route('helper.session.notes', $id);
+            }
+
+            // The Adviser handling the emergency is told the chat has ended.
+            foreach ($openEmergencyAlerts as $alert) {
+                $adviserUser = $alert->adviser?->user;
+                if ($adviserUser?->is_active && $adviserUser->role === 'adviser') {
+                    Notification::create([
+                        'user_account_id' => $adviserUser->id,
+                        'title' => 'Emergency session: the Helper ended the chat',
+                        'message' => 'The Helper ended session '.($session->reference_number ?? '#'.$session->id).'. The emergency case stays open until you resolve it.',
+                        'notification_type' => 'emergency',
+                        'type_icon' => 'fa-life-ring',
+                        'link' => '/adviser/emergencies/'.$alert->id,
+                    ]);
+                }
             }
 
             // Tell the seeker (and anyone watching the room) the session has ended.

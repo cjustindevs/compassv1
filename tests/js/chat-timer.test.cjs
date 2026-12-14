@@ -9,7 +9,8 @@ function room() {
     const context = vm.createContext({
         document: { addEventListener() {}, getElementById: () => timer },
         performance: { now: () => time },
-        clearInterval() {}, setTimeout() {}, window: {},
+        clearInterval() {}, setTimeout() {}, window: { dispatchEvent() {} },
+        CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init?.detail; } },
         Date,
     });
     // Evaluate both application modules in the VM; retain the real icon implementation.
@@ -66,4 +67,21 @@ test('a delayed end event for an older session cannot end the current chat', asy
     await app.applySessionState({session_id:41, ended:true});
     assert.equal(app.ended,false); assert.equal(overlays,0);
     app.handleSessionEnded({session_id:42}); assert.equal(app.ended,true); assert.equal(overlays,1);
+});
+
+test('an open emergency case pauses the time limit and reopens a composer locked at the deadline', async () => {
+    const { app, timer, advance } = room(); app.sessionId = '42';
+    let checks = 0;
+    app.checkSessionStatus = () => checks++;
+    advance(1000);
+    app.updateSessionTimer();
+    assert.equal(app.messageInput.disabled, true);
+    await app.applySessionState({ session_id: 42, ended: false, remaining_seconds: 0, emergency_hold: true });
+    assert.equal(timer.textContent, 'Time limit paused');
+    assert.equal(app.messageInput.disabled, false);
+    assert.equal(app.sendButton.disabled, false);
+    advance(5000);
+    app.updateSessionTimer();
+    assert.equal(timer.textContent, 'Time limit paused');
+    assert.equal(app.messageInput.disabled, false);
 });

@@ -15,7 +15,9 @@ class SessionDurationService
 
     public function state(Session $session): array
     {
-        $timedOut = $session->isActive() && $session->start_time && now()->gte($session->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()));
+        // An open emergency case pauses the time limit, so the chat is not cut off mid-crisis.
+        $emergencyHold = $session->isActive() && $session->hasOpenEmergencyCase();
+        $timedOut = ! $emergencyHold && $session->isActive() && $session->start_time && now()->gte($session->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()));
         $deadline = $session->start_time?->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes());
 
         return [
@@ -24,9 +26,11 @@ class SessionDurationService
             'ended' => $session->isCompleted() || $timedOut,
             'requires_completion' => (bool) $timedOut,
             'remaining_seconds' => $session->isCompleted() ? 0 : ($deadline ? max(0, now()->diffInSeconds($deadline, false)) : null),
+            'emergency_hold' => $emergencyHold,
+            'helper_can_end' => ! ($session->isActive() && $session->awaitingEmergencyAcknowledgement()),
             'limit_seconds' => \App\Support\ProgramRules::sessionMinutes() * 60,
             'message' => $session->completion_reason === 'seeker_disconnected' ? 'This session ended because the Seeker was away.' : ($session->auto_completed ? 'The '.\App\Support\ProgramRules::sessionMinutes().'-minute session limit has been reached.' : 'This session has ended.'),
-            'warning' => $session->start_time && now()->gte($session->start_time->copy()->addMinutes(max(1, \App\Support\ProgramRules::sessionMinutes() - 5))),
+            'warning' => ! $emergencyHold && $session->start_time && now()->gte($session->start_time->copy()->addMinutes(max(1, \App\Support\ProgramRules::sessionMinutes() - 5))),
             'seeker_redirect' => $session->completion_reason === 'connection_handoff' ? '/session/chat'
                 : (in_array($session->session_status, ['cancelled', 'no_show'], true) ? '/seeker/requests' : '/session/evaluation?session_id='.$session->id),
             'helper_redirect' => '/helper/session/'.$session->id.'/notes',
@@ -56,10 +60,14 @@ class SessionDurationService
         if (! $session->isActive() || ! $session->start_time || now()->lt($session->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()))) {
             return false;
         }
+        // Emergency chats are never closed by the time limit while their case is open.
+        if ($session->hasOpenEmergencyCase()) {
+            return false;
+        }
 
         $expired = DB::transaction(function () use ($session) {
             $locked = Session::whereKey($session->id)->lockForUpdate()->firstOrFail();
-            if (! $locked->isActive() || ! $locked->start_time || now()->lt($locked->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes()))) {
+            if (! $locked->isActive() || ! $locked->start_time || now()->lt($locked->start_time->copy()->addMinutes(\App\Support\ProgramRules::sessionMinutes())) || $locked->hasOpenEmergencyCase()) {
                 return false;
             }
             $locked->update([

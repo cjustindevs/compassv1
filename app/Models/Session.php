@@ -112,6 +112,32 @@ class Session extends Model
         return $this->isActive() && $this->helper_accepted_at && $this->hasConversation();
     }
 
+    /**
+     * Emergency cases for this chat that are still open: not resolved, closed or archived,
+     * and not returned to the Helper as "not an emergency".
+     */
+    private function openEmergencyCases()
+    {
+        return EmergencyAlert::query()
+            ->where(fn ($query) => $query->where('session_id', $this->id)
+                ->when($this->support_emergency_alert_id, fn ($query) => $query->orWhere('id', $this->support_emergency_alert_id)))
+            ->whereNotIn('status', \App\Services\ModeratorEmergencyCases::TERMINAL)
+            ->whereNull('archived_at')
+            ->where(fn ($query) => $query->whereNull('review_decision')->orWhere('review_decision', '!=', 'rejected'));
+    }
+
+    /** While an emergency case is open the time limit does not close the chat. */
+    public function hasOpenEmergencyCase(): bool
+    {
+        return $this->exists && $this->openEmergencyCases()->exists();
+    }
+
+    /** Until an Adviser acknowledges the emergency, the Helper must stay with the Seeker. */
+    public function awaitingEmergencyAcknowledgement(): bool
+    {
+        return $this->exists && $this->openEmergencyCases()->whereNull('acknowledged_at')->exists();
+    }
+
     public function supportEmergencyAlert()
     {
         return $this->belongsTo(EmergencyAlert::class, 'support_emergency_alert_id');
