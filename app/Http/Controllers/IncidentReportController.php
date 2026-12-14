@@ -15,7 +15,7 @@ class IncidentReportController extends Controller
     {
         $validated = $request->validate([
             'session_id' => ['nullable', 'exists:counseling_sessions,id'],
-            'category' => ['required', 'string'],
+            'category' => ['required', 'string', \Illuminate\Validation\Rule::in(IncidentReportService::CATEGORIES)],
             'description' => ['required', 'string', 'max:2000'],
             'immediate_action' => ['nullable', 'string', 'max:1000'],
             'risk_level' => ['nullable', 'in:low,moderate,high,emergency'],

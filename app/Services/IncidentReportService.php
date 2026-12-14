@@ -10,6 +10,8 @@ use App\Models\Moderator;
 use App\Models\Notification;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class IncidentReportService
 {
@@ -60,30 +62,45 @@ class IncidentReportService
 
     public function reviewIncident(IncidentReport $incident, array $data): IncidentReport
     {
-        $reviewerId = Auth::id();
-        $this->validateReviewerAuthorization($reviewerId);
+        return DB::transaction(function () use ($incident, $data) {
+            $incident = IncidentReport::lockForUpdate()->findOrFail($incident->id);
+            $this->authorizeHandler($incident);
+            $this->requireOpen($incident);
+            $incident->forceFill([
+                'reviewed_by' => Auth::id(),
+                'reviewed_at' => now(),
+                'review_comments' => $data['comments'] ?? null,
+                'status' => 'under_review',
+            ])->save();
 
-        $incident->forceFill([
-            'reviewed_by' => $reviewerId,
-            'reviewed_at' => now(),
-            'review_comments' => $data['comments'] ?? null,
-            'status' => 'under_review',
-        ])->save();
-
-        return $incident->refresh();
+            return $incident->refresh();
+        });
     }
 
     public function escalateIncident(IncidentReport $incident, array $data): IncidentReport
     {
         abort_unless(Auth::user()?->role === 'adviser' && Auth::user()?->is_active,403);
-        $incident->forceFill([
-            'status' => 'escalated',
-            'escalated_at' => now(),
-            'escalated_to' => $data['escalated_to'],
-            'escalation_reason' => $data['reason'] ?? null,
-        ])->save();
+        $incident = DB::transaction(function () use ($incident, $data) {
+            $incident = IncidentReport::lockForUpdate()->findOrFail($incident->id);
+            $this->authorizeHandler($incident);
+            $this->requireOpen($incident);
+            // Incidents are escalated only to active staff who handle them, never to a Seeker or Helper.
+            $recipient = User::whereKey($data['escalated_to'] ?? 0)->where('is_active', true)->whereIn('role', ['moderator', 'adviser'])->first();
+            if (! $recipient) {
+                throw ValidationException::withMessages(['escalated_to' => 'Choose an active Moderator or Adviser.']);
+            }
+            $incident->forceFill([
+                'status' => 'escalated',
+                'escalated_at' => now(),
+                'escalated_to' => $recipient->id,
+                'escalation_reason' => $data['reason'] ?? null,
+            ])->save();
 
-        $this->notifyUser($incident->escalated_to, 'Incident escalated', 'Incident #' . $incident->id . ' was escalated to you.', '/moderator/emergency', 'incident');
+            return $incident;
+        });
+
+        $this->notifyUser($incident->escalated_to, 'Incident escalated', 'Incident #' . $incident->id . ' was escalated to you.',
+            User::find($incident->escalated_to)?->role === 'adviser' ? '/adviser/dashboard' : '/moderator/emergency', 'incident');
 
         return $incident->refresh();
     }
@@ -91,14 +108,21 @@ class IncidentReportService
     public function resolveIncident(IncidentReport $incident, array $data): IncidentReport
     {
         abort_unless(in_array(Auth::user()?->role,['adviser','moderator']) && Auth::user()?->is_active,403);
-        abort_if($incident->risk_level === 'emergency' || in_array($incident->incident_category,['emergency_flag','classification_emergency']),403,'Use the dedicated Adviser emergency review.');
-        $incident->forceFill([
-            'status' => 'resolved',
-            'resolved_at' => now(),
-            'resolved_by' => Auth::id(),
-            'resolution_summary' => $data['resolution_summary'] ?? null,
-            'corrective_actions' => $data['corrective_actions'] ?? null,
-        ])->save();
+        $incident = DB::transaction(function () use ($incident, $data) {
+            $incident = IncidentReport::lockForUpdate()->findOrFail($incident->id);
+            abort_if($incident->risk_level === 'emergency' || in_array($incident->incident_category,['emergency_flag','classification_emergency']),403,'Use the dedicated Adviser emergency review.');
+            $this->authorizeHandler($incident);
+            $this->requireOpen($incident);
+            $incident->forceFill([
+                'status' => 'resolved',
+                'resolved_at' => now(),
+                'resolved_by' => Auth::id(),
+                'resolution_summary' => $data['resolution_summary'] ?? null,
+                'corrective_actions' => $data['corrective_actions'] ?? null,
+            ])->save();
+
+            return $incident;
+        });
 
         $this->notifyResolution($incident);
         event(new IncidentResolved($incident));
@@ -109,15 +133,21 @@ class IncidentReportService
     public function closeIncident(IncidentReport $incident, array $data): IncidentReport
     {
         abort_unless(in_array(Auth::user()?->role,['adviser','moderator']) && Auth::user()?->is_active,403);
-        abort_if($incident->risk_level === 'emergency' || in_array($incident->incident_category,['emergency_flag','classification_emergency']),403,'Use the dedicated Adviser emergency review.');
-        $incident->forceFill([
-            'status' => 'closed',
-            'closed_at' => now(),
-            'closed_by' => Auth::id(),
-            'closure_notes' => $data['closure_notes'] ?? null,
-        ])->save();
 
-        return $incident->refresh();
+        return DB::transaction(function () use ($incident, $data) {
+            $incident = IncidentReport::lockForUpdate()->findOrFail($incident->id);
+            abort_if($incident->risk_level === 'emergency' || in_array($incident->incident_category,['emergency_flag','classification_emergency']),403,'Use the dedicated Adviser emergency review.');
+            $this->authorizeHandler($incident);
+            abort_if($incident->status === 'closed', 409, 'This incident is already closed.');
+            $incident->forceFill([
+                'status' => 'closed',
+                'closed_at' => now(),
+                'closed_by' => Auth::id(),
+                'closure_notes' => $data['closure_notes'] ?? null,
+            ])->save();
+
+            return $incident->refresh();
+        });
     }
 
     private function validateIncidentData(array $data): void
@@ -133,12 +163,23 @@ class IncidentReportService
         }
     }
 
-    private function validateReviewerAuthorization(?int $reviewerId): void
+    /**
+     * Moderators handle any incident. An Adviser handles an incident about a session only when that
+     * session is within their supervision; general incidents (no session) are open to any Adviser.
+     */
+    private function authorizeHandler(IncidentReport $incident): void
     {
-        $reviewer = User::find($reviewerId);
-        if (! $reviewer || ! in_array($reviewer->role, ['moderator', 'adviser', 'admin'], true)) {
-            throw new \RuntimeException('User is not authorized to review incidents.');
+        $actor = Auth::user();
+        abort_unless($actor?->is_active && in_array($actor->role, ['moderator', 'adviser'], true), 403);
+        if ($actor->role === 'adviser' && $incident->session_id && ($session = \App\Models\Session::find($incident->session_id))) {
+            app(\App\Services\AdviserScope::class)->session($session);
         }
+    }
+
+    /** Review, escalation and resolution apply only to an incident that is still open. */
+    private function requireOpen(IncidentReport $incident): void
+    {
+        abort_unless(in_array($incident->status, ['open', 'under_review', 'escalated'], true), 409, 'This incident is already '.$incident->status.'.');
     }
 
     private function notifyIncident(IncidentReport $incident): void
