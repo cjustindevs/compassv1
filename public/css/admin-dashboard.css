@@ -100,7 +100,7 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .profile-dropdown button { display: flex; width: 100%; min-height: 38px; align-items: center; gap: 9px; padding: 8px 10px; border: 0; border-radius: 9px; background: transparent; color: var(--admin-red); cursor: pointer; font-size: 12px; font-weight: 650; text-align: left; }
 .profile-dropdown button:hover, .profile-dropdown button:focus-visible { background: #fff0f3; outline: none; }
 
-.admin-content { width: 100%; max-width: 1680px; margin: 0 auto; padding: 24px 32px 80px; }
+.admin-content { width: 100%; max-width: none; margin: 0; padding: 24px 32px 80px; }
 .page-heading { margin-bottom: 24px; }
 .page-heading h1 { margin: 0; color: var(--admin-text); font-size: 24px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
 .page-heading p { margin: 5px 0 0; color: var(--admin-muted); font-size: 13px; }
