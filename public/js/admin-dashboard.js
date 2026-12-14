@@ -260,6 +260,13 @@
                 replacement.querySelectorAll('option[data-user-id]').forEach((option) => { option.hidden = option.dataset.userId === userId; });
                 replacement.querySelector('select').value = '';
             }
+            // Deactivating a Professional with open referrals: say how many Advisers will be asked to reassign.
+            const casesNote = deactivateDialog.querySelector('[data-open-cases-note]');
+            if (casesNote) {
+                const cases = button.dataset.userRole === 'professional' ? Number(button.dataset.openCases || 0) : 0;
+                casesNote.hidden = cases < 1;
+                casesNote.querySelector('[data-open-cases-count]').textContent = `${cases} open ${cases === 1 ? 'referral' : 'referrals'}`;
+            }
             openDialog(deactivateDialog, trigger);
         });
     });

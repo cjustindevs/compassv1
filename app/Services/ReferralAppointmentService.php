@@ -43,6 +43,10 @@ class ReferralAppointmentService
                 if ($appointment->reminded_at || $appointment->status !== 'scheduled' || $appointment->seeker_response !== 'confirmed' || ! $appointment->starts_at->isFuture() || ! $referral->help_seeker_consent || ! in_array($referral->status, ['accepted', 'in_progress'], true) || ! app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id)) {
                     return;
                 }
+                // No reminder for an appointment whose Professional was deactivated: their Adviser is rearranging it.
+                if (! PsychologyProfessional::whereKey($appointment->professional_id)->whereHas('user', fn ($query) => $query->where('is_active', true))->exists()) {
+                    return;
+                }
                 Notification::create(['user_account_id' => $referral->session->seeker->user_account_id, 'title' => 'Appointment reminder', 'message' => 'Your confirmed appointment starts within an hour. Open the appointment details.', 'notification_type' => 'referral', 'link' => '/seeker/referrals?appointment='.$appointment->id]);
                 $appointment->update(['reminded_at' => now()]);
             });

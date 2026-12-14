@@ -231,7 +231,8 @@ class UserController extends Controller
         abort_if($request->user()->id === $user->id, 403, 'You cannot deactivate your own account.');
         $request->validate(['confirm_deactivation' => 'required|accepted', 'replacement_adviser_id' => 'nullable|integer']);
         $handedOver = null;
-        DB::transaction(function () use ($user, $request, $auditLogger, &$handedOver) {
+        $professionalCases = 0;
+        DB::transaction(function () use ($user, $request, $auditLogger, &$handedOver, &$professionalCases) {
             // Lock administrators in a consistent order so concurrent requests
             // cannot remove the final active administrator or act as an inactive one.
             $administrators = User::where('role', 'admin')->orderBy('id')->lockForUpdate()->get();
@@ -264,13 +265,60 @@ class UserController extends Controller
                         + ['to' => $replacement->full_name];
                 }
             }
+            // A Professional can be removed at once (for example for misconduct); their open
+            // referrals are not stranded silently: each responsible Adviser is told what to do.
+            if ($user->role === 'professional' && ($professional = $user->psychologyProfessional)) {
+                $professionalCases = $this->releaseProfessionalCases($professional, $user);
+            }
             $user->update(['is_active' => false]);
             $auditLogger->record($request->user(), 'account_deactivated', 'users', 'Account deactivated: '.$user->name, $request, $user);
         });
 
+        if ($professionalCases > 0) {
+            return back()->with('success', 'Account deactivated. '.$professionalCases.' open '.($professionalCases === 1 ? 'referral needs' : 'referrals need')
+                .' another Professional; '.($professionalCases === 1 ? 'its Adviser was' : 'their Advisers were').' notified to transfer or reassign '.($professionalCases === 1 ? 'it' : 'them').'.');
+        }
+
         return back()->with('success', $handedOver
             ? 'Account deactivated. '.$handedOver[0].' '.($handedOver[0] === 1 ? 'Helper' : 'Helpers').' and '.$handedOver[1].' open '.($handedOver[1] === 1 ? 'referral' : 'referrals').' moved to '.$handedOver['to'].'.'
             : 'Account deactivated.');
+    }
+
+    /** Referrals a Professional is responsible for, or is being asked to take over, that are still open. */
+    private function professionalOpenReferrals(PsychologyProfessional $professional)
+    {
+        $transferIds = DB::table('referral_professional_transfers')->where('to_professional_id', $professional->id)->where('status', 'pending')->pluck('referral_id');
+
+        return Referral::where(fn ($query) => $query
+            ->where(fn ($q) => $q->where('professional_id', $professional->id)
+                ->whereIn('status', [Referral::STATUS_PENDING_PROFESSIONAL, Referral::STATUS_ACCEPTED, Referral::STATUS_IN_PROGRESS]))
+            ->orWhereIn('id', $transferIds));
+    }
+
+    /**
+     * On deactivation: transfers waiting on this Professional are cancelled, and the Adviser of every
+     * open referral is asked to choose or transfer to another Professional. Returns the number of referrals.
+     */
+    private function releaseProfessionalCases(PsychologyProfessional $professional, User $user): int
+    {
+        $referrals = $this->professionalOpenReferrals($professional)->with('adviser.user')->lockForUpdate()->get();
+        DB::table('referral_professional_transfers')->where('to_professional_id', $professional->id)->where('status', 'pending')
+            ->update(['status' => 'cancelled', 'responded_at' => now(), 'updated_at' => now()]);
+        foreach ($referrals as $referral) {
+            $own = $referral->professional_id === $professional->id;
+            $message = ! $own
+                ? 'The Professional you asked to take over this case was deactivated, so the transfer was cancelled. Choose another Professional.'
+                : ($referral->status === Referral::STATUS_PENDING_PROFESSIONAL
+                    ? 'The Professional assigned to this referral was deactivated before accepting it. Choose another Professional.'
+                    : 'The Professional handling this case was deactivated. Transfer it to another Professional and check its upcoming appointments.');
+            if ($referral->adviser?->user?->is_active && $referral->adviser->user->role === 'adviser') {
+                Notification::create(['user_account_id' => $referral->adviser->user_account_id, 'notification_type' => 'referral', 'type_icon' => 'fa-user-xmark',
+                    'title' => 'Referral needs another Professional', 'message' => $message, 'link' => '/adviser/referral/'.$referral->id]);
+            }
+            \App\Services\SupportAudit::record('referral_professional_deactivated', $referral, ['professional_id' => $professional->id, 'deactivated_user_id' => $user->id, 'transfer_cancelled' => ! $own]);
+        }
+
+        return $referrals->count();
     }
 
     private function toDirectoryUser(User $user): array
@@ -285,6 +333,8 @@ class UserController extends Controller
 
         return [
             'id' => (string) $user->id,
+            'openCases' => $user->role === 'professional' && $user->is_active && $user->psychologyProfessional
+                ? $this->professionalOpenReferrals($user->psychologyProfessional)->count() : 0,
             'name' => $user->name,
             'email' => $user->email,
             'welcomeEmail' => ! $mail ? null : ['status' => $recipientChanged ? 'Account email address changed; delivery can be queued again' : ($mail->sent_at ? 'Accepted by email provider' : ($mail->failure_code ? 'Delivery issue: '.str_replace('_', ' ', $mail->failure_code) : 'Email queued')),

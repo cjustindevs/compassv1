@@ -277,7 +277,7 @@
                                 <div class="directory-row-actions">
                                 <a class="admin-button admin-button-secondary" href="{{ route('admin.users.edit', $user['id']) }}">Edit Profile</a>
                                 @if ($user['status'] === 'active' && (string) $admin->id !== $user['id'])
-                                    <button class="admin-button admin-button-danger-outline" type="button" data-deactivate-user data-deactivate-url="{{ route('admin.users.deactivate', $user['id']) }}" data-user-name="{{ $user['name'] }}" data-user-role="{{ $user['role'] }}" aria-label="Deactivate {{ $user['name'] }}">Deactivate</button>
+                                    <button class="admin-button admin-button-danger-outline" type="button" data-deactivate-user data-deactivate-url="{{ route('admin.users.deactivate', $user['id']) }}" data-user-name="{{ $user['name'] }}" data-user-role="{{ $user['role'] }}" data-open-cases="{{ $user['openCases'] }}" aria-label="Deactivate {{ $user['name'] }}">Deactivate</button>
                                 @elseif (in_array($user['status'], ['pending', 'rejected'], true))
                                     <span class="admin-account-note">{{ $user['status'] === 'pending' ? 'Waiting for approval' : 'Request not approved' }}</span>
                                 @elseif ((string) $admin->id === $user['id'])
@@ -465,6 +465,7 @@
     >
         <div class="admin-dialog-body">
             <p class="confirmation-copy">You are preparing to deactivate <strong data-deactivate-name>this user</strong>. They will no longer be able to sign in. Existing records and history will be retained.</p>
+            <p class="confirmation-copy" data-open-cases-note role="status" hidden>This Professional has <strong data-open-cases-count>0 open referrals</strong>. Each one's Adviser will be notified to transfer or reassign it, and transfers waiting on this Professional are cancelled.</p>
             <label class="admin-field" data-replacement-field hidden>
                 <span>Adviser who takes over their Helpers and open referrals</span>
                 <select name="replacement_adviser_id" form="deactivateUserForm">
