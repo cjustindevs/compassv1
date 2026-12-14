@@ -38,8 +38,70 @@ class EmergencyCoordinationController extends Controller
         $helperChoices = $canAssign ? app(QueueHelperOptions::class)->forSession($session, Helper::with('user', 'adviser.user')->orderBy('first_name')->get())
             : ['helpers'=>[], 'unavailable'=>[], 'reason'=>'No queued assignment is actionable. Ask the responsible Adviser to review the support request.'];
         $helpers = collect($helperChoices['helpers']);
+        $timeline = $this->timeline($case);
+        $hotlines = \App\Models\EmergencyResource::where('status', 'active')->whereNull('archived_at')->orderBy('agency_name')->limit(6)->get(['agency_name', 'hotline', 'description']);
+        $watchUrl = $session && $session->isActive() && in_array($session->session_type, ['chat', 'voice'], true) && ! $session->is_test_record
+            && app(\App\Services\VoiceSupervisionService::class)->canSupervise(auth()->user(), $session->loadMissing('helper'))
+            ? route(auth()->user()->role.'.live.show', $session->id) : null;
+        $recipients = $terminal ? collect() : $this->coordinators($case);
 
-        return response()->view('emergency-coordination', compact('case', 'terminal', 'current', 'canAssign', 'helpers', 'helperChoices'))->header('Cache-Control', 'private, no-store');
+        return response()->view('emergency-coordination', compact('case', 'terminal', 'current', 'canAssign', 'helpers', 'helperChoices', 'timeline', 'hotlines', 'watchUrl', 'recipients'))->header('Cache-Control', 'private, no-store');
+    }
+
+    /** What has happened so far, in order, so anyone opening the case sees where it stands. */
+    private function timeline(object $case): array
+    {
+        $at = fn ($value) => $value ? \Illuminate\Support\Carbon::parse($value) : null;
+        $by = ['helper' => 'by the Helper', 'seeker' => 'by the Seeker', 'moderator' => 'by a Moderator', 'adviser' => 'by an Adviser'][$case->detected_by] ?? 'by automatic screening';
+        $steps = [
+            ['label' => 'Emergency raised '.$by, 'at' => $at($case->triggered_at)],
+            ['label' => 'Coordinator notified', 'at' => $at($case->adviser_notified_at)],
+            ['label' => 'Acknowledged by the coordinator', 'at' => $at($case->acknowledged_at)],
+            ['label' => $case->helper_id && ! $case->helper_accepted_at ? 'Helper assigned, awaiting acceptance' : 'Helper accepted', 'at' => $at($case->helper_accepted_at), 'pending' => $case->helper_id && ! $case->helper_accepted_at],
+            ['label' => 'Referred to a Professional', 'at' => $at($case->professional_referred_at ?? $case->escalated_at)],
+            ['label' => 'Resolved', 'at' => $at($case->resolved_at)],
+        ];
+
+        return array_map(fn ($step) => $step + ['pending' => false], $steps);
+    }
+
+    /** The people responsible for the case (coordinator and primary Adviser), other than whoever is looking. */
+    private function coordinators(object $case)
+    {
+        return \App\Models\Adviser::with('user')->whereIn('id', array_filter([(int) $case->adviser_id, (int) $case->primary_adviser_id]))->get()
+            ->filter(fn ($adviser) => $adviser->user?->is_active && (int) $adviser->user_account_id !== (int) auth()->id())->values();
+    }
+
+    /** A short message to the case's coordinator and primary Adviser: offer backup, ask for an update, or a note. */
+    public function message(Request $request, string $source, int $id)
+    {
+        $case = $this->incident($source, $id, true);
+        abort_if(in_array($case->status, ModeratorEmergencyCases::TERMINAL, true) || $case->archived_at, 409, 'This emergency has concluded.');
+        $data = $request->validate([
+            'kind' => 'required|in:backup,update,note',
+            'note' => 'nullable|required_if:kind,note|string|max:300',
+        ], ['note.required_if' => 'Write your message.', 'note.max' => 'Keep the message to 300 characters.']);
+        $recipients = $this->coordinators($case);
+        if ($recipients->isEmpty()) {
+            throw ValidationException::withMessages(['kind' => 'No coordinator is assigned yet. Use Request Adviser Escalation instead.']);
+        }
+        $sender = $request->user();
+        $name = $sender->role === 'adviser' ? ($sender->adviser?->full_name ?? $sender->name) : ($sender->moderator?->full_name ?? $sender->name);
+        $role = $sender->role === 'adviser' ? 'Adviser' : 'Moderator';
+        [$title, $text] = match ($data['kind']) {
+            'backup' => [$name.' can back you up', $name.' ('.$role.') is available to help with this emergency.'],
+            'update' => [$name.' asked for an update', $name.' ('.$role.') asked for a short status update on this emergency.'],
+            default => ['Message from '.$name, $name.' ('.$role.'): '.trim($data['note'])],
+        };
+        foreach ($recipients as $adviser) {
+            Notification::create(['user_account_id' => $adviser->user_account_id, 'notification_type' => 'emergency',
+                'emergency_alert_id' => $source === 'emergency_alerts' ? $id : null,
+                'title' => 'Emergency #'.$id.': '.$title, 'message' => mb_substr($text, 0, 500),
+                'link' => route('adviser.emergency.coordinate', [$source, $id], false)]);
+        }
+        SupportAudit::record('emergency_coordination_message_sent', Session::find($case->session_id) ?? $sender, ['source' => $source, 'incident_id' => $id, 'kind' => $data['kind'], 'recipients' => $recipients->pluck('user_account_id')->all()]);
+
+        return back()->with('success', 'Message sent to '.$recipients->map->full_name->join(', ', ' and ').'.');
     }
 
     public function helperOptions(string $source, int $id)
