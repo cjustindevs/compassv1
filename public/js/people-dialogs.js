@@ -37,6 +37,19 @@
             field.addEventListener('blur', () => { field.dataset.touched = '1'; show(field); });
             field.addEventListener('input', () => { if (field.dataset.touched) show(field); });
         });
+        // An optional file (the Helper's certificate) is checked for size and type as soon as it is chosen.
+        form.querySelectorAll('input[type="file"][data-max-bytes]').forEach((field) => {
+            field.addEventListener('change', () => {
+                const file = field.files && field.files[0];
+                const allowed = (field.accept || '').split(',').map((type) => type.trim()).filter(Boolean);
+                let message = '';
+                if (file && file.size > Number(field.dataset.maxBytes)) message = field.dataset.sizeMessage || 'This file is too large.';
+                else if (file && allowed.length && !allowed.includes(file.type)) message = 'Upload a JPG, PNG or WebP image, or a PDF.';
+                field.setCustomValidity(message);
+                field.dataset.touched = '1';
+                show(field);
+            });
+        });
         form.addEventListener('input', update);
         form.addEventListener('change', update);
         // Fields the server sent back with an error are shown as invalid straight away.

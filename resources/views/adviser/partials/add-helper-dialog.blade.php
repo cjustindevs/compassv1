@@ -11,7 +11,7 @@
         <div><h2 id="addHelperTitle">Add a Helper</h2><p id="addHelperIntro">Create an account for a student you will supervise. Required fields are marked with an asterisk (*).</p></div>
         <button type="button" class="people-dialog__close" data-dialog-close aria-label="Close"><x-ui-icon name="close" /></button>
     </header>
-    <form method="POST" action="{{ route('adviser.helpers.store') }}" data-people-form novalidate>
+    <form method="POST" action="{{ route('adviser.helpers.store') }}" enctype="multipart/form-data" data-people-form novalidate>
         @csrf
         <input type="hidden" name="_form" value="add-helper">
         <div class="workflow-dialog__body people-dialog__body">
@@ -36,6 +36,7 @@
                 </div>
                 @if($mine)@foreach(['currently_enrolled', 'recognized_member', 'training_completed'] as $check)@error($check)<span class="people-error" role="alert">{{ $message }}</span>@enderror @endforeach @endif
                 <label class="people-field @if($err('qualification_evidence')) is-invalid @endif" for="hcEvidence"><span>Verification Details {!! $required !!}</span><textarea id="hcEvidence" name="qualification_evidence" rows="3" required aria-required="true" minlength="10" maxlength="2000" aria-describedby="hcEvidenceHelp" data-required-message="Describe the records you checked." placeholder="For example: Student ID 2023-01234 verified with the registrar on Nov 10; training certificate PS-2026-018.">{{ $mine ? old('qualification_evidence') : '' }}</textarea><small id="hcEvidenceHelp">The records you checked. Saved with the account; leave out sensitive personal details.</small><span class="people-error" data-client-error role="alert">{{ $err('qualification_evidence') }}</span></label>
+                <label class="people-field @if($err('verification_document')) is-invalid @endif" for="hcDocument"><span>Certificate <span class="people-optional">(optional)</span></span><input id="hcDocument" type="file" name="verification_document" accept="image/jpeg,image/png,image/webp,application/pdf" data-max-bytes="{{ \App\Services\HelperVerificationDocuments::MAX_KB * 1024 }}" data-size-message="The certificate must be 5 MB or smaller." aria-describedby="hcDocumentHelp"><small id="hcDocumentHelp">A photo or scan of the training certificate or proof of membership. JPG, PNG, WebP or PDF, up to 5 MB. Stored encrypted; only you can open it.</small><span class="people-error" data-client-error role="alert">{{ $err('verification_document') }}</span></label>
             </section>
 
             <section id="hcAfter" class="people-section" aria-labelledby="hcAfterTitle">

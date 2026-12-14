@@ -99,6 +99,10 @@
             @if($helper->qualification_evidence)
                 <p class="hd-note"><strong>Evidence on file:</strong> {{ $helper->qualification_evidence }}</p>
             @endif
+            @if($helper->verification_document_path)
+                <p class="hd-note hd-certificate"><x-ui-icon name="file" /> <strong>Certificate on file:</strong> {{ $helper->verification_document_name }}, added {{ $helper->verification_document_uploaded_at?->timezone('Asia/Manila')->format('M d, Y') }}.
+                    <a href="{{ route('adviser.helper.verification-document', $helper->id) }}" target="_blank" rel="noopener">View certificate</a></p>
+            @endif
         @else
             <p class="hd-warn" role="status">This helper cannot receive assignments until an adviser records eligibility and training verification.</p>
         @endif
@@ -111,7 +115,7 @@
             <summary>
                 <x-ui-icon name="edit" class="mr-1" />{{ $verificationVerified ? 'Update verification' : 'Record verification' }}
             </summary>
-            <form method="POST" action="{{ route('adviser.helper.verify', $helper->id) }}" class="form-container" style="margin-top:16px">
+            <form method="POST" action="{{ route('adviser.helper.verify', $helper->id) }}" enctype="multipart/form-data" class="form-container" style="margin-top:16px">
                 @csrf
                 <div class="hd-checks">
                     <label class="checkbox-group requirement-card">
@@ -142,6 +146,11 @@
                 <div class="form-group">
                     <label class="form-label" for="qualification_evidence">Verification evidence or institutional reference</label>
                     <textarea id="qualification_evidence" name="qualification_evidence" class="form-control" maxlength="2000" required>{{ old('qualification_evidence', $helper->qualification_evidence) }}</textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="verification_document">Certificate <span class="hd-sub">(optional)</span></label>
+                    <input id="verification_document" type="file" name="verification_document" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" aria-describedby="verificationDocumentHelp">
+                    <small id="verificationDocumentHelp" class="hd-sub">A photo or scan of the training certificate or proof of membership. JPG, PNG, WebP or PDF, up to 5 MB. Stored encrypted; only the supervising Adviser can open it.@if($helper->verification_document_path) Uploading a new file replaces the one on file.@endif</small>
                 </div>
                 <div class="hd-actions">
                     <button class="btn btn-primary" type="submit">

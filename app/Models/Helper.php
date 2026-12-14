@@ -66,6 +66,10 @@ class Helper extends Model
         'verification_expires_at',
         'training_verified',
         'qualification_evidence',
+        'verification_document_path',
+        'verification_document_name',
+        'verification_document_mime',
+        'verification_document_uploaded_at',
         'declared_specializations',
 
         'user_account_id',
@@ -104,6 +108,7 @@ class Helper extends Model
 
     protected $casts = [
         'verified_at'=>'datetime',
+        'verification_document_uploaded_at'=>'datetime',
         'verification_expires_at'=>'datetime',
         'training_verified'=>'boolean',
 

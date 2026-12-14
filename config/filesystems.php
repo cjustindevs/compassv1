@@ -73,6 +73,10 @@ return [
     |
     */
 
+    // Helper verification certificates (encrypted). Uses the same private disk as call recordings unless set:
+    // in production that is the Cloudflare R2 bucket, because Render's own disk is wiped on every deploy.
+    'helper_documents_disk' => env('HELPER_DOCUMENT_DISK', env('RECORDING_DISK', 'local')),
+
     'links' => [
         public_path('storage') => storage_path('app/public'),
     ],

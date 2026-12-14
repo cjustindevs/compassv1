@@ -43,7 +43,8 @@ class AdviserHelperAccountController extends Controller
             'recognized_member' => 'accepted',
             'training_completed' => 'accepted',
             'qualification_evidence' => 'required|string|min:10|max:2000',
-        ], [
+            'verification_document' => \App\Services\HelperVerificationDocuments::rules(),
+        ], \App\Services\HelperVerificationDocuments::messages() + [
             'currently_enrolled.accepted' => 'Confirm the student is currently enrolled.',
             'recognized_member.accepted' => 'Confirm the student is a recognized peer-support member.',
             'training_completed.accepted' => 'Confirm the student completed peer-support training.',
@@ -87,6 +88,11 @@ class AdviserHelperAccountController extends Controller
 
             return $helper;
         });
+
+        // The certificate is stored after the account exists, encrypted on the private document disk.
+        if ($request->hasFile('verification_document')) {
+            app(\App\Services\HelperVerificationDocuments::class)->store($helper, $request->file('verification_document'), $request->user());
+        }
 
         // Let the Helper choose their own password. Mail failures never undo the account.
         $user = $helper->user;

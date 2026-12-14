@@ -111,12 +111,14 @@ class AdviserHelperController extends Controller
         $data=$request->validate([
             'currently_enrolled'=>'accepted', 'recognized_member'=>'accepted', 'training_completed'=>'accepted',
             'qualification_evidence'=>'required|string|max:2000',
-        ]);
+            'verification_document'=>\App\Services\HelperVerificationDocuments::rules(),
+        ], \App\Services\HelperVerificationDocuments::messages());
         \Illuminate\Support\Facades\DB::transaction(function()use($helper,$data,$request){
             $helper=Helper::lockForUpdate()->findOrFail($helper->id);
             $this->authorizeHelper($helper);
             $helper->update(['verification_status'=>'verified','verified_at'=>now(),'verified_by'=>$request->user()->id,'training_verified'=>true,'qualification_evidence'=>$data['qualification_evidence']]);
             \App\Services\SupportAudit::record('helper_institutionally_verified',$helper,['verifier_id'=>$request->user()->id]);
+            if ($request->hasFile('verification_document')) app(\App\Services\HelperVerificationDocuments::class)->store($helper,$request->file('verification_document'),$request->user());
             \App\Models\Notification::create(['user_account_id'=>$helper->user_account_id,'title'=>'Helper verification approved','message'=>'Your adviser verified your institutional eligibility and training. Check your duty schedule and complete readiness before accepting sessions.','notification_type'=>'system','type_icon'=>'fa-user-check','link'=>'/helper/dashboard']);
         },3);
 
@@ -433,6 +435,25 @@ class AdviserHelperController extends Controller
     private function getInitials(?string $firstName, ?string $lastName): string
     {
         return strtoupper(substr((string) $firstName, 0, 1) . substr((string) $lastName, 0, 1));
+    }
+
+    /** The certificate on file, shown inline to the supervising Adviser only; every view is audited. */
+    public function verificationDocument(Request $request, int $id)
+    {
+        abort_unless($request->user()?->role==='adviser' && $request->user()?->is_active,403);
+        $helper=Helper::findOrFail($id);
+        $this->authorizeHelper($helper);
+        $bytes=app(\App\Services\HelperVerificationDocuments::class)->contents($helper);
+        abort_unless($bytes!==null,404,'No certificate is on file for this Helper.');
+        \App\Services\SupportAudit::record('helper_verification_document_viewed',$helper,['viewer_id'=>$request->user()->id]);
+        $mime=in_array($helper->verification_document_mime,\App\Services\HelperVerificationDocuments::MIMES,true) ? $helper->verification_document_mime : 'application/octet-stream';
+        $name=str_replace(['"','\\'],'',$helper->verification_document_name ?: 'certificate');
+
+        $headers=['Content-Type'=>$mime,'Content-Disposition'=>'inline; filename="'.$name.'"','X-Content-Type-Options'=>'nosniff','Cache-Control'=>'private, no-store'];
+        // Images open in a locked-down page; a PDF needs the browser's own viewer, which a sandbox would block.
+        if (str_starts_with($mime,'image/')) $headers['Content-Security-Policy']="default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox";
+
+        return response($bytes,200,$headers);
     }
 
     private function authorizeHelper(Helper $helper): void
