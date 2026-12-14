@@ -194,7 +194,10 @@ class ChatWorkflowRepairsTest extends TestCase
         $this->assertNull($referral->fresh()->professional_id);
         $proUser = User::factory()->create(['role' => 'professional']);
         $pro = PsychologyProfessional::create(['user_account_id' => $proUser->id, 'email' => $proUser->email, 'first_name' => 'Assigned', 'last_name' => 'Professional', 'is_available' => true]);
-        $this->mock(IdentityVaultService::class, fn ($mock) => $mock->shouldReceive('hasCurrentSubmission')->andReturn(true));
+        $this->mock(IdentityVaultService::class, function ($mock) {
+            $mock->shouldReceive('hasCurrentSubmission')->andReturn(true);
+            $mock->shouldReceive('canEmergencyRead')->andReturn(false);
+        });
         $this->actingAs($adviser);
         app(ReferralManagementService::class)->forwardToProfessional($referral->fresh());
         $this->assertSame($pro->id, $referral->fresh()->professional_id);
