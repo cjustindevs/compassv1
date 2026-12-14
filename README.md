@@ -2,9 +2,7 @@
   <img src="public/images/compass/logo-wordmark.png" alt="COMPASS" width="280">
 </p>
 
-# COMPASS
-
-**Competency Oversight, Monitoring, Peer Assistance, Support, and Supervision**
+                                     **Competency Oversight, Monitoring, Peer Assistance, Support, and Supervision**
 
 COMPASS is a web platform for supervised student peer support, developed for **Project Dial-A-Friend at Divine Word College of Calapan**. It connects students seeking support with trained peer Helpers and gives Advisers, Moderators, and Psychology Professionals tools to coordinate care, monitor service quality, and manage professional handoffs.
 
