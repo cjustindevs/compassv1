@@ -275,17 +275,35 @@ class IdentityVaultService
         return $count;
     }
 
+    /**
+     * Who may override consent in a life-threatening emergency: a dedicated responder, the Professional
+     * assigned to an accepted referral for this Seeker's session, or a Professional named in
+     * IDENTITY_VAULT_RESPONDER_IDS. Only while the session is an emergency needing immediate action
+     * and its alert is still active. Every read is audited and reviewed by an Adviser afterwards.
+     */
+    public function canEmergencyRead(?\App\Models\User $actor, Session $session): bool
+    {
+        if (! $actor) {
+            return false;
+        }
+        $responder = $actor->role === 'emergency_responder';
+        if (! $responder && $actor->role === 'professional') {
+            $professionalId = $actor->psychologyProfessional?->id;
+            $responder = in_array($actor->id, config('identity_vault.emergency_responder_ids'), true)
+                || ($professionalId && Referral::where('session_id', $session->id)->where('professional_id', $professionalId)
+                    ->whereIn('status', [Referral::STATUS_ACCEPTED, Referral::STATUS_IN_PROGRESS])->exists());
+        }
+
+        return $responder && $session->risk_level === 'emergency' && $session->requires_immediate_action
+            && $session->emergencyAlerts()->whereIn('status', ['pending', 'notified', 'referred', 'acknowledged', 'in_progress'])->exists();
+    }
+
     public function emergencyRead(Session $session, string $reason): array
     {
         $session->refresh();
         $pseudo = $session->seeker->pseudo_id;
         $actor = Auth::user();
-        // Only a dedicated responder or explicitly designated professional can override consent.
-        $responder = $actor?->role === 'emergency_responder' || ($actor?->role === 'professional'
-            && in_array($actor->id, config('identity_vault.emergency_responder_ids'), true));
-        $activeAlert = $session->emergencyAlerts()->whereIn('status', ['pending', 'notified', 'referred', 'acknowledged', 'in_progress'])->exists();
-        $allowed = $responder && $session->risk_level === 'emergency' && $session->requires_immediate_action
-            && $activeAlert && mb_strlen(trim($reason)) >= 20;
+        $allowed = $this->canEmergencyRead($actor, $session) && mb_strlen(trim($reason)) >= 20;
 
         return $this->perform($pseudo, 'emergency_read', $allowed, function () use ($session, $pseudo, $reason) {
             $identity = $this->identity($pseudo);

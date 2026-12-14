@@ -72,6 +72,8 @@ services:
         sync: false
       - key: IDENTITY_VAULT_ENCRYPTION_KEY
         sync: false
+      # Optional: the Professional assigned to the Seeker's referral is already the emergency
+      # responder. List extra Professional user IDs (comma-separated) only if needed.
       - key: IDENTITY_VAULT_RESPONDER_IDS
         sync: false
 

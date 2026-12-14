@@ -217,7 +217,7 @@
     <main class="main-content">
         @php($linkedEmergency=\App\Models\EmergencyAlert::where('referral_id',$referral->id)->latest('id')->first())
         @if($linkedEmergency)<section class="card" id="emergency-context" style="border-left:4px solid #d6293c;margin-bottom:16px"><h2 style="font-weight:700">Linked emergency case #{{ $linkedEmergency->id }}</h2><p>{{ ucfirst($linkedEmergency->status) }} · Reported {{ $linkedEmergency->triggered_at?->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT.</p><p>Acceptance records your referral handoff. Emergency resolution remains with the responsible Adviser.</p></section>@endif
-        @if ($referral->session?->risk_level === 'emergency' && in_array(auth()->id(), config('identity_vault.emergency_responder_ids'), true))
+        @if ($referral->session && app(\App\Services\IdentityVaultService::class)->canEmergencyRead(auth()->user(), $referral->session))
             <form method="POST" action="{{ route('identity.emergency', $referral->session) }}" class="mb-4">
                 @csrf
                 <label>Life-threatening emergency justification <textarea name="reason" required minlength="20" maxlength="1000" class="block w-full"></textarea></label>

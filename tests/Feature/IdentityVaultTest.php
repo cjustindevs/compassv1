@@ -385,4 +385,32 @@ class IdentityVaultTest extends TestCase
 
         $this->postJson(route('identity.store', $referral), ['identity_disclosure' => true, 'real_name' => 'Fictional Person', 'phone_number' => '+639170000000'])->assertOk();
     }
+
+    public function test_the_professional_on_the_seekers_referral_is_the_emergency_responder(): void
+    {
+        $referral = $this->referral(); $this->store($referral);
+        $referral->update(['status' => Referral::STATUS_ACCEPTED]);
+        $session = $referral->session;
+        $session->update(['risk_level' => 'emergency', 'requires_immediate_action' => true]);
+        $alert = EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $session->seeker_id,
+            'alert_type' => 'safety_threat', 'trigger_reason' => 'Immediate threat', 'status' => 'referred']);
+        config(['identity_vault.emergency_responder_ids' => []]);
+        $url = route('identity.emergency', $session);
+        $reason = ['reason' => 'Immediate threat to life requires emergency contact.'];
+
+        // A Professional who is not on this referral cannot break the glass.
+        $stranger = User::factory()->create(['role' => 'professional', 'is_active' => true]);
+        PsychologyProfessional::create(['user_account_id' => $stranger->id, 'first_name' => 'Other', 'last_name' => 'Professional', 'email' => 'other@example.com']);
+        $this->actingAs($stranger)->postJson($url, $reason)->assertForbidden();
+
+        // The assigned Professional sees the emergency form and can open the identity, with no ID list needed.
+        $this->actingAs($referral->professional->user)->get(route('professional.referral.show', $referral->id))->assertOk()->assertSee('Open emergency identity (audited)');
+        $this->post($url, $reason)->assertOk()->assertSee('Private Test Name');
+        $this->assertDatabaseHas('idv_release_records', ['release_reason' => 'life_threatening_emergency', 'released_to_user_id' => $referral->professional->user_account_id, 'reviewed_at' => null], 'identity_vault');
+
+        // Once the emergency is over, the override closes again.
+        $alert->update(['status' => 'resolved']);
+        $this->get(route('professional.referral.show', $referral->id))->assertOk()->assertDontSee('Open emergency identity (audited)');
+        $this->postJson($url, $reason)->assertForbidden();
+    }
 }
