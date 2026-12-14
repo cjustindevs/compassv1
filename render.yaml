@@ -113,8 +113,6 @@ services:
         value: sync
       - key: BROADCAST_CONNECTION
         value: log
-      - key: CACHE_STORE
-        value: database
       - key: SESSION_DRIVER
         value: database
       - key: SESSION_SECURE_COOKIE
