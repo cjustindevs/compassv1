@@ -22,10 +22,15 @@ class AnnouncementController extends Controller
         $user = $request->user();
         abort_unless($user->is_active && in_array($user->role, ['admin', 'adviser'], true), 403);
 
+        // Advisers switch between reading announcements and writing one (QA). Errors reopen the form.
+        $tab = $request->query('tab') === 'write' || session('errors')?->any() ? 'write' : 'view';
+
         return view($user->role === 'admin' ? 'admin.announcements' : 'adviser.announcements', [
             'admin' => $user,
             'audiences' => $this->announcements->audiences($user),
-            'items' => $this->announcements->managed($user)->paginate(10),
+            'items' => $this->announcements->managed($user)->paginate(10)->appends(['tab' => 'view']),
+            'received' => $user->role === 'adviser' ? $this->announcements->received($user) : collect(),
+            'tab' => $tab,
             'storeRoute' => $user->role.'.announcements.store',
             'destroyRoute' => $user->role.'.announcements.destroy',
         ]);

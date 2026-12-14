@@ -1,4 +1,7 @@
-{{-- Write and manage program announcements (Administrators and Advisers). Needs $audiences, $items, $storeRoute, $destroyRoute. --}}
+{{-- Write and manage program announcements (Administrators and Advisers). Needs $audiences, $items, $storeRoute, $destroyRoute.
+     With $tabbed (Advisers) the page switches between View announcements (received and sent) and Make an announcement. --}}
+@php($tabbed = $tabbed ?? false)
+@php($tab = ($tab ?? 'view') === 'write' ? 'write' : 'view')
 <style>
     .ann-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px; align-items: start; }
     .ann-card { padding: 22px 24px; border-radius: 16px; border: 1px solid #e4e8ee; background: #fff; }
@@ -28,9 +31,24 @@
     .ann-withdraw:hover { background: #fdeceb; }
     .ann-empty { padding: 18px; border-radius: 12px; background: #f7f9f8; font-size: 14px; color: #6b7280; }
     @media (max-width: 1023px) { .ann-grid { grid-template-columns: minmax(0, 1fr); } }
+    .ann-tabs { display: flex; gap: 4px; margin: 0 0 16px; border-bottom: 1px solid #e4e8ee; }
+    .ann-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 16px; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: 14px; font-weight: 600; color: #4b5563; text-decoration: none; }
+    .ann-tabs a:hover { color: #087341; }
+    .ann-tabs a[aria-current="page"] { color: #087341; border-bottom-color: #087341; }
+    .ann-tabs a:focus-visible { outline: 2px solid #087341; outline-offset: 2px; border-radius: 6px; }
+    .ann-count { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #eef2f6; color: #475569; font-size: 12px; line-height: 20px; text-align: center; }
+    .ann-grid.is-tabbed { grid-template-columns: minmax(0, 1fr); max-width: 880px; }
+    .ann-from { color: #087341; font-weight: 600; }
 </style>
 
-<div class="ann-grid">
+@if($tabbed)
+<nav class="ann-tabs" aria-label="Announcements">
+    <a href="{{ request()->url() }}?tab=view" @if($tab === 'view') aria-current="page" @endif><x-ui-icon name="megaphone" /> View announcements <span class="ann-count">{{ $received->count() + $items->total() }}</span></a>
+    <a href="{{ request()->url() }}?tab=write" @if($tab === 'write') aria-current="page" @endif><x-ui-icon name="edit" /> Make an announcement</a>
+</nav>
+@endif
+<div class="ann-grid {{ $tabbed ? 'is-tabbed' : '' }}">
+    @if(! $tabbed || $tab === 'write')
     <section class="ann-card" aria-labelledby="annNew">
         <h2 id="annNew">New announcement</h2>
         <p>Recipients get a notification that opens the full announcement.</p>
@@ -56,12 +74,35 @@
             <div><button type="submit" class="btn-primary admin-button admin-button-primary"><x-ui-icon name="send" /> Send announcement</button></div>
         </form>
     </section>
+    @endif
+
+    @if($tabbed && $tab === 'view')
+    <section class="ann-card" aria-labelledby="annReceived">
+        <h2 id="annReceived">Received</h2>
+        <p>Announcements sent to you by the Administrator.</p>
+        @if($received->isEmpty())
+            <p class="ann-empty">No announcements for you yet.</p>
+        @else
+            <ul class="ann-list">
+                @foreach($received as $item)
+                    <li class="ann-item" id="received-{{ $item->id }}">
+                        <h3>{{ $item->title }}</h3>
+                        <p class="ann-meta"><span class="ann-from">From {{ $item->author?->name ?? 'Former user' }}</span> · {{ $item->created_at->timezone('Asia/Manila')->format('M j, Y g:i A') }}</p>
+                        <p class="ann-body">{{ $item->message }}</p>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+    @endif
+
+    @if(! $tabbed || $tab === 'view')
 
     <section class="ann-card" aria-labelledby="annSent">
-        <h2 id="annSent">Sent announcements</h2>
+        <h2 id="annSent">{{ $tabbed ? 'Sent by you' : 'Sent announcements' }}</h2>
         <p>Withdrawing removes the announcement from everyone's notifications.</p>
         @if($items->isEmpty())
-            <p class="ann-empty">No announcements yet.</p>
+            <p class="ann-empty">No announcements yet.@if($tabbed) <a href="{{ request()->url() }}?tab=write">Make an announcement</a>@endif</p>
         @else
             <ul class="ann-list">
                 @foreach($items as $item)
@@ -85,4 +126,5 @@
             <div style="margin-top:12px">{{ $items->links() }}</div>
         @endif
     </section>
+    @endif
 </div>

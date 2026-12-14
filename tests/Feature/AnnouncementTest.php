@@ -68,7 +68,7 @@ class AnnouncementTest extends TestCase
         [, $otherHelper] = $this->adviserWithHelper();
         $moderator = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
 
-        $this->actingAs($adviserUser)->get(route('adviser.announcements'))->assertOk()
+        $this->actingAs($adviserUser)->get(route('adviser.announcements', ['tab' => 'write']))->assertOk()
             ->assertSee('value="my_helpers"', false)->assertSee('value="moderators"', false)->assertDontSee('value="seeker"', false);
         $this->post(route('adviser.announcements.store'), ['title' => 'Team huddle', 'message' => 'Huddle at 6 PM.', 'audience' => ['seeker']])
             ->assertSessionHasErrors('audience.0');
@@ -102,5 +102,27 @@ class AnnouncementTest extends TestCase
             $this->actingAs($user)->post(route('admin.announcements.store'), ['title' => 'x', 'message' => 'y', 'audience' => ['seeker']])->assertForbidden();
             $this->actingAs($user)->post(route('adviser.announcements.store'), ['title' => 'x', 'message' => 'y', 'audience' => ['moderators']])->assertForbidden();
         }
+    }
+
+    public function test_adviser_switches_between_viewing_and_making_announcements(): void
+    {
+        [$adviserUser] = $this->adviserWithHelper();
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'name' => 'System Administrator']);
+        app(\App\Services\AnnouncementService::class)->post($admin, 'Semester break', 'COMPASS pauses over the break.', ['adviser']);
+        app(\App\Services\AnnouncementService::class)->post($adviserUser, 'Team huddle', 'Huddle at 6 PM.', ['my_helpers']);
+
+        // View announcements opens first: what the Administrator sent and what the Adviser sent, without the form.
+        $this->actingAs($adviserUser)->get(route('adviser.announcements'))->assertOk()
+            ->assertSee('View announcements')->assertSee('Make an announcement')->assertSee('aria-current="page"', false)
+            ->assertSeeInOrder(['Received', 'Semester break', 'From System Administrator', 'Sent by you', 'Team huddle'])
+            ->assertDontSee('name="title"', false);
+        // Make an announcement shows only the form.
+        $this->get(route('adviser.announcements', ['tab' => 'write']))->assertOk()->assertSee('name="title"', false)->assertDontSee('Semester break');
+        // A mistake brings the Adviser back to the form with the message.
+        $this->from(route('adviser.announcements', ['tab' => 'write']))->post(route('adviser.announcements.store'), ['title' => '', 'message' => 'x', 'audience' => ['my_helpers']])
+            ->assertRedirect(route('adviser.announcements', ['tab' => 'write']));
+        $this->get(route('adviser.announcements'))->assertSee('name="title"', false);
+        // The Administrator's page is unchanged: form and list side by side.
+        $this->actingAs($admin)->get(route('admin.announcements'))->assertOk()->assertSee('name="title"', false)->assertSee('Sent announcements')->assertDontSee('Make an announcement');
     }
 }

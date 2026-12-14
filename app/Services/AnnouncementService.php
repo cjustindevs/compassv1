@@ -88,6 +88,15 @@ class AnnouncementService
         });
     }
 
+    /** Announcements sent to this user by someone else (newest first), from the notifications they received. */
+    public function received(User $user, int $limit = 30)
+    {
+        $ids = Notification::withoutGlobalScopes()->where('user_account_id', $user->id)->where('popup_event_key', 'like', 'announcement:%')
+            ->pluck('popup_event_key')->map(fn ($key) => (int) substr($key, strlen('announcement:')))->filter()->unique();
+
+        return Announcement::with('author')->whereIn('id', $ids)->where('author_user_id', '!=', $user->id)->latest()->latest('id')->limit($limit)->get();
+    }
+
     /** Announcements the user may manage: Administrators see all; Advisers see their own. */
     public function managed(User $user)
     {
