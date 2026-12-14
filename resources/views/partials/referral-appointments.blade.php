@@ -38,10 +38,10 @@
         <form method="POST" action="{{ route('professional.referral.appointment',$referral) }}" class="ru-grid ru-appointment-form">
             @csrf
             <h4 class="ru-span">{{ $current->isNotEmpty() ? 'Change the appointment' : 'Set an appointment' }}</h4>
-            <label>Meeting format<select name="meeting_format" required><option value="in_person">In person</option><option value="video">Video call</option><option value="phone">Phone call</option></select></label>
+            <label>Meeting format<select name="meeting_format" required>@foreach($formatLabels as $value => $label)<option value="{{ $value }}" @selected(old('meeting_format') === $value)>{{ $label }}</option>@endforeach</select></label>
             <span aria-hidden="true"></span>
-            <label>Starts (PHT)<input type="datetime-local" name="starts_at" required value="{{ old('starts_at') }}"></label>
-            <label>Ends (PHT)<input type="datetime-local" name="ends_at" required value="{{ old('ends_at') }}"></label>
+            <label>Starts (PHT)<input type="datetime-local" name="starts_at" required min="{{ now('Asia/Manila')->format('Y-m-d\TH:i') }}" value="{{ old('starts_at') }}"></label>
+            <label>Ends (PHT)<input type="datetime-local" name="ends_at" required min="{{ now('Asia/Manila')->format('Y-m-d\TH:i') }}" value="{{ old('ends_at') }}"></label>
             <label class="ru-span">Where or how to join<textarea name="meeting_details" required maxlength="2000" placeholder="Meeting place or how to join the call. Do not include clinical notes.">{{ old('meeting_details') }}</textarea></label>
             @if($errors->any())<p role="alert" class="ru-error ru-span">{{ $errors->first() }}</p>@endif
             <div class="ru-span ru-form-foot"><button type="submit">Save appointment</button><p class="ru-muted">Saving a new time keeps the previous one in Earlier times.</p></div>

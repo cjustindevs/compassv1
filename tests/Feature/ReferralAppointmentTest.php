@@ -67,4 +67,36 @@ class ReferralAppointmentTest extends TestCase
         $this->actingAs(User::factory()->create(['role'=>'professional','is_active'=>true]));
         $this->postJson(route('professional.referral.appointment',$referral),$this->data())->assertForbidden();
     }
+
+    public function test_a_rejected_time_returns_to_the_form_with_a_message_instead_of_an_error_page(): void
+    {
+        $first = $this->referral();
+        $page = route('professional.referral.show', $first);
+
+        // A start time that has already passed.
+        $past = array_replace($this->data(), ['starts_at' => now('Asia/Manila')->subHour()->format('Y-m-d\TH:i'), 'ends_at' => now('Asia/Manila')->addHour()->format('Y-m-d\TH:i')]);
+        $this->from($page)->post(route('professional.referral.appointment', $first), $past)
+            ->assertRedirect($page)->assertSessionHasErrors(['starts_at' => 'Choose a start time that has not passed yet.'])->assertSessionHasInput('meeting_details');
+
+        // An end time before the start.
+        $backwards = array_replace($this->data(), ['ends_at' => now('Asia/Manila')->addDays(2)->setTime(9, 0)->format('Y-m-d\TH:i')]);
+        $this->from($page)->post(route('professional.referral.appointment', $first), $backwards)
+            ->assertRedirect($page)->assertSessionHasErrors(['ends_at' => 'Choose an end time after the start time.']);
+
+        // A time that overlaps another of this Professional's appointments.
+        $this->post(route('professional.referral.appointment', $first), $this->data())->assertSessionHasNoErrors();
+        $second = $first->replicate();
+        $second->save();
+        $consent = ConsentRecord::where('referral_id', $first->id)->first()->replicate();
+        $consent->referral_id = $second->id;
+        $consent->save();
+        $this->from($page)->post(route('professional.referral.appointment', $second), $this->data())
+            ->assertRedirect($page)->assertSessionHasErrors(['starts_at' => 'This time overlaps another of your appointments. Choose a different time.']);
+
+        // A referral that can no longer be scheduled (consent withdrawn) also returns to the form.
+        $second->update(['help_seeker_consent' => false]);
+        $this->from($page)->post(route('professional.referral.appointment', $second), $this->data())
+            ->assertRedirect($page)->assertSessionHasErrors('appointment');
+        $this->assertDatabaseCount('referral_appointments', 1);
+    }
 }

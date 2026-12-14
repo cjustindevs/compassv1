@@ -14,7 +14,17 @@ class ProfessionalReferralController extends Controller
     public function schedule(Request $request, Referral $referral)
     {
         $data = $request->validate(['meeting_format'=>'nullable|in:in_person,video,phone','starts_at'=>'required|date_format:Y-m-d\\TH:i','ends_at'=>'required|date_format:Y-m-d\\TH:i','meeting_details'=>'required|string|max:2000']);
-        app(\App\Services\ReferralAppointmentService::class)->schedule($referral, $data);
+        try {
+            app(\App\Services\ReferralAppointmentService::class)->schedule($referral, $data);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            // A referral that changed state (consent withdrawn, completion pending, appointment started)
+            // returns the Professional to the form with the reason. API callers keep the status code.
+            if ($request->expectsJson() || $e->getStatusCode() !== 409) {
+                throw $e;
+            }
+
+            return back()->withInput()->withErrors(['appointment' => $e->getMessage() ?: 'This appointment can no longer be changed. Refresh the page.']);
+        }
         return back()->with('success','Appointment saved. The seeker has been notified.');
     }
 

@@ -59,16 +59,24 @@ class ReferralAppointmentService
             // Serialize all calendar changes for this professional, including different referrals.
             PsychologyProfessional::whereKey($professionalId)->lockForUpdate()->firstOrFail();
             $referral = Referral::whereKey($referral->id)->lockForUpdate()->firstOrFail();
-            abort_unless($referral->professional_id === $professionalId && $referral->approved_at && $referral->help_seeker_consent && in_array($referral->status, ['accepted', 'in_progress'], true), 409);
+            abort_unless($referral->professional_id === $professionalId && $referral->approved_at && $referral->help_seeker_consent && in_array($referral->status, ['accepted', 'in_progress'], true), 409, 'This referral can no longer be scheduled. Refresh the page to see its current status.');
             abort_unless(app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id), 409, 'Current referral consent is required.');
             abort_if($referral->hasPendingCompletion(), 409, 'Awaiting Adviser completion review. Request follow-up before changing the appointment.');
             $start = Carbon::parse($data['starts_at'], 'Asia/Manila')->utc();
             $end = Carbon::parse($data['ends_at'], 'Asia/Manila')->utc();
-            abort_unless($start->isFuture() && $end->greaterThan($start), 422, 'Choose a future start and an end after the start.');
+            // Time problems go back to the form as field errors, not a bare error page.
+            if (! $start->isFuture()) {
+                throw ValidationException::withMessages(['starts_at' => 'Choose a start time that has not passed yet.']);
+            }
+            if (! $end->greaterThan($start)) {
+                throw ValidationException::withMessages(['ends_at' => 'Choose an end time after the start time.']);
+            }
             $current = ReferralAppointment::where('referral_id', $referral->id)->where('status', 'scheduled')->lockForUpdate()->first();
             abort_if($current && $current->starts_at->isPast(), 409, 'A started appointment cannot be rescheduled.');
-            abort_if(ReferralAppointment::where('professional_id', $professionalId)->where('status', 'scheduled')
-                ->where('referral_id', '!=', $referral->id)->where('starts_at', '<', $end)->where('ends_at', '>', $start)->exists(), 422, 'This time overlaps another appointment.');
+            if (ReferralAppointment::where('professional_id', $professionalId)->where('status', 'scheduled')
+                ->where('referral_id', '!=', $referral->id)->where('starts_at', '<', $end)->where('ends_at', '>', $start)->exists()) {
+                throw ValidationException::withMessages(['starts_at' => 'This time overlaps another of your appointments. Choose a different time.']);
+            }
             if ($current) {
                 $current->update(['status' => 'rescheduled']);
             }
