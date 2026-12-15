@@ -95,11 +95,23 @@ class SystemHealthMonitor
         }
         $since = now()->subDay();
         $sent = StaffMail::whereNotNull('sent_at')->where('sent_at', '>=', $since)->count();
-        $failed = StaffMail::whereNull('sent_at')->whereNotNull('failure_code')->where('failure_code', '!=', 'non_deliverable_address')->where('updated_at', '>=', $since)->count();
+        $failures = StaffMail::whereNull('sent_at')->whereNotNull('failure_code')->where('failure_code', '!=', 'non_deliverable_address')->where('updated_at', '>=', $since);
+        $failed = (clone $failures)->count();
+        // A failure is old news once a later email went out: the provider works again (for example after the settings were fixed).
+        $lastSent = StaffMail::whereNotNull('sent_at')->max('sent_at');
+        $unresolved = $lastSent ? (clone $failures)->where('updated_at', '>', $lastSent)->count() : $failed;
         $stuck = StaffMail::whereNull('sent_at')->whereNull('failure_code')->where('available_at', '<=', now()->subMinutes(15))->count();
-        $status = $failed > 0 ? 'warning' : ($stuck > 0 ? 'warning' : 'healthy');
+        $schedulerStopped = $stuck && now()->timestamp - (int) Cache::get(self::SCHEDULER_KEY, 0) > 900;
+        $status = $unresolved > 0 || $stuck > 0 ? 'warning' : 'healthy';
+        $detail = $sent.' sent · '.$failed.' failed (24h)';
+        if ($failed && ! $unresolved) {
+            $detail .= ' · delivering again since '.\Illuminate\Support\Carbon::parse($lastSent)->timezone('Asia/Manila')->format('M j, g:i A');
+        }
+        if ($stuck) {
+            $detail .= ' · '.$stuck.' waiting over 15 min'.($schedulerStopped ? ' because background tasks are not running' : '');
+        }
 
-        return $this->service('mail', 'Email delivery', $status, $sent.' sent · '.$failed.' failed (24h)'.($stuck ? ' · '.$stuck.' waiting over 15 min' : ''));
+        return $this->service('mail', 'Email delivery', $status, $detail);
     }
 
     private function voice(): array

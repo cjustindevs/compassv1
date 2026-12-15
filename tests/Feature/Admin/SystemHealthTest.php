@@ -73,6 +73,34 @@ class SystemHealthTest extends TestCase
             ->assertDontSee('Background tasks are not running');
     }
 
+    public function test_email_is_healthy_again_once_a_later_email_is_delivered(): void
+    {
+        $administrator = User::factory()->create(['role' => 'admin']);
+        \Illuminate\Support\Facades\Cache::forever(SystemHealthMonitor::SCHEDULER_KEY, now()->timestamp);
+        $failed = \App\Models\StaffMail::create(['user_id' => $administrator->id, 'event_key' => 'before-setup', 'payload' => ['email' => 'x@gmail.com'],
+            'available_at' => now(), 'attempts' => 5, 'failure_code' => 'non_delivering_mailer']);
+        $failed->forceFill(['updated_at' => now()->subHours(3)])->saveQuietly();
+
+        $mail = fn () => collect((new SystemHealthMonitor)->snapshot()['services'])->firstWhere('id', 'mail');
+        $this->assertSame('warning', $mail()['status'], 'No email has gone out since the failure.');
+
+        \App\Models\StaffMail::create(['user_id' => $administrator->id, 'event_key' => 'after-setup', 'payload' => ['email' => 'x@gmail.com'],
+            'available_at' => now(), 'attempts' => 1, 'sent_at' => now()->subHour()]);
+        $this->assertSame('healthy', $mail()['status']);
+        $this->assertStringStartsWith('1 sent · 1 failed (24h) · delivering again since', $mail()['metric']);
+    }
+
+    public function test_waiting_email_points_at_the_stopped_background_tasks(): void
+    {
+        $administrator = User::factory()->create(['role' => 'admin']);
+        \App\Models\StaffMail::create(['user_id' => $administrator->id, 'event_key' => 'waiting', 'payload' => ['email' => 'x@gmail.com'],
+            'available_at' => now()->subHour(), 'attempts' => 0]);
+
+        $mail = collect((new SystemHealthMonitor)->snapshot()['services'])->firstWhere('id', 'mail');
+        $this->assertSame('warning', $mail['status']);
+        $this->assertStringContainsString('1 waiting over 15 min because background tasks are not running', $mail['metric']);
+    }
+
     public function test_dashboard_status_card_names_the_services_that_need_attention(): void
     {
         $snapshot = (new SystemHealthMonitor)->snapshot();
