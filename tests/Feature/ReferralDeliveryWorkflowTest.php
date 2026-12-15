@@ -250,14 +250,14 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $this->actingAs(User::find($professional->user_account_id))
             ->post(route('professional.referral.accept', $referral->id), ['starts_at' => now()->addDays(2)->format('Y-m-d\TH:i'), 'ends_at' => now()->addDays(2)->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'video', 'meeting_details' => 'Secure link provided by professional.'])
             ->assertRedirect();
-        $this->assertSame(Referral::STATUS_ACCEPTED, $referral->fresh()->status);
+        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->fresh()->status);
 
         // A repeat recommendation must not drag an accepted case back to review.
         $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $referral->session_id), [
             'summary' => 'Late duplicate submission.',
         ])->assertStatus(409);
 
-        $this->assertSame(Referral::STATUS_ACCEPTED, $referral->fresh()->status);
+        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->fresh()->status);
         $this->assertSame(1, Referral::where('session_id', $referral->session_id)->count());
     }
 
@@ -659,7 +659,7 @@ class ReferralDeliveryWorkflowTest extends TestCase
             ->post(route('professional.referral.accept', $referral->id), ['starts_at' => now()->addDays(2)->format('Y-m-d\TH:i'), 'ends_at' => now()->addDays(2)->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'video', 'meeting_details' => 'Secure link provided by professional.'])
             ->assertRedirect();
 
-        $this->assertSame(Referral::STATUS_ACCEPTED, $referral->fresh()->status);
+        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->fresh()->status);
 
         // The seeker is the person the referral exists for and must be told.
         $this->assertDatabaseHas('notifications', [

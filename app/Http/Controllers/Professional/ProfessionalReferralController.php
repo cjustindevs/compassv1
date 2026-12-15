@@ -105,7 +105,7 @@ class ProfessionalReferralController extends Controller
             Notification::create([
                 'user_account_id' => $referral->adviser->user_account_id,
                 'title' => 'Referral Accepted',
-                'message' => 'A professional has accepted the referral for ' . $alias . '.',
+                'message' => 'A professional accepted the referral for ' . $alias . ', set the first appointment and started the case.',
                 'notification_type' => 'referral',
                 'type_icon' => 'fa-circle-check',
                 'link' => '/adviser/referral/' . $referral->id,
@@ -124,8 +124,8 @@ class ProfessionalReferralController extends Controller
             ]);
         }
 
-        return redirect()->route('professional.referrals')
-            ->with('success', 'Referral accepted successfully. Start the case when ready.');
+        return redirect()->route('professional.cases.show', $referral->fresh()->case_reference)
+            ->with('success', 'Referral accepted. The case is open and the Seeker was told about the appointment.');
     }
 
     public function decline(Request $request, $id)

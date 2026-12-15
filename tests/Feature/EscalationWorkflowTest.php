@@ -184,10 +184,10 @@ class EscalationWorkflowTest extends TestCase
         $referral = $service->forwardToProfessional($referral);
         $this->actingAs($professional->user);
         $referral = $service->acceptReferral($referral, $professional, ['starts_at' => now('Asia/Manila')->addDay()->format('Y-m-d\TH:i'), 'ends_at' => now('Asia/Manila')->addDay()->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'video', 'meeting_details' => 'Open your secure appointment page.']);
-        $this->assertSame(Referral::STATUS_ACCEPTED, $referral->status);
+        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->status);
 
         $referral = $service->updateReferralOutcome($referral, ['status' => Referral::STATUS_COMPLETED, 'outcome' => 'Care transferred', 'follow_up_required' => false]);
-        $this->assertSame(Referral::STATUS_ACCEPTED, $referral->status);
+        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->status);
         $report = $referral->completionReviews()->sole();
         $this->actingAs($adviser->user)->post(route('referrals.completion.review', $report), ['decision' => 'confirmed', 'review_notes' => 'Reviewed the documented outcome.', 'appointments_action' => 'cancelled', 'appointments_reason' => 'Test appointment no longer needed; outcome documented.'])->assertSessionHasNoErrors();
         $referral->refresh();

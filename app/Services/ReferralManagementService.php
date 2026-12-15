@@ -558,9 +558,10 @@ class ReferralManagementService
     private function recordAcceptance(Referral $referral, PsychologyProfessional $professional): Referral
     {
         abort_unless(Auth::user()?->role === 'professional' && Auth::user()?->is_active && Auth::user()?->psychologyProfessional?->id === $professional->id && $referral->professional_id === $professional->id && $referral->approved_at && $referral->help_seeker_consent && $referral->status === Referral::STATUS_PENDING_PROFESSIONAL, 403);
+        // Panel comment (Dec 15): accepting starts the case; there is no separate "Start case" step.
         $referral->forceFill([
             'professional_id' => $professional->id,
-            'status' => Referral::STATUS_ACCEPTED,
+            'status' => Referral::STATUS_IN_PROGRESS,
             'accepted_at' => now(),
         ])->save();
 
@@ -571,7 +572,7 @@ class ReferralManagementService
         $this->notifySeeker(
             $referral,
             'A professional has accepted your referral',
-            'A psychology professional has picked up your referral. Your adviser will help coordinate the next steps with you.'
+            'A psychology Professional accepted your referral and set your first appointment. See Referrals and appointments for the time and how to join.'
         );
 
         return $referral->refresh();

@@ -224,11 +224,12 @@ class ProfessionalModuleTest extends TestCase
                 'meeting_details' => 'Use the approved appointment link.',
             ]);
 
-        $response->assertRedirect(route('professional.referrals'));
+        $response->assertRedirectContains('/professional/case/');
 
+        // Accepting starts the case: there is no separate Start case step.
         $this->assertDatabaseHas('referrals', [
             'id' => $this->pendingReferral->id,
-            'status' => Referral::STATUS_ACCEPTED,
+            'status' => Referral::STATUS_IN_PROGRESS,
         ]);
 
         $this->assertDatabaseHas('notifications', [
