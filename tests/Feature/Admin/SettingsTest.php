@@ -68,11 +68,46 @@ class SettingsTest extends TestCase
             ->assertSee(route('admin.two-factor'), false)
             ->assertSee('English')
             ->assertSee('Safari on macOS')
-            ->assertSee('Session revocation is not implemented.')
+            ->assertSee('Only this device is signed in.')
             ->assertSee(route('password.update'))
             ->assertSee(route('admin.settings.preference.update'))
             ->assertSee('aria-current="page"', false)
-            ->assertDontSee('Sign out all other sessions');
+            ->assertDontSee('Sign out other sessions');
+    }
+
+    public function test_administrator_can_sign_out_every_other_session_with_their_password(): void
+    {
+        $administrator = User::factory()->create(['role' => 'admin', 'password' => 'Synthetic#Pass1']);
+        $other = User::factory()->create(['role' => 'adviser']);
+        $row = fn (string $id, int $user) => \Illuminate\Support\Facades\DB::table('sessions')->insert(['id' => $id, 'user_id' => $user,
+            'ip_address' => null, 'user_agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/120.0', 'payload' => '', 'last_activity' => now()->timestamp]);
+        $row('lost-laptop', $administrator->id);
+        $row('api-synthetic', $administrator->id);
+        $row('someone-else', $other->id);
+
+        $this->actingAs($administrator)->from(route('admin.settings'))
+            ->post(route('admin.settings.sessions.sign-out-others'), ['current_password' => 'Wrong#Pass1'])
+            ->assertSessionHasErrorsIn('signOutSessions', 'current_password');
+        $this->assertSame(2, \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $administrator->id)->count());
+
+        $this->post(route('admin.settings.sessions.sign-out-others'), ['current_password' => 'Synthetic#Pass1'])
+            ->assertRedirect(route('admin.settings'))
+            ->assertSessionHas('profile_status', 'Signed out of 2 other sessions. Only this device is signed in now.');
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('sessions')->where('user_id', $administrator->id)->count());
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'someone-else')->exists(), 'Other accounts are untouched.');
+        $this->assertDatabaseHas('audit_logs', ['user_account_id' => $administrator->id, 'action' => 'admin_sessions_signed_out']);
+    }
+
+    public function test_changing_a_password_signs_out_the_accounts_other_devices(): void
+    {
+        $user = User::factory()->create(['role' => 'admin', 'password' => 'Synthetic#Pass1']);
+        \Illuminate\Support\Facades\DB::table('sessions')->insert(['id' => 'old-device', 'user_id' => $user->id, 'ip_address' => null,
+            'user_agent' => 'Mozilla/5.0', 'payload' => '', 'last_activity' => now()->timestamp]);
+
+        $this->actingAs($user)->from(route('admin.settings'))->put(route('password.update'), [
+            'current_password' => 'Synthetic#Pass1', 'password' => 'Changed#Pass2', 'password_confirmation' => 'Changed#Pass2',
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse(\Illuminate\Support\Facades\DB::table('sessions')->where('id', 'old-device')->exists());
     }
 
     public function test_administrator_can_persist_supported_account_preferences(): void

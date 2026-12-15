@@ -23,6 +23,8 @@ class PasswordController extends Controller
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+        // A changed password ends every other signed-in device, so an old or stolen session stops working.
+        app(\App\Services\LoginSessionService::class)->revokeOthers($request->user(), $request->session()->getId());
 
         if ($request->user()->role === 'admin') app(\App\Services\AuditLogger::class)->record($request->user(),\App\Services\AuditLogger::PASSWORD_CHANGED,'authentication','Administrator password changed.',$request);
         return back()->with('status', 'password-updated');

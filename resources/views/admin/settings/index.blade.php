@@ -341,6 +341,7 @@
         id="active-admin-sessions-dialog"
         title="Active sessions"
         description="Devices currently associated with your COMPASS account."
+        :open-on-load="$errors->signOutSessions->isNotEmpty()"
     >
         <div class="admin-dialog-body active-session-list">
             @if ($sessionLoadFailed)
@@ -367,10 +368,22 @@
                 </article>
             @endforeach
 
-            <div class="report-operation-note" role="note">
-
-                <p>Session revocation is not implemented. No Sign out control is shown until a protected backend action exists.</p>
-            </div>
+            @if ($activeSessions->where('current', false)->isNotEmpty() || $errors->signOutSessions->any())
+                <form method="POST" action="{{ route('admin.settings.sessions.sign-out-others') }}" class="settings-sign-out-others">
+                    @csrf
+                    <p>Sign out every other device. Use this if a device was lost or you do not recognise a session. This device stays signed in.</p>
+                    <label class="admin-field">
+                        <span>Current password</span>
+                        <input name="current_password" type="password" autocomplete="current-password" required>
+                    </label>
+                    @error('current_password', 'signOutSessions') <p class="field-validation" role="alert">{{ $message }}</p> @enderror
+                    <button class="admin-button admin-button-danger" type="submit">Sign out other sessions</button>
+                </form>
+            @else
+                <div class="report-operation-note" role="note">
+                    <p>Only this device is signed in. Changing your password also signs out every other device.</p>
+                </div>
+            @endif
         </div>
         <footer class="admin-dialog-footer">
             <button class="admin-button admin-button-primary" type="button" data-dialog-close>Done</button>

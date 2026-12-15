@@ -139,7 +139,7 @@
 
                 <div class="report-operation-note" role="note">
 
-                    <p>This preview intentionally shows metadata only. Use the activity report above for filtered operational records. Catalog exports are not configured.</p>
+                    <p>This preview shows the report's source and latest activity. Use Export (CSV) or Print on the report card for the summary itself; it never includes names, contact details or session notes.</p>
                 </div>
             </div>
             <footer class="admin-dialog-footer">

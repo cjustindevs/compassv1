@@ -34,6 +34,16 @@ class LoginSessionService
         }, 3);
     }
 
+    /** Every session of this account except the one in use (web and API), e.g. after a password change. Returns how many ended. */
+    public function revokeOthers(User $user, string $currentSessionId): int
+    {
+        return DB::transaction(function () use ($user, $currentSessionId) {
+            User::whereKey($user->id)->lockForUpdate()->first();
+
+            return DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $currentSessionId)->delete();
+        }, 3);
+    }
+
     public function revoke(User $user, ?string $webSessionId = null): void
     {
         DB::transaction(function () use ($user, $webSessionId) {

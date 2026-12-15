@@ -59,6 +59,22 @@ class SettingsController extends Controller
     }
 
     /**
+     * Sign this Administrator out everywhere except the device in use (for example a lost laptop or a
+     * session someone else may have). Needs the current password. API tokens are signed out too.
+     */
+    public function signOutOtherSessions(Request $request, AuditLogger $audit): RedirectResponse
+    {
+        $request->validateWithBag('signOutSessions', ['current_password' => ['required', 'current_password']]);
+        $removed = app(\App\Services\LoginSessionService::class)->revokeOthers($request->user(), $request->session()->getId());
+        $audit->record($request->user(), 'admin_sessions_signed_out', 'security',
+            'Administrator signed out '.$removed.' other '.($removed === 1 ? 'session' : 'sessions').'.', $request);
+
+        return redirect()->route('admin.settings')->with('profile_status', $removed
+            ? 'Signed out of '.$removed.' other '.($removed === 1 ? 'session' : 'sessions').'. Only this device is signed in now.'
+            : 'No other sessions were signed in. Only this device is signed in.');
+    }
+
+    /**
      * Update the Administrator's own name and email. Changing the email needs the current password.
      */
     public function updateProfile(Request $request, AuditLogger $audit): RedirectResponse
