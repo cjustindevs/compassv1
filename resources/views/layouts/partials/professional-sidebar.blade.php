@@ -17,22 +17,16 @@
     <nav class="sidebar-nav">
         <div class="nav-section">Work</div>
         <a href="{{ route('professional.dashboard') }}" class="nav-item {{ request()->routeIs('professional.dashboard') ? 'active' : '' }}">
-            <x-ui-icon name="dashboard"  /><span class="nav-text">Dashboard</span>
+            <x-ui-icon name="dashboard"  /><span class="nav-text">Today</span>
         </a>
-        <a href="{{ route('professional.referrals') }}" class="nav-item {{ request()->routeIs('professional.referrals*', 'professional.referral*') ? 'active' : '' }}">
-            <x-ui-icon name="clipboard"  /><span class="nav-text">Referrals</span>
+        <a href="{{ route('professional.referrals') }}" class="nav-item {{ request()->routeIs('professional.referrals*', 'professional.referral*', 'professional.cases*', 'professional.transfer*') ? 'active' : '' }}">
+            <x-ui-icon name="users"  /><span class="nav-text">My Seekers</span>
             @if($pending > 0)
-                <span class="nav-badge warning" id="pendingBadge">{{ $pending }}</span>
-            @endif
-        </a>
-        <a href="{{ route('professional.cases') }}" class="nav-item {{ request()->routeIs('professional.cases*') ? 'active' : '' }}">
-            <x-ui-icon name="folder"  /><span class="nav-text">Cases</span>
-            @if($active > 0)
-                <span class="nav-badge" id="activeBadge">{{ $active }}</span>
+                <span class="nav-badge warning" id="pendingBadge" title="New referrals waiting for your answer">{{ $pending }}</span>
             @endif
         </a>
         <a href="{{ route('professional.reports') }}" class="nav-item {{ request()->routeIs('professional.reports*') ? 'active' : '' }}">
-            <x-ui-icon name="bar-chart"  /><span class="nav-text">Reports</span>
+            <x-ui-icon name="bar-chart"  /><span class="nav-text">My numbers</span>
         </a>
 
         <div class="nav-section">Account</div>

@@ -36,27 +36,9 @@ class ProfessionalReferralController extends Controller
             abort(403, 'No psychology professional profile found for this account.');
         }
 
-        $referrals = Referral::with(['session.seeker:id,id,generated_alias', 'helper:id,id,first_name,last_name', 'adviser:id,id,first_name,last_name'])
-            ->professionalAuthorized()->where('professional_id', $professional->id)
-            ->orderByDesc('created_at')
-            ->limit(100)
-            ->get();
-
-        // Group by pipeline stage
-        $pending = $referrals->where('status', Referral::STATUS_PENDING_PROFESSIONAL);
-        $accepted = $referrals->where('status', Referral::STATUS_ACCEPTED);
-        $inProgress = $referrals->where('status', Referral::STATUS_IN_PROGRESS);
-        $completed = $referrals->whereIn('status', Referral::COMPLETED_STATUSES);
-        $declined = $referrals->where('status', Referral::STATUS_DECLINED);
-
-        return view('professional.referrals', compact(
-            'referrals',
-            'pending',
-            'accepted',
-            'inProgress',
-            'completed',
-            'declined'
-        ));
+        return view('professional.my-seekers', app(\App\Services\ProfessionalSeekerList::class)->for($professional) + [
+            'tab' => in_array(request('tab'), ['new', 'active', 'completed'], true) ? request('tab') : 'new',
+        ]);
     }
 
     public function show($id)

@@ -173,9 +173,10 @@ class ProfessionalModuleTest extends TestCase
         $response = $this->actingAs($this->professionalUser)->get(route('professional.referrals'));
 
         $response->assertOk();
-        $response->assertSee('Referral Management');
-        $response->assertSee('Pending');
+        $response->assertSee('My Seekers');
+        $response->assertSee('New referrals');
         $response->assertSee('TestAlias42');
+        $response->assertViewHas('tab', 'new');
     }
 
     public function test_referral_detail_renders_for_owned_referral(): void
@@ -314,11 +315,34 @@ class ProfessionalModuleTest extends TestCase
         $nav = substr($html, strpos($html, '<nav class="sidebar-nav">'));
         $nav = substr($nav, 0, strpos($nav, '</nav>'));
         preg_match_all('/<span class="nav-text">([^<]+)<\/span>/', $nav, $items);
-        $this->assertSame(['Dashboard', 'Referrals', 'Cases', 'Reports', 'Notifications', 'Settings'], $items[1]);
+        $this->assertSame(['Today', 'My Seekers', 'My numbers', 'Notifications', 'Settings'], $items[1]);
         preg_match_all('/<div class="nav-section">([^<]+)<\/div>/', $nav, $sections);
         $this->assertSame(['Work', 'Account'], $sections[1]);
         $this->assertMatchesRegularExpression('/<a href="'.preg_quote(route('professional.profile'), '/').'" class="sidebar-user[ "]/', $html);
         $this->assertStringNotContainsString('Available for referrals', $html);
+    }
+
+    public function test_my_seekers_lists_new_active_and_completed_with_next_appointment(): void
+    {
+        $active = $this->pendingReferral->replicate();
+        $active->fill(['status' => Referral::STATUS_IN_PROGRESS, 'accepted_at' => now()->subDay(), 'referral_reason' => 'Active care reason.'])->save();
+        \App\Models\ReferralAppointment::create([
+            'referral_id' => $active->id, 'professional_id' => $this->professional->id, 'created_by' => $this->professionalUser->id,
+            'starts_at' => now()->addDays(3)->setTime(9, 0), 'ends_at' => now()->addDays(3)->setTime(10, 0),
+            'meeting_details' => 'Room 2', 'status' => 'scheduled',
+        ]);
+
+        $response = $this->actingAs($this->professionalUser)->get(route('professional.referrals'))->assertOk();
+        $response->assertViewHas('pending', fn ($rows) => $rows->pluck('id')->all() === [$this->pendingReferral->id]);
+        $response->assertViewHas('active', fn ($rows) => $rows->pluck('id')->all() === [$active->id]);
+        $response->assertViewHas('completed', fn ($rows) => $rows->count() === 1);
+        $response->assertSee('id="seekerSearch"', false)->assertSee('data-alias="testalias42"', false)
+            ->assertSee('Next appointment:')->assertSee('Schedule and accept');
+
+        $html = $this->get(route('professional.cases'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/id="panel-active" data-seeker-panel="active"/', $html);
+        $this->assertMatchesRegularExpression('/tab-panel hidden" id="panel-new"/', $html);
+        $this->get(route('professional.referrals', ['tab' => 'completed']))->assertOk()->assertViewHas('tab', 'completed');
     }
 
     public function test_cases_page_lists_active_cases(): void
@@ -328,7 +352,8 @@ class ProfessionalModuleTest extends TestCase
         $response = $this->actingAs($this->professionalUser)->get(route('professional.cases'));
 
         $response->assertOk();
-        $response->assertSee('Active Cases');
+        $response->assertSee('In your care');
+        $response->assertViewHas('tab', 'active');
         $response->assertSee('TestAlias42');
         $response->assertSee('#'.$this->pendingReferral->id);
     }

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>COMPASS – Referrals</title>
+    <title>COMPASS – My Seekers</title>
 
     @vite(['resources/js/app.js'])
     <style>
@@ -250,6 +250,17 @@
             .card { padding: 16px; }
             .modal-box { padding: 20px 16px; }
         }
+        .seeker-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+        .seeker-toolbar .pipeline-tabs { margin-bottom: 0; }
+        .seeker-search { position: relative; min-width: 240px; }
+        .seeker-search input { width: 100%; padding: 8px 14px; border: 1px solid var(--gray-200); border-radius: 20px; font-size: 14px; background: white; }
+        .seeker-search input:focus { outline: none; border-color: var(--green-500); box-shadow: 0 0 0 3px rgba(4,160,82,0.15); }
+        .referral-item .next-line { font-size: 13px; color: var(--gray-700); margin-top: 2px; }
+        .referral-item .next-line strong { font-weight: 600; }
+        .panel-subhead { font-size: 13px; font-weight: 600; color: var(--gray-500); margin: 16px 0 4px; padding: 0 16px; }
+        .search-empty { display: none; text-align: center; padding: 24px; color: var(--gray-500); font-size: 14px; }
+        .search-empty.show { display: block; }
+        @media (max-width: 768px) { .seeker-search { min-width: 0; width: 100%; } }
     </style>
     @vite(['resources/css/app.css'])
     @include('partials.ui-assets')
@@ -262,56 +273,53 @@
 
     <main class="main-content">
 
-        <!-- Top Bar -->
         <div class="flex items-center justify-between mb-6">
             <div class="flex items-center gap-4">
                 <button class="hamburger" id="hamburgerBtn" aria-label="Open navigation" aria-controls="sidebar">
                     <x-ui-icon name="menu"  />
                 </button>
                 <div>
-                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">Referral Management</h1>
+                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">My Seekers</h1>
                     <p class="text-sm text-gray-500 hidden sm:block">
-                        Review, accept, or decline referrals assigned to you
+                        New referrals, Seekers in your care and completed referrals in one list
                     </p>
                 </div>
             </div>
         </div>
 
-        <!-- Pipeline Tabs -->
-        <div class="pipeline-tabs">
-            <a href="#pending" class="pipeline-tab active" data-tab="pending">
-                <x-ui-icon name="clock"  /> Pending <span class="count">{{ $pending->count() }}</span>
-            </a>
-            <a href="#accepted" class="pipeline-tab" data-tab="accepted">
-                <x-ui-icon name="check"  /> Accepted <span class="count">{{ $accepted->count() }}</span>
-            </a>
-            <a href="#in_progress" class="pipeline-tab" data-tab="in_progress">
-                <x-ui-icon name="spinner" class="ui-spin" /> In Progress <span class="count">{{ $inProgress->count() }}</span>
-            </a>
-            <a href="#completed" class="pipeline-tab" data-tab="completed">
-                <x-ui-icon name="check-circle"  /> Completed <span class="count">{{ $completed->count() }}</span>
-            </a>
-            <a href="#declined" class="pipeline-tab" data-tab="declined">
-                <x-ui-icon name="close"  /> Declined <span class="count">{{ $declined->count() }}</span>
-            </a>
+        <div class="seeker-toolbar">
+            <div class="pipeline-tabs" role="tablist" aria-label="My Seekers">
+                <a href="#new" class="pipeline-tab {{ $tab === 'new' ? 'active' : '' }}" data-tab="new" role="tab">
+                    <x-ui-icon name="clock"  /> New <span class="count">{{ $pending->count() }}</span>
+                </a>
+                <a href="#active" class="pipeline-tab {{ $tab === 'active' ? 'active' : '' }}" data-tab="active" role="tab">
+                    <x-ui-icon name="user-check"  /> Active <span class="count">{{ $active->count() }}</span>
+                </a>
+                <a href="#completed" class="pipeline-tab {{ $tab === 'completed' ? 'active' : '' }}" data-tab="completed" role="tab">
+                    <x-ui-icon name="check-circle"  /> Completed <span class="count">{{ $completed->count() }}</span>
+                </a>
+            </div>
+            <div class="seeker-search">
+                <input type="search" id="seekerSearch" placeholder="Search by alias" aria-label="Search by alias" autocomplete="off">
+            </div>
         </div>
 
-        <!-- Pending Referrals -->
-        <div class="card mb-6 tab-panel" id="panel-pending">
+        {{-- New: referrals waiting for an answer --}}
+        <div class="card mb-6 tab-panel {{ $tab === 'new' ? '' : 'hidden' }}" id="panel-new" data-seeker-panel="new">
             <div class="card-header">
-                <h3>Pending Referrals</h3>
-                <span class="text-sm text-gray-400">Awaiting your decision</span>
+                <h3>New referrals</h3>
+                <span class="text-sm text-gray-500">Waiting for your answer</span>
             </div>
 
             @if($pending->isNotEmpty())
                 <div class="space-y-1">
                     @foreach($pending as $referral)
-                        <div class="referral-item">
+                        <div class="referral-item" data-alias="{{ strtolower($referral->session->seeker->generated_alias ?? 'anonymous') }}">
                             <div class="referral-info">
                                 <div class="alias">
                                     {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
                                     <span class="priority-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
-                                    <span class="status-badge pending_professional">Pending</span> <x-referral-overdue :referral="$referral" />
+                                    <span class="status-badge pending_professional">New</span> <x-referral-overdue :referral="$referral" />
                                 </div>
                                 <div class="details">
                                     Referral #{{ $referral->id }} · Helper: {{ optional($referral->helper)->first_name ?? 'Unknown' }}
@@ -327,116 +335,89 @@
                                     <x-ui-icon name="eye" class="mr-1" /> View
                                 </a>
                                 <a class="btn-primary" href="{{ route('professional.referral.show', $referral->id) }}#acceptSchedule">Schedule and accept</a>
-                                <button class="btn-danger" onclick="openDeclineModal({{ $referral->id }})">
+                                <button type="button" class="btn-danger" onclick="openDeclineModal({{ $referral->id }})">
                                     <x-ui-icon name="close" class="mr-1" /> Decline
                                 </button>
                             </div>
                         </div>
                     @endforeach
                 </div>
+                <div class="search-empty">No new referral matches that alias.</div>
             @else
-                <div class="text-center py-12 text-gray-400">
-                    <p class="text-lg font-medium text-gray-600">No pending referrals</p>
-                    <p class="text-sm">New referrals from advisers will appear here</p>
+                <div class="text-center py-12 text-gray-500">
+                    <p class="text-lg font-medium text-gray-600">No new referrals</p>
+                    <p class="text-sm">Referrals your Adviser sends you appear here.</p>
                 </div>
             @endif
         </div>
 
-        <!-- Accepted Referrals -->
-        <div class="card mb-6 tab-panel hidden" id="panel-accepted">
+        {{-- Active: Seekers in this Professional's care --}}
+        <div class="card mb-6 tab-panel {{ $tab === 'active' ? '' : 'hidden' }}" id="panel-active" data-seeker-panel="active">
             <div class="card-header">
-                <h3>Accepted Referrals</h3>
-                <span class="text-sm text-gray-400">Ready to start</span>
+                <h3>In your care</h3>
+                <span class="text-sm text-gray-500">{{ $active->count() }} {{ \Illuminate\Support\Str::plural('Seeker', $active->count()) }}</span>
             </div>
 
-            @if($accepted->isNotEmpty())
+            @if($active->isNotEmpty())
                 <div class="space-y-1">
-                    @foreach($accepted as $referral)
-                        <div class="referral-item">
+                    @foreach($active as $referral)
+                        <div class="referral-item" data-alias="{{ strtolower($referral->session->seeker->generated_alias ?? 'anonymous') }}">
                             <div class="referral-info">
                                 <div class="alias">
                                     {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
                                     <span class="priority-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
-                                    <span class="status-badge accepted">Accepted</span>
+                                    <span class="status-badge {{ $referral->status }}">{{ $referral->status === 'accepted' ? 'Accepted, not started' : 'In your care' }}</span>
                                 </div>
                                 <div class="details">
-                                    Referral #{{ $referral->id }} · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
+                                    Referral #{{ $referral->id }} · Since {{ ($referral->accepted_at ?? $referral->updated_at)->timezone('Asia/Manila')->format('M d, Y') }}
                                 </div>
-                                <div class="reason">
-                                    {{ \Illuminate\Support\Str::limit($referral->referral_reason, 70) }}
+                                <div class="next-line">
+                                    @if($referral->next_appointment)
+                                        <strong>Next appointment:</strong> {{ $referral->next_appointment->starts_at->timezone('Asia/Manila')->format('D, M j, g:i A') }}
+                                    @else
+                                        No appointment set
+                                    @endif
+                                    @if($referral->next_follow_up)
+                                        · <strong>Follow-up due:</strong> {{ \Carbon\Carbon::parse($referral->next_follow_up)->format('M j, Y') }}
+                                    @endif
                                 </div>
                             </div>
                             <div class="actions flex gap-2 flex-wrap">
                                 <a href="{{ route('professional.cases.show', $referral->case_reference) }}" class="btn-outline">
-                                    <x-ui-icon name="eye" class="mr-1" /> View
+                                    <x-ui-icon name="arrow-right" class="mr-1" /> Open
                                 </a>
-                                <form method="POST" action="{{ route('professional.referral.start', $referral->id) }}">
-                                    @csrf
-                                    <button type="submit" class="btn-primary">
-                                        <x-ui-icon name="play" class="mr-1" /> Start Case
-                                    </button>
-                                </form>
+                                @if($referral->status === 'accepted')
+                                    <form method="POST" action="{{ route('professional.referral.start', $referral->id) }}">
+                                        @csrf
+                                        <button type="submit" class="btn-primary">
+                                            <x-ui-icon name="play" class="mr-1" /> Start
+                                        </button>
+                                    </form>
+                                @endif
                             </div>
                         </div>
                     @endforeach
                 </div>
+                <div class="search-empty">No Seeker in your care matches that alias.</div>
             @else
-                <div class="text-center py-12 text-gray-400">
-                    <p class="text-lg font-medium text-gray-600">No accepted referrals</p>
-                    <p class="text-sm">Accept a pending referral to see it here</p>
+                <div class="text-center py-12 text-gray-500">
+                    <p class="text-lg font-medium text-gray-600">No Seekers in your care yet</p>
+                    <p class="text-sm">Accept a new referral to start working with a Seeker.</p>
                 </div>
             @endif
         </div>
 
-        <!-- In Progress Referrals -->
-        <div class="card mb-6 tab-panel hidden" id="panel-in_progress">
+        {{-- Completed: finished referrals, then any declined ones --}}
+        <div class="card mb-6 tab-panel {{ $tab === 'completed' ? '' : 'hidden' }}" id="panel-completed" data-seeker-panel="completed">
             <div class="card-header">
-                <h3>In Progress</h3>
-                <span class="text-sm text-gray-400">Cases currently in your care</span>
+                <h3>Completed</h3>
+                <span class="text-sm text-gray-500">{{ $completed->count() }} total</span>
             </div>
 
-            @if($inProgress->isNotEmpty())
-                <div class="space-y-1">
-                    @foreach($inProgress as $referral)
-                        <div class="referral-item">
-                            <div class="referral-info">
-                                <div class="alias">
-                                    {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
-                                    <span class="priority-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
-                                    <span class="status-badge in_progress">In Progress</span>
-                                </div>
-                                <div class="details">
-                                    Case #{{ $referral->id }} · Started {{ $referral->updated_at->timezone('Asia/Manila')->format('M d, Y') }}
-                                </div>
-                                <div class="reason">
-                                    {{ \Illuminate\Support\Str::limit($referral->referral_reason, 70) }}
-                                </div>
-                            </div>
-                            <a href="{{ route('professional.cases.show', $referral->case_reference) }}" class="btn-outline">
-                                <x-ui-icon name="arrow-right" class="mr-1" /> Open Case
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-12 text-gray-400">
-                    <p class="text-lg font-medium text-gray-600">No cases in progress</p>
-                    <p class="text-sm">Start an accepted referral to begin</p>
-                </div>
-            @endif
-        </div>
-
-        <!-- Completed Referrals -->
-        <div class="card mb-6 tab-panel hidden" id="panel-completed">
-            <div class="card-header">
-                <h3>Completed & Closed</h3>
-                <span class="text-sm text-gray-400">{{ $completed->count() }} total</span>
-            </div>
-
-            @if($completed->isNotEmpty())
+            @if($completed->isNotEmpty() || $declined->isNotEmpty())
                 <div class="space-y-1">
                     @foreach($completed as $referral)
-                        <div class="referral-item">
+                        <div class="referral-item" data-alias="{{ strtolower($referral->session->seeker->generated_alias ?? 'anonymous') }}">
                             <div class="referral-info">
                                 <div class="alias">
                                     {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
@@ -444,7 +425,7 @@
                                 </div>
                                 <div class="details">
                                     Referral #{{ $referral->id }} ·
-                                    Closed: {{ $referral->closed_date?->timezone('Asia/Manila')->format('M d, Y') ?? $referral->updated_at->timezone('Asia/Manila')->format('M d, Y') }}
+                                    Completed {{ ($referral->completed_at ?? $referral->closed_date ?? $referral->updated_at)->timezone('Asia/Manila')->format('M d, Y') }}
                                 </div>
                                 <div class="reason">
                                     {{ \Illuminate\Support\Str::limit($referral->referral_reason, 70) }}
@@ -456,92 +437,68 @@
                         </div>
                     @endforeach
                 </div>
-            @else
-                <div class="text-center py-12 text-gray-400">
-                    <p class="text-lg font-medium text-gray-600">No completed referrals</p>
-                    <p class="text-sm">Finished cases will be listed here</p>
-                </div>
-            @endif
-        </div>
 
-        <!-- Declined Referrals -->
-        <div class="card mb-6 tab-panel hidden" id="panel-declined">
-            <div class="card-header">
-                <h3>Declined Referrals</h3>
-                <span class="text-sm text-gray-400">{{ $declined->count() }} total</span>
-            </div>
-
-            @if($declined->isNotEmpty())
-                <div class="space-y-1">
-                    @foreach($declined as $referral)
-                        <div class="referral-item">
-                            <div class="referral-info">
-                                <div class="alias">
-                                    {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
-                                    <span class="status-badge declined">Declined</span>
-                                </div>
-                                <div class="details">
-                                    Referral #{{ $referral->id }} · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
-                                </div>
-                                @if($referral->decline_reason)
-                                    <div class="reason">
-                                        {{ \Illuminate\Support\Str::limit($referral->decline_reason, 70) }}
+                @if($declined->isNotEmpty())
+                    <div class="panel-subhead">Declined ({{ $declined->count() }})</div>
+                    <div class="space-y-1">
+                        @foreach($declined as $referral)
+                            <div class="referral-item" data-alias="{{ strtolower($referral->session->seeker->generated_alias ?? 'anonymous') }}">
+                                <div class="referral-info">
+                                    <div class="alias">
+                                        {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
+                                        <span class="status-badge declined">Declined</span>
                                     </div>
-                                @endif
+                                    <div class="details">
+                                        Referral #{{ $referral->id }} · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
+                                    </div>
+                                    @if($referral->decline_reason)
+                                        <div class="reason">
+                                            {{ \Illuminate\Support\Str::limit($referral->decline_reason, 70) }}
+                                        </div>
+                                    @endif
+                                </div>
+                                <a href="{{ route('professional.referral.show', $referral->id) }}" class="btn-outline">
+                                    <x-ui-icon name="eye" class="mr-1" /> View
+                                </a>
                             </div>
-                            <a href="{{ route('professional.referral.show', $referral->id) }}" class="btn-outline">
-                                <x-ui-icon name="eye" class="mr-1" /> View
-                            </a>
-                        </div>
-                    @endforeach
-                </div>
+                        @endforeach
+                    </div>
+                @endif
+                <div class="search-empty">No completed referral matches that alias.</div>
             @else
-                <div class="text-center py-12 text-gray-400">
-                    <p class="text-lg font-medium text-gray-600">No declined referrals</p>
-                    <p class="text-sm">Referrals you decline will appear here</p>
+                <div class="text-center py-12 text-gray-500">
+                    <p class="text-lg font-medium text-gray-600">No completed referrals</p>
+                    <p class="text-sm">Referrals you complete are listed here.</p>
                 </div>
             @endif
-        </div>
-
-        <!-- Footer -->
-        <div class="mt-8 text-center text-sm text-gray-400 border-t border-gray-200 pt-6">
-
-            Every referral is an opportunity to change a life.
         </div>
 
     </main>
 
-    <!-- Decline Modal -->
     <div class="modal-overlay" id="declineModal">
         <div class="modal-box">
-            <div class="flex items-center gap-3 mb-4">
-
-                <h3 class="text-xl font-bold text-gray-800">Decline Referral</h3>
-            </div>
-            <p class="text-gray-500 text-sm mb-4">Provide a reason for declining this referral. The adviser will be notified.</p>
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Decline referral</h3>
+            <p class="text-gray-500 text-sm mb-4">Tell the Adviser why you are declining. They will choose another Professional.</p>
 
             <form id="declineForm" method="POST">
                 @csrf
                 <div class="mb-4">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">Decline Reason <span class="text-red-500">*</span></label>
-                    <textarea name="decline_reason" class="w-full p-3 border border-gray-300 rounded-xl focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none" rows="4" placeholder="e.g. Case is outside my area of specialization..." required></textarea>
+                    <label for="declineReason" class="block text-sm font-medium text-gray-700 mb-2">Reason <span class="text-red-500">*</span></label>
+                    <textarea id="declineReason" name="decline_reason" class="w-full p-3 border border-gray-300 rounded-xl focus:border-red-500 focus:ring-2 focus:ring-red-200 outline-none" rows="4" placeholder="For example: this is outside my area of practice" required></textarea>
                 </div>
                 <div class="flex gap-3">
                     <button type="button" class="btn-outline flex-1" onclick="closeDeclineModal()">Cancel</button>
-                    <button type="submit" class="btn-danger flex-1">Decline Referral</button>
+                    <button type="submit" class="btn-danger flex-1">Decline referral</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Bottom Navigation -->
-
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
-
-            // Pipeline tab switching
+        document.addEventListener('DOMContentLoaded', function () {
             const tabs = document.querySelectorAll('.pipeline-tab');
             const panels = document.querySelectorAll('.tab-panel');
+            const legacy = { pending: 'new', accepted: 'active', in_progress: 'active', declined: 'completed' };
 
             function activateTab(name) {
                 tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
@@ -549,18 +506,34 @@
             }
 
             tabs.forEach(tab => {
-                tab.addEventListener('click', function(e) {
+                tab.addEventListener('click', function (e) {
                     e.preventDefault();
                     activateTab(this.dataset.tab);
                     history.replaceState(null, '', '#' + this.dataset.tab);
                 });
             });
 
-            // Deep-link support (e.g. ?tab=declined or #declined)
-            const initialTab = window.location.hash.replace('#', '') || 'pending';
-            if (['pending', 'accepted', 'in_progress', 'completed', 'declined'].includes(initialTab)) {
-                activateTab(initialTab);
+            let fromHash = window.location.hash.replace('#', '');
+            fromHash = legacy[fromHash] || fromHash;
+            if (['new', 'active', 'completed'].includes(fromHash)) {
+                activateTab(fromHash);
             }
+
+            const search = document.getElementById('seekerSearch');
+            search.addEventListener('input', function () {
+                const term = this.value.trim().toLowerCase();
+                panels.forEach(panel => {
+                    const rows = panel.querySelectorAll('.referral-item[data-alias]');
+                    let shown = 0;
+                    rows.forEach(row => {
+                        const match = term === '' || row.dataset.alias.includes(term);
+                        row.style.display = match ? '' : 'none';
+                        if (match) shown++;
+                    });
+                    const empty = panel.querySelector('.search-empty');
+                    if (empty) empty.classList.toggle('show', rows.length > 0 && shown === 0);
+                });
+            });
 
             document.querySelectorAll('.flash-alert').forEach(alert => {
                 setTimeout(() => alert.remove(), 5000);
@@ -577,7 +550,7 @@
         }
 
         document.querySelectorAll('.modal-overlay').forEach(modal => {
-            modal.addEventListener('click', function(e) {
+            modal.addEventListener('click', function (e) {
                 if (e.target === this) {
                     this.classList.remove('active');
                 }

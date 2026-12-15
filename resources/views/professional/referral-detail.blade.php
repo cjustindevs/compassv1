@@ -243,7 +243,7 @@
                 </div>
             </div>
             <a href="{{ route('professional.referrals') }}" class="btn-outline">
-                <x-ui-icon name="arrow-left" class="mr-1" /> Back to Referrals
+                <x-ui-icon name="arrow-left" class="mr-1" /> Back to My Seekers
             </a>
         </div>
 
