@@ -306,6 +306,29 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $this->assertDatabaseCount('referrals', 0);
     }
 
+    public function test_short_recommendation_form_has_one_notes_box_and_an_other_reason(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $session = $this->makeSession($helper, $this->seekerUser());
+        $payload = ['summary' => 'A Professional can support you more than peer listening can.', 'form_version' => \App\Services\ReferralForm::VERSION,
+            'indicators' => ['Other'], 'adviser_notes' => 'Weeks of low mood; grounding done in session.', 'recommended_urgency' => 'priority'];
+
+        $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $session->id), $payload)
+            ->assertSessionHasErrors('indicator_other');
+        $this->post(route('helper.session.referral.consent', $session->id), $payload + ['referral_explained' => 'yes', 'indicator_other' => 'Sleep problems'])
+            ->assertSessionHasErrors('referral_explained');
+        $this->assertDatabaseCount('referrals', 0);
+
+        $this->post(route('helper.session.referral.consent', $session->id), $payload + ['indicator_other' => 'Sleep problems'])->assertSessionHasNoErrors();
+        $referral = $session->referrals()->firstOrFail();
+        $this->assertSame('Weeks of low mood; grounding done in session.', $referral->recommendation_form['adviser_notes']);
+        $this->assertArrayNotHasKey('receiving_office', $referral->recommendation_form, 'Empty optional fields are not stored.');
+        $this->actingAs($helper->adviser->user)->get(route('adviser.referral.show', $referral->case_reference))->assertOk()
+            ->assertSee('Notes for the Adviser')->assertSee('Weeks of low mood; grounding done in session.')
+            ->assertSee('Other reason')->assertSee('Sleep problems')->assertDontSee('Referral explained');
+    }
+
     public function test_complete_recommendation_is_encrypted_and_visible_to_assigned_adviser(): void
     {
         Event::fake();

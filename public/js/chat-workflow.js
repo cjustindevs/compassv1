@@ -5,6 +5,10 @@
     if(!referralDialog||!emergencyDialog)return;
     const initialForm=document.getElementById('referralConsentForm'),clarifyForm=document.getElementById('referralClarificationForm');
     const stateUrl='/session/'+sessionId+'/referral-prompt';
+    // "Other" reason: show and require its text box only while it is ticked.
+    const otherBox=initialForm?.querySelector('[data-referral-other]'),otherField=document.getElementById('referralOtherField'),otherInput=document.getElementById('referralOther');
+    const syncOther=()=>{if(!otherBox||!otherField)return;otherField.hidden=!otherBox.checked;if(otherInput)otherInput.required=otherBox.checked;};
+    otherBox?.addEventListener('change',syncOther);syncOther();
     let polling=false;
     const status=document.createElement('p');status.className='chat-workflow-feedback';status.setAttribute('role','status');
     document.querySelector('.room-card')?.before(status);

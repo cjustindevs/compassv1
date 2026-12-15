@@ -443,21 +443,27 @@ class HelperSessionController extends Controller
 
         abort_unless($session->canRecommendReferral(), 409, 'Exchange messages or connect a voice call before recommending a referral.');
 
+        // referral-v5 (Dec 15): one "Notes for the Adviser" box replaces the separate summary,
+        // observations and actions boxes; "Was the referral explained?" is gone because the
+        // Seeker now sees the reason in their own pop-up. referral-v4 stays accepted for open pages.
+        $legacy = $request->input('form_version') === 'referral-v4';
         $validated = $request->validate([
             'summary' => 'required|string|max:500',
-            'form_version' => 'nullable|in:referral-v4',
+            'form_version' => 'nullable|in:referral-v4,'.ReferralForm::VERSION,
             'indicators' => 'required_with:form_version|array|min:1|max:9',
             'indicators.*' => ['string', Rule::in(ReferralForm::INDICATORS)],
-            'session_summary' => 'required_with:form_version|string|max:2000',
-            'observations' => 'required_with:form_version|string|max:2000',
-            'actions_taken' => 'required_with:form_version|string|max:2000',
-            'receiving_office' => 'required_with:form_version|string|max:200',
-            'referral_explained' => 'required_with:form_version|in:yes,no,emergency',
+            'indicator_other' => [Rule::requiredIf(in_array('Other', (array) $request->input('indicators'), true)), 'nullable', 'string', 'max:300'],
+            'adviser_notes' => [$legacy ? 'prohibited' : 'required_with:form_version', 'nullable', 'string', 'max:4000'],
+            'session_summary' => [$legacy ? 'required_with:form_version' : 'prohibited', 'nullable', 'string', 'max:2000'],
+            'observations' => [$legacy ? 'required_with:form_version' : 'prohibited', 'nullable', 'string', 'max:2000'],
+            'actions_taken' => [$legacy ? 'required_with:form_version' : 'prohibited', 'nullable', 'string', 'max:2000'],
+            'receiving_office' => [$legacy ? 'required_with:form_version' : 'nullable', 'nullable', 'string', 'max:200'],
+            'referral_explained' => [$legacy ? 'required_with:form_version' : 'prohibited', 'nullable', 'in:yes,no,emergency'],
             'recommended_urgency' => 'required_with:form_version|in:routine,priority,urgent,emergency',
             'helper_remarks' => 'nullable|string|max:1000',
-        ]);
+        ], ['indicator_other.required' => 'Describe the other reason.', 'adviser_notes.required_with' => 'Write your notes for the Adviser.']);
 
-        $form = isset($validated['form_version']) ? Arr::except($validated, ['summary']) : null;
+        $form = isset($validated['form_version']) ? array_filter(Arr::except($validated, ['summary']), fn ($v) => $v !== null && $v !== '') : null;
         $referral = app(ReferralManagementService::class)->requestConsent($session, ['summary' => $validated['summary'], 'recommendation_form' => $form]);
 
         if (! $request->expectsJson()) {
