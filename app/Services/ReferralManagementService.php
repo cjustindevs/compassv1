@@ -247,6 +247,49 @@ class ReferralManagementService
         }, 3);
     }
 
+    /**
+     * Panel comment (Dec 15): the Adviser coordinating an emergency can send the referral directly,
+     * without waiting for a Helper recommendation. It is approved by that Adviser with the chosen
+     * Professional; the Seeker still decides and shares contact details, then it goes to the Professional.
+     */
+    public function referFromEmergency(\App\Models\EmergencyAlert $alert, Adviser $adviser, int $professionalId, string $reason): Referral
+    {
+        return DB::transaction(function () use ($alert, $adviser, $professionalId, $reason) {
+            $alert = \App\Models\EmergencyAlert::lockForUpdate()->findOrFail($alert->id);
+            abort_if(in_array($alert->status, ['resolved', 'closed'], true) || $alert->archived_at, 409, 'This emergency has concluded.');
+            $session = Session::with('seeker')->find($alert->session_id);
+            abort_unless($session && $session->seeker, 409, 'This emergency has no Seeker session to refer.');
+            HelpSeeker::whereKey($session->seeker->id)->lockForUpdate()->firstOrFail();
+            $professional = $this->availableProfessional($professionalId);
+            abort_unless($professional, 422, 'Select an active, available Professional who is not at their maximum caseload.');
+
+            $referral = $this->findSupersedableReferralForSession($session);
+            if (! $referral && ($open = $this->findOpenReferralForSession($session))) {
+                abort(409, 'This session already has referral #'.$open->id.'. Open it to continue.');
+            }
+            $referral ??= new Referral(['session_id' => $session->id, 'identity_disclosed' => false, 'referral_date' => now()]);
+            $referral->forceFill([
+                'session_id' => $session->id, 'helper_id' => $session->helper_id, 'adviser_id' => $adviser->id,
+                'priority_level' => Referral::PRIORITY_EMERGENCY, 'referral_reason' => trim($reason),
+                'reviewed_at' => now(), 'review_notes' => 'Sent directly by the emergency coordinator.',
+                'professional_id' => null, 'planned_professional_id' => $professional->id, 'approved_at' => now(),
+                'status' => Referral::STATUS_PENDING_CONSENT, 'help_seeker_consent' => false,
+                'consent_requested_at' => now(), 'consent_obtained_at' => null,
+            ])->save();
+            $alert->update(['referral_id' => $referral->id]);
+            DB::table('emergency_review_actions')->insert(['emergency_alert_id' => $alert->id, 'actor_id' => Auth::id(), 'action' => 'referral_sent', 'notes' => trim($reason), 'created_at' => now()]);
+
+            $this->notifySeekerPostApprovalConsent($referral);
+            if ($referral->helper?->user_account_id) {
+                $this->notifyHelper($referral, 'Referral sent by the emergency coordinator', 'The Adviser coordinating the emergency sent a referral. The Seeker must decide whether to proceed.');
+            }
+            SupportAudit::record('referral_sent_by_emergency_coordinator', $referral, ['emergency_alert_id' => $alert->id, 'planned_professional_id' => $professional->id]);
+            app(SupervisionVersions::class)->record($referral, 'Emergency coordinator sent the referral directly');
+
+            return $referral->refresh();
+        }, 3);
+    }
+
     public function reviewReferral(Referral $referral, Adviser $adviser, array $data): Referral
     {
         return DB::transaction(function () use ($referral, $adviser, $data) {

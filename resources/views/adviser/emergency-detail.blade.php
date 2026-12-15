@@ -146,6 +146,7 @@
 .er-empty{background:#f7faf8;border-radius:12px;padding:14px;color:var(--compass-muted,#6b7280);font-size:14px}
 .er-page details.ui-card>summary{cursor:pointer;font-weight:700;font-size:16px;color:var(--compass-text,#1f2937)}
 .er-page details[open]>summary{margin-bottom:12px}
+.er-send-referral{border:1px solid #dce8df;border-radius:12px;padding:14px;margin:0 0 14px}.er-send-referral h3{font-size:16px;font-weight:700;margin:0 0 4px}
 .er-professional-handoff{border-top:3px solid #049b50;scroll-margin-top:20px}.er-professional-handoff button:disabled{opacity:.6;cursor:not-allowed}
 .er-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;line-height:1.5}
 .er-help{margin:6px 0 12px;color:var(--compass-muted,#6b7280);font-size:14px}

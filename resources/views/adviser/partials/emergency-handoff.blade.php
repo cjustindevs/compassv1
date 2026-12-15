@@ -7,7 +7,7 @@
     $handoffCandidates = $professionals->where('id', '!=', $linkedReferral?->professional_id);
     $handoffBlockReason = match (true) {
         $terminal => 'This emergency has concluded.',
-        !$linkedReferral => 'Request the Helper recommendation below before selecting a Professional.',
+        !$linkedReferral => 'No referral yet. Send one now, or ask the Helper for a recommendation.',
         !$canReviewLinkedReferral => 'Only the assigned referral reviewer can choose or change its Professional.',
         !$linkedReferral->isOpen() => 'This referral has concluded.',
         !$linkedReferral->approved_at => 'Waiting for Adviser referral approval. Open the linked recommendation to review it.',
@@ -27,6 +27,21 @@
     @endif
     @if($handoffBlockReason)
         <p class="er-status" id="professionalUnavailableReason" role="status">{{ $handoffBlockReason }}</p>
+    @endif
+    @if(!$alert->referral && !$terminal)
+        @php($sendable = $professionals->reject(fn ($p) => $p->isFull()))
+        <div class="er-send-referral" id="sendReferralNow">
+            <h3>Send a referral now</h3>
+            <p class="er-help">Choose the Professional. The Seeker is asked to agree and share contact details, then the referral goes straight to that Professional. No Helper recommendation is needed.</p>
+            <form method="POST" action="{{ route('adviser.emergencies.send-referral', $alert->id) }}" data-confirm data-confirm-message="Send this referral? The Seeker is asked to agree first; nothing reaches the Professional until they do." data-confirm-text="Send referral">
+                @csrf
+                <div class="er-field"><label for="sendProfessional">Professional</label><select id="sendProfessional" name="professional_id" required><option value="">Choose a Professional</option>@foreach($sendable as $professional)<option value="{{ $professional->id }}" @selected((string)old('professional_id') === (string)$professional->id)>{{ $professional->full_name }} · {{ $professional->caseloadLabel() }}</option>@endforeach</select></div>
+                <div class="er-field"><label for="sendReason">Reason for the referral <span class="er-meta">(the Seeker reads this)</span></label><textarea id="sendReason" name="referral_reason" required minlength="10" maxlength="2000" rows="3" placeholder="For example: to get urgent support from a psychologist after what you shared today.">{{ old('referral_reason') }}</textarea></div>
+                <button type="submit" class="btn btn-primary" @disabled($sendable->isEmpty())>Send referral</button>
+                @if($sendable->isEmpty())<p role="status">No Professional is available right now. Ask the Helper for a recommendation, or try again later.</p>@endif
+            </form>
+            <p class="er-help">Or ask the Helper for a recommendation instead:</p>
+        </div>
     @endif
     @if($alert->referral)
         @if($linkedReferral->completionReviews()->exists())<p role="status"><strong>Professional completion report:</strong> {{ ucwords(str_replace('_',' ',$linkedReferral->completionReviews()->latest('id')->value('review_status'))) }}. Referral completion and emergency resolution are separate.</p>@endif

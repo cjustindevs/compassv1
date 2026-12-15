@@ -130,6 +130,25 @@ class AdviserEmergencyController extends Controller
         return back()->with('success', 'The Helper has been asked to submit the recommendation. Adviser review and Seeker consent remain required.');
     }
 
+    /** The coordinator sends the referral now, choosing the Professional; no Helper recommendation is needed. */
+    public function sendReferral(Request $request, int $id): RedirectResponse
+    {
+        $alert = EmergencyAlert::with('session.helper')->findOrFail($id);
+        $this->authorizeAlert($alert);
+        $data = $request->validate(['professional_id' => 'required|integer|exists:psychology_professionals,id', 'referral_reason' => 'required|string|min:10|max:2000'],
+            ['referral_reason.min' => 'Give the reason in at least 10 characters. The Seeker reads it.', 'professional_id.required' => 'Choose the Professional.']);
+        try {
+            $referral = app(ReferralManagementService::class)->referFromEmergency($alert, Auth::user()->adviser, (int) $data['professional_id'], $data['referral_reason']);
+        } catch (HttpExceptionInterface $exception) {
+            if (! in_array($exception->getStatusCode(), [409, 422], true)) {
+                throw $exception;
+            }
+            throw ValidationException::withMessages(['referral_reason' => $exception->getMessage() ?: 'The referral could not be sent. Refresh the page.']);
+        }
+
+        return back()->with('success', 'Referral #'.$referral->id.' sent. The Seeker was asked to agree and share contact details; it then goes straight to the Professional you chose.');
+    }
+
     public function raiseToProfessional(Request $request, int $id): RedirectResponse
     {
         $alert = EmergencyAlert::findOrFail($id);

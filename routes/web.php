@@ -430,6 +430,7 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::get('/referrals', [AdviserReferralController::class, 'index'])->name('referrals');
     Route::post('/emergencies/{id}/referral-request', [AdviserEmergencyController::class, 'requestReferral'])->name('emergencies.referral-request');
     Route::post('/emergencies/{id}/professional', [AdviserEmergencyController::class, 'raiseToProfessional'])->name('emergencies.professional');
+    Route::post('/emergencies/{id}/send-referral', [AdviserEmergencyController::class, 'sendReferral'])->name('emergencies.send-referral');
     Route::get('/referral/{id}', [AdviserReferralController::class, 'show'])->name('referral.show');
     Route::post('/referral/{id}/approve', [AdviserReferralController::class, 'approve'])->name('referral.approve');
     Route::post('/referral/{id}/reject', [AdviserReferralController::class, 'reject'])->name('referral.reject');
