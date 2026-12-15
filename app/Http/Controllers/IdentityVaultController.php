@@ -52,6 +52,20 @@ class IdentityVaultController extends Controller
         if ($professional) {
             return response()->json(['message' => 'Details sent securely to '.$professional->full_name.'. They will contact you to set your first appointment.', 'professional' => $professional->full_name]);
         }
+        // Updated details for a referral already with the Professional the Adviser chose: release the new version
+        // to the same Professional on the Seeker's own consent, instead of asking the Adviser to release it again.
+        $referral->refresh();
+        if ($referral->professional_id && (int) $referral->professional_id === (int) $referral->planned_professional_id
+            && in_array($referral->status, [\App\Models\Referral::STATUS_PENDING_PROFESSIONAL, \App\Models\Referral::STATUS_ACCEPTED, \App\Models\Referral::STATUS_IN_PROGRESS], true)) {
+            $vault->releaseOnSeekerSubmission($referral);
+            \App\Models\Notification::create([
+                'user_account_id' => $referral->professional->user_account_id, 'title' => 'Seeker updated their contact details',
+                'message' => 'Referral #'.$referral->id.': the Seeker updated their contact details. Open the referral to see the current details.',
+                'notification_type' => 'referral', 'link' => '/professional/referral/'.$referral->id,
+            ]);
+
+            return response()->json(['message' => 'Your updated details were sent securely to '.$referral->professional->full_name.'.', 'professional' => $referral->professional->full_name]);
+        }
         if ($referral->adviser?->user_account_id) {
             \App\Models\Notification::create([
                 'user_account_id' => $referral->adviser->user_account_id, 'title' => 'Identity ready for release',

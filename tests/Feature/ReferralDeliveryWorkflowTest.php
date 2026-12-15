@@ -602,6 +602,31 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->adviser->user_account_id, 'title' => 'Referral sent to the Professional']);
     }
 
+    public function test_updated_contact_details_reach_the_chosen_professional_without_an_adviser_step(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $seekerUser = $this->seekerUser();
+        $professional = $this->professional();
+        $session = $this->makeSession($helper, $seekerUser, Session::STATUS_EVALUATED);
+        $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $session->id), ['summary' => 'A Professional can help more.']);
+        $referral = Referral::where('session_id', $session->id)->firstOrFail();
+        $this->actingAs($helper->adviser->user)->post(route('adviser.referral.approve', $referral->case_reference), [
+            'review_notes' => 'Appropriate for professional care.', 'planned_professional_id' => $professional->id,
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($seekerUser)->post(route('referrals.consent', $referral), ['consent_given' => 1]);
+        $this->post(route('identity.store', $referral), ['real_name' => 'Jane Seeker', 'phone_number' => '+63 917 000 0000', 'identity_disclosure' => 1])->assertOk();
+
+        // The Seeker corrects their details later: the same Professional keeps access, with no release step for the Adviser.
+        $this->post(route('identity.store', $referral), ['real_name' => 'Jane Q. Seeker', 'phone_number' => '+63 917 111 1111', 'identity_disclosure' => 1])
+            ->assertOk()->assertJsonPath('professional', 'Professional One');
+        $this->assertTrue((bool) $referral->fresh()->identity_disclosed);
+        $this->assertSame(2, DB::connection('identity_vault')->table('idv_release_records')->where('referral_id', $referral->id)->where('authorized_by_role', 'seeker')->count());
+        $this->assertDatabaseMissing('notifications', ['user_account_id' => $helper->adviser->user_account_id, 'title' => 'Identity ready for release']);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $professional->user_account_id, 'title' => 'Seeker updated their contact details']);
+        $this->actingAs(User::find($professional->user_account_id))->get(route('identity.show', $referral))->assertOk()->assertSee('Jane Q. Seeker');
+    }
+
     public function test_an_unavailable_chosen_professional_falls_back_to_the_advisers_choice(): void
     {
         Event::fake();
@@ -726,5 +751,92 @@ class ReferralDeliveryWorkflowTest extends TestCase
 
         // Nothing was written, so the referral cannot be forwarded onward.
         $this->assertNull($referral->fresh()->professional_id);
+    }
+
+    /** Review (Dec 15): the whole six-step referral, with every page each role opens loading at every stage. */
+    public function test_end_to_end_referral_walkthrough_keeps_every_role_page_working(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $seekerUser = $this->seekerUser();
+        $professional = $this->professional();
+        $professionalUser = User::find($professional->user_account_id);
+        $adviserUser = $helper->adviser->user;
+        $session = $this->makeSession($helper, $seekerUser);
+        $referral = null;
+        $pages = function (string $stage) use (&$referral, $helper, $seekerUser, $professionalUser, $adviserUser) {
+            $r = $referral->fresh();
+            $visits = [
+                [$helper->user, [route('helper.dashboard'), route('helper.cases'), route('helper.referral.status', $r->id)]],
+                [$adviserUser, [route('adviser.dashboard'), route('adviser.referrals'), route('adviser.referral.show', $r->case_reference)]],
+                [$seekerUser, [route('seeker.referrals'), route('seeker.privacy'), route('notifications')]],
+                [$professionalUser, [route('professional.dashboard'), route('professional.referrals'), route('professional.cases'), route('professional.reports')]],
+            ];
+            if ($r->professional_id) {
+                $visits[3][1][] = route('professional.referral.show', $r->id);
+                if (in_array($r->status, ['in_progress', 'completed'], true)) {
+                    $visits[3][1][] = route('professional.cases.show', $r->case_reference);
+                }
+            }
+            foreach ($visits as [$user, $urls]) {
+                foreach ($urls as $url) {
+                    $status = $this->actingAs($user)->get($url)->getStatusCode();
+                    $this->assertContains($status, [200], "{$stage}: {$user->role} page {$url} returned {$status}");
+                }
+            }
+        };
+
+        // 1. Helper recommends with the short form.
+        $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $session->id), [
+            'summary' => 'A Professional can support you with sleep and low mood.', 'form_version' => \App\Services\ReferralForm::VERSION,
+            'indicators' => ['Other'], 'indicator_other' => 'Sleep problems', 'adviser_notes' => 'Two weeks of poor sleep.', 'recommended_urgency' => 'priority',
+        ])->assertSessionHasNoErrors();
+        $referral = $session->referrals()->firstOrFail();
+        $pages('recommended');
+        $this->actingAs($helper->user)->get(route('helper.referral.status', $referral->id))->assertSee('Next: a COMPASS Adviser reviews the recommendation.');
+
+        // 2. Adviser approves and chooses the Professional.
+        $this->actingAs($adviserUser)->post(route('adviser.referral.approve', $referral->case_reference), ['review_notes' => 'Appropriate for professional care.', 'planned_professional_id' => $professional->id])->assertSessionHasNoErrors();
+        $this->assertSame(Referral::STATUS_PENDING_CONSENT, $referral->fresh()->status);
+        $this->assertStringContainsString('sleep and low mood', Notification::where('user_account_id', $seekerUser->id)->latest('id')->value('message'));
+        $pages('approved');
+        $this->actingAs($seekerUser)->get(route('seeker.privacy'))->assertSee('Why your Helper recommends this')->assertSee('sleep and low mood');
+
+        // 3. Seeker agrees and shares contact details; the referral goes to the chosen Professional.
+        $this->actingAs($seekerUser)->post(route('referrals.consent', $referral), ['consent_given' => 1])->assertRedirect(route('seeker.referrals'));
+        $this->get(route('seeker.referrals'))->assertOk()->assertSee('identity-dialog-'.$referral->id, false);
+        $this->get(route('seeker.privacy'))->assertSee('One more step: share your contact details');
+        $this->post(route('identity.store', $referral), ['real_name' => 'Jane Seeker', 'phone_number' => '+63 917 000 0000', 'identity_disclosure' => 1])->assertOk();
+        $this->assertSame(Referral::STATUS_PENDING_PROFESSIONAL, $referral->fresh()->status);
+        $this->assertSame($professional->id, $referral->fresh()->professional_id);
+        $this->get(route('seeker.privacy'))->assertDontSee('id="seekerReferralPrompt"', false)->assertSee('data-consent-locked', false);
+        $pages('with professional, not accepted');
+        $this->actingAs($adviserUser)->get(route('adviser.referral.show', $referral->fresh()->case_reference))->assertSee('Next: the Professional accepts and sets the first appointment.');
+
+        // 4. Professional accepts with the first appointment; the case starts.
+        $this->actingAs($professionalUser)->post(route('professional.referral.accept', $referral->id), ['starts_at' => now('Asia/Manila')->addDays(2)->format('Y-m-d\TH:i'), 'ends_at' => now('Asia/Manila')->addDays(2)->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'video', 'meeting_details' => 'Secure link sent by text.'])
+            ->assertSessionHasNoErrors()->assertRedirectContains('/professional/case/');
+        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->fresh()->status);
+        $this->actingAs($seekerUser)->get(route('seeker.referrals'))->assertSee('Secure link sent by text.')->assertSee('Ask for another time')->assertDontSee('Confirm appointment');
+        $pages('in progress');
+
+        // 5. Professional completes; the referral closes and the future appointment is cancelled.
+        $this->actingAs($professionalUser)->post(route('referrals.completion.submit', $referral), ['outcome' => 'Sleep plan in place; Seeker coping well.', 'follow_up_required' => false])->assertSessionHasNoErrors();
+        $this->assertSame(Referral::STATUS_COMPLETED, $referral->fresh()->status);
+        $this->assertSame('cancelled', $referral->appointments()->sole()->status);
+        $pages('completed');
+        $this->actingAs($adviserUser)->get(route('adviser.referral.show', $referral->fresh()->case_reference))->assertSee('Reopen referral');
+        $this->actingAs($seekerUser)->get(route('seeker.privacy'))->assertDontSee('data-consent-locked', false);
+
+        // 6. Adviser reopens; the Professional sets a new time and completes again; the Adviser marks it read.
+        $report = $referral->completionReviews()->latest('id')->firstOrFail();
+        $this->actingAs($adviserUser)->post(route('referrals.completion.review', $report), ['decision' => 'follow_up_requested', 'review_notes' => 'The Seeker asked for one more session.'])->assertSessionHasNoErrors();
+        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->fresh()->status);
+        $pages('reopened');
+        $this->actingAs($professionalUser)->post(route('professional.referral.appointment', $referral), ['starts_at' => now('Asia/Manila')->addDays(3)->format('Y-m-d\TH:i'), 'ends_at' => now('Asia/Manila')->addDays(3)->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'phone', 'meeting_details' => 'Phone call at the agreed number.'])->assertSessionHasNoErrors();
+        $this->post(route('referrals.completion.submit', $referral), ['outcome' => 'Final session done; no further support needed.', 'follow_up_required' => false])->assertSessionHasNoErrors();
+        $this->actingAs($adviserUser)->post(route('referrals.completion.review', $referral->completionReviews()->latest('id')->firstOrFail()), ['decision' => 'confirmed'])->assertSessionHasNoErrors();
+        $this->assertSame(Referral::STATUS_COMPLETED, $referral->fresh()->status);
+        $pages('marked read');
     }
 }
