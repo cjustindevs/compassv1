@@ -83,6 +83,36 @@
                     <a href="{{ route('admin.system-health') }}">See the security checks on System Health</a>
                 </p>
             </section>
+
+            <section class="settings-card config-card config-agreement" aria-labelledby="config-agreement-title">
+                <header>
+                    <h2 id="config-agreement-title">Staff confidentiality agreement</h2>
+                    <p>Helpers, Moderators, Advisers and Professionals accept this once before they continue. If you change the text, they accept the new version. Leave it empty to stop asking.</p>
+                </header>
+                <form method="POST" action="{{ route('admin.configuration.agreement') }}" novalidate>
+                    @csrf
+                    @method('PATCH')
+                    <div class="config-agreement-body">
+                        <p class="config-agreement-status" id="config-agreement-status">
+                            @if ($agreement)
+                                In use. {{ $agreementProgress['accepted'] }} of {{ $agreementProgress['staff'] }} staff accounts have accepted this version.
+                            @else
+                                Not in use. Staff are not asked to accept anything until you add the text.
+                            @endif
+                        </p>
+                        <label for="config-agreement-text"><strong>Agreement text</strong></label>
+                        <textarea id="config-agreement-text" name="agreement_text" rows="10" maxlength="20000"
+                            aria-describedby="config-agreement-status @error('agreement_text', 'agreement') config-agreement-error @enderror"
+                            @error('agreement_text', 'agreement') aria-invalid="true" @enderror>{{ old('agreement_text', $agreement) }}</textarea>
+                        @error('agreement_text', 'agreement')<span class="settings-field-error" id="config-agreement-error" role="alert">{{ $message }}</span>@enderror
+                    </div>
+                    <div class="config-actions">
+                        <button class="admin-button admin-button-primary" type="submit">
+                            <x-admin.icon name="save" :size="17" /> Save agreement
+                        </button>
+                    </div>
+                </form>
+            </section>
         </div>
     </section>
 

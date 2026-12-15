@@ -1355,6 +1355,14 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .config-facts dd { margin: 0; color: var(--admin-text); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .admin-app .config-footnote { margin: 0; padding: 14px 22px 18px; border-top: 1px solid var(--admin-border-soft); font-size: 14px; }
 .admin-app .config-footnote a { color: var(--admin-accent-dark, #087341); font-weight: 650; }
+/* Staff confidentiality agreement: full-width under the rules and deployment cards. */
+.admin-app .config-agreement { grid-column: 1 / -1; }
+.admin-app .config-agreement-body { display: grid; gap: 8px; padding: 16px 22px; }
+.admin-app .config-agreement-status { margin: 0 0 6px; color: var(--admin-muted); font-size: 14px; line-height: 1.5; }
+.admin-app .config-agreement-body label strong { font-size: 15px; }
+.admin-app .config-agreement-body textarea { width: 100%; min-height: 200px; padding: 12px 14px; border: 1px solid var(--admin-border, #dbe3df); border-radius: 12px; font: inherit; font-size: 14px; line-height: 1.6; color: var(--admin-text); background: #fff; resize: vertical; }
+.admin-app .config-agreement-body textarea[aria-invalid="true"] { border-color: #c2334d; }
+.admin-app .config-agreement-body .settings-field-error { color: #b91c1c; font-size: 14px; font-weight: 600; }
 @media (max-width: 1100px) { .admin-app .config-layout { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
     .admin-app .config-actions { flex-direction: column-reverse; align-items: stretch; }

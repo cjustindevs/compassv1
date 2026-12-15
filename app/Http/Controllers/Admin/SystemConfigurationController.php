@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\SystemSetting;
 use App\Services\OtpMailConfiguration;
+use App\Services\StaffAgreement;
 use App\Support\ProgramRules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,25 @@ class SystemConfigurationController extends Controller
             'admin' => $request->user(),
             'rules' => $rules,
             'deployment' => $this->deployment($mail),
+            'agreement' => app(StaffAgreement::class)->text(),
+            'agreementProgress' => app(StaffAgreement::class)->progress(),
         ]);
+    }
+
+    /** The staff confidentiality agreement; an empty text turns it off. */
+    public function agreement(Request $request, StaffAgreement $agreement): RedirectResponse
+    {
+        $data = $request->validateWithBag('agreement', ['agreement_text' => ['nullable', 'string', 'max:20000']],
+            ['agreement_text.max' => 'Keep the agreement under 20,000 characters.']);
+        $before = $agreement->version();
+        $agreement->save((string) ($data['agreement_text'] ?? ''), $request->user(), $request);
+        $status = match (true) {
+            $before === $agreement->version() => 'The staff confidentiality agreement did not change.',
+            $agreement->version() === null => 'Removed the staff confidentiality agreement. Staff are no longer asked to accept it.',
+            default => 'Saved the staff confidentiality agreement. Staff accept it the next time they open a page.',
+        };
+
+        return redirect()->route('admin.configuration')->with('configuration_status', $status);
     }
 
     public function update(Request $request): RedirectResponse

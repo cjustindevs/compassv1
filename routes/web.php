@@ -148,6 +148,12 @@ Route::get('/dashboard', function () {
     return redirect()->route($route);
 })->middleware(['auth'])->name('dashboard');
 
+// Staff confidentiality agreement, accepted once per version (text set on System configuration).
+Route::middleware('auth')->group(function () {
+    Route::get('/staff-agreement', [\App\Http\Controllers\StaffAgreementController::class, 'show'])->name('staff-agreement.show');
+    Route::post('/staff-agreement', [\App\Http\Controllers\StaffAgreementController::class, 'accept'])->middleware('throttle:20,1')->name('staff-agreement.accept');
+});
+
 // =============================================
 // ROLE-BASED DASHBOARDS
 // =============================================
@@ -835,6 +841,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/system-health', SystemHealthController::class)->name('system-health');
     Route::get('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'index'])->name('configuration');
     Route::patch('/configuration', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'update'])->middleware('throttle:20,1')->name('configuration.update');
+    Route::patch('/configuration/staff-agreement', [App\Http\Controllers\Admin\SystemConfigurationController::class, 'agreement'])->middleware('throttle:20,1')->name('configuration.agreement');
     Route::get('/identity-vault', [App\Http\Controllers\Admin\IdentityVaultController::class, 'index'])->name('identity-vault');
     Route::post('/identity-vault/check', [App\Http\Controllers\Admin\IdentityVaultController::class, 'verify'])->middleware('throttle:6,1')->name('identity-vault.verify');
     Route::post('/identity-vault/erase-expired', [App\Http\Controllers\Admin\IdentityVaultController::class, 'purge'])->middleware('throttle:3,1')->name('identity-vault.purge');
