@@ -156,10 +156,11 @@
                     <label class="sr-only" for="brief-decline-reason">Reason for declining</label>
                     <select id="brief-decline-reason" name="reason" class="form-control" required>
                         <option value="">Reason for declining</option>
-                        @foreach(['fatigue' => 'Fatigue', 'illness' => 'Illness', 'personal_emergency' => 'Personal emergency', 'academic_conflict' => 'Academic conflict', 'conflict_of_interest' => 'Conflict of interest', 'unavailable' => 'Unavailable'] as $value => $label)
+                        @foreach(\App\Http\Controllers\Helper\HelperCaseController::DECLINE_REASONS as $value => $label)
                             <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
                     </select>
+                    <input type="text" name="reason_other" class="form-control" maxlength="200" placeholder="Describe the reason" aria-label="Describe the reason for declining" data-reason-other hidden>
                     <button type="submit" class="btn btn-outline-danger"><x-ui-icon name="close" /> Decline</button>
                 </form>
             @endunless
@@ -175,6 +176,7 @@
 @endsection
 
 @section('scripts')
+@include('partials.reason-other-script')
 <script>
 (() => {
     // One click: stop a double submit while the session starts.

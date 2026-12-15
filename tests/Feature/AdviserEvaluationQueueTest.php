@@ -383,4 +383,20 @@ class AdviserEvaluationQueueTest extends TestCase
         $this->assertDatabaseHas('helper_competency_history', ['report_id'=>$report->id,'helper_id'=>$helper->id]);
         $this->assertDatabaseHas('adviser_feedback', ['report_id'=>$report->id,'adviser_id'=>$user->adviser->id]);
     }
+
+    public function test_other_recommended_action_keeps_the_advisers_words_and_follow_up_cannot_be_in_the_past(): void
+    {
+        [$user, , , $report] = $this->makeReport(Session::STATUS_COMPLETED);
+        $this->actingAs($user)->get(route('adviser.evaluate', $report->id))->assertOk()
+            ->assertSee('name="recommended_action_other"', false)->assertSee('min="'.\App\Rules\NotPastDate::today().'"', false);
+
+        $this->post(route('adviser.evaluate.store', $report->id), ['recommended_action' => 'other'] + $this->scores())
+            ->assertSessionHasErrors(['recommended_action_other' => 'Describe the recommended action.']);
+        $this->post(route('adviser.evaluate.store', $report->id), ['follow_up_date' => now('Asia/Manila')->subDay()->toDateString()] + $this->scores())
+            ->assertSessionHasErrors(['follow_up_date' => 'Choose today or a later date.']);
+
+        $this->post(route('adviser.evaluate.store', $report->id), ['recommended_action' => 'other', 'recommended_action_other' => 'Shadow a senior Helper for two sessions',
+            'follow_up_date' => now('Asia/Manila')->addWeek()->toDateString()] + $this->scores())->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('adviser_feedback', ['report_id' => $report->id, 'follow_up_action' => 'Other: Shadow a senior Helper for two sessions']);
+    }
 }

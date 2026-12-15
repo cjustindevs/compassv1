@@ -15,7 +15,7 @@
 @csrf
 <input type="hidden" name="shift_id" value="{{ old('shift_id') }}">
 <x-ui.field label="Helper" for="dutyHelper"><select id="dutyHelper" name="helper_id" data-control="select" required><option value="">Select Helper</option>@foreach($helpers as $helper)<option value="{{ $helper->id }}" @selected((string)old('helper_id')===(string)$helper->id)>{{ $helper->full_name ?: 'Name not recorded' }}</option>@endforeach</select></x-ui.field>
-<x-ui.field label="Duty date" for="dutyDate"><input id="dutyDate" type="date" name="date" data-control="date" value="{{ old('date',$date->toDateString()) }}" required></x-ui.field>
+<x-ui.field label="Duty date" for="dutyDate"><input id="dutyDate" type="date" name="date" data-control="date" value="{{ old('date',$date->toDateString()) }}" min="{{ \App\Rules\NotPastDate::min(old('shift_id') ? old('date') : null) }}" data-today="{{ \App\Rules\NotPastDate::today() }}" required></x-ui.field>
 <div class="ui-filter-buttons"><button class="btn-primary" type="submit" id="dutySubmit">{{ old('shift_id') ? 'Save duty day' : 'Add duty day' }}</button><button class="btn-secondary" type="button" id="dutyReset" @if(!old('shift_id')) hidden @endif>Cancel edit</button></div>
 </form>
 </x-ui.card>
@@ -42,10 +42,10 @@
 (() => {
  const form=document.getElementById('adviserDutyForm'), submit=document.getElementById('dutySubmit'), reset=document.getElementById('dutyReset');
  document.querySelectorAll('[data-shift-edit]').forEach(button=>button.addEventListener('click',()=>{
-  form.elements.shift_id.value=button.dataset.shiftId;form.elements.helper_id.value=button.dataset.helperId;form.elements.date.value=button.dataset.date;
+  form.elements.shift_id.value=button.dataset.shiftId;form.elements.helper_id.value=button.dataset.helperId;form.elements.date.value=button.dataset.date;form.elements.date.min=button.dataset.date<form.elements.date.dataset.today?button.dataset.date:form.elements.date.dataset.today;
   submit.textContent='Save duty day';reset.hidden=false;form.elements.helper_id.focus();
  }));
- reset.addEventListener('click',()=>{form.elements.shift_id.value='';submit.textContent='Add duty day';reset.hidden=true;});
+ reset.addEventListener('click',()=>{form.elements.shift_id.value='';form.elements.date.min=form.elements.date.dataset.today;submit.textContent='Add duty day';reset.hidden=true;});
 })();
 </script>
 @endpush

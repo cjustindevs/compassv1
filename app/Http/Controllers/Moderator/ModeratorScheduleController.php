@@ -108,7 +108,7 @@ class ModeratorScheduleController extends Controller
             'shift_end' => $request->input('shift_end', '23:00'), 'end_date' => $request->input('end_date', $request->input('event_date'))]);
         $validated = $request->validate([
             'helper_id' => 'required|exists:helpers,id',
-            'event_date' => 'required|date',
+            'event_date' => ['required', 'date', new \App\Rules\NotPastDate(HelperSchedule::whereKey((int) $request->input('shift_id'))->value('date'))],
             'description' => 'nullable|string|max:300',
             'schedule_type' => 'required|in:single,recurring', 'end_date' => 'required|date|after_or_equal:event_date',
             'shift_start' => 'required|date_format:H:i', 'shift_end' => 'required|date_format:H:i|after:shift_start',

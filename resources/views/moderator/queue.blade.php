@@ -262,7 +262,7 @@
                                     <div class="workflow-dialog__body">
                                         @csrf
                                         <label for="scheduled_at-{{ $item->id }}">Appointment time ({{ config('app.schedule_timezone') }})</label>
-                                        <input type="datetime-local" id="scheduled_at-{{ $item->id }}" name="scheduled_at" class="assign-select"
+                                        <input type="datetime-local" id="scheduled_at-{{ $item->id }}" name="scheduled_at" class="assign-select" min="{{ now(config('app.schedule_timezone'))->format('Y-m-d\TH:i') }}"
                                                value="{{ $item->scheduled_date?->copy()->setTimezone(config('app.schedule_timezone'))->format('Y-m-d\TH:i') }}">
                                         <input type="hidden" name="queue_id" value="{{ $item->id }}">
                                         <small>For a session that already has a Helper.</small>

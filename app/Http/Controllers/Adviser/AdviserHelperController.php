@@ -229,7 +229,7 @@ class AdviserHelperController extends Controller
     {
         $validated = $request->validate([
             'helper_id' => 'required|exists:helpers,id',
-            'date' => 'required|date_format:Y-m-d',
+            'date' => ['required', 'date_format:Y-m-d', new \App\Rules\NotPastDate(HelperSchedule::whereKey((int) $request->input('shift_id'))->value('date'))],
             'shift_id' => 'nullable|integer',
             'is_recurring' => 'nullable|boolean',
             'recurrence_pattern' => 'nullable|array',

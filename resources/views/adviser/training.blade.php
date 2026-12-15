@@ -15,7 +15,7 @@
 <x-ui.field label="Reason and supporting evidence" for="trainingReason"><textarea id="trainingReason" name="reason" required minlength="10" maxlength="2000" rows="3">{{ old('reason') }}</textarea></x-ui.field>
 <x-ui.field label="Learning material or activity" for="trainingActivity"><textarea id="trainingActivity" name="activity" required maxlength="2000" rows="3">{{ old('activity') }}</textarea></x-ui.field>
 <x-ui.field label="Priority" for="trainingPriority"><select id="trainingPriority" name="priority" data-control="select"><option value="normal" @selected(old('priority', 'normal') === 'normal')>Normal</option><option value="high" @selected(old('priority') === 'high')>High</option></select></x-ui.field>
-<x-ui.field label="Due date (optional)" for="trainingDue"><input id="trainingDue" name="due_date" type="date" data-control="date" value="{{ old('due_date') }}"></x-ui.field>
+<x-ui.field label="Due date (optional)" for="trainingDue"><input id="trainingDue" name="due_date" type="date" data-control="date" min="{{ \App\Rules\NotPastDate::today() }}" value="{{ old('due_date') }}"></x-ui.field>
 <div class="training-submit"><button class="btn-primary">Assign recommendation</button></div></form>@endif</details>
 @endif
 @forelse($tasks as $task)

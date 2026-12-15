@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\DB;
 
 class HelperCaseController extends Controller
 {
+    /** Why a Helper declines a case. "Other" asks the Helper to describe it. */
+    public const DECLINE_REASONS = ['fatigue' => 'Fatigue', 'illness' => 'Illness', 'personal_emergency' => 'Personal emergency',
+        'academic_conflict' => 'Academic conflict', 'conflict_of_interest' => 'Conflict of interest', 'unavailable' => 'Unavailable', 'other' => 'Other'];
+
     use BroadcastsSafely;
 
     /**
@@ -154,7 +158,8 @@ class HelperCaseController extends Controller
         abort_unless(auth()->user()?->role === 'helper' && auth()->user()?->is_active, 403);
         $helper = Auth::user()->helper;
         abort_unless(Auth::user()->role === 'helper' && Auth::user()->is_active && $helper, 403);
-        $data = $request->validate(['reason' => 'required|in:fatigue,illness,personal_emergency,academic_conflict,conflict_of_interest,unavailable']);
+        $data = $request->validate(['reason' => ['required', \Illuminate\Validation\Rule::in(array_keys(self::DECLINE_REASONS))],
+            'reason_other' => 'nullable|required_if:reason,other|string|max:200'], ['reason_other.required_if' => 'Describe the reason for declining.']);
         try {
             $session = DB::transaction(function () use ($helper, $id, $data) {
                 Helper::whereKey($helper->id)->lockForUpdate()->firstOrFail();
@@ -167,7 +172,8 @@ class HelperCaseController extends Controller
                 if (! $helper->activeSessions()->exists()) {
                     app(\App\Services\HelperWorkflowMaintenance::class)->restoreOperationalStatus($helper);
                 }
-                SupportAudit::record('helper_declined', $session, ['reason' => $data['reason'], 'helper_id' => $helper->id]);
+                SupportAudit::record('helper_declined', $session, ['reason' => $data['reason'], 'helper_id' => $helper->id]
+                    + ($data['reason'] === 'other' ? ['reason_detail' => trim($data['reason_other'])] : []));
                 if ($session->risk_level === 'emergency') {
                     foreach (\App\Models\User::where('role', 'moderator')->where('is_active', true)->pluck('id') as $recipient) {
                         Notification::create(['user_account_id'=>$recipient, 'title'=>'Emergency support needs another Helper',

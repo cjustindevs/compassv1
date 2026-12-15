@@ -21,7 +21,7 @@
         </select>
     </x-ui.field>
     <x-ui.field label="Review due" :for="'review'.$key">
-        <input id="review{{ $key }}" type="date" name="review_date" data-control="date" value="{{ $reviewValue($hotline) }}">
+        <input id="review{{ $key }}" type="date" name="review_date" data-control="date" min="{{ \App\Rules\NotPastDate::min($reviewValue($hotline)) }}" value="{{ $reviewValue($hotline) }}">
         @if($showErrors)@error('review_date')<span class="erx-field-error" role="alert">{{ $message }}</span>@enderror @endif
     </x-ui.field>
     <x-ui.field label="Description" :for="'desc'.$key" class="erx-wide">

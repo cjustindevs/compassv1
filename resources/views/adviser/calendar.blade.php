@@ -142,7 +142,7 @@
                     <div class="grid grid-cols-2 gap-4 mb-4">
                         <div>
                             <label class="form-label">Date *</label>
-                            <input type="date" name="event_date" required class="form-input" id="eventDateInput">
+                            <input type="date" name="event_date" required class="form-input" id="eventDateInput" min="{{ \App\Rules\NotPastDate::today() }}">
                         </div>
                         <div>
                             <label class="form-label">Type *</label>

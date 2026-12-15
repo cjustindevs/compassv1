@@ -77,7 +77,7 @@ class AdviserCalendarController extends Controller
         $validated = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
-            'event_date' => 'required|date',
+            'event_date' => ['required', 'date', new \App\Rules\NotPastDate],
             'start_time' => 'nullable|date_format:H:i',
             'end_time' => 'nullable|date_format:H:i',
             'event_type' => 'required|in:' . implode(',', CalendarEvent::EVENT_TYPES),

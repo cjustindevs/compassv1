@@ -178,7 +178,7 @@
                 @csrf
                 <input type="hidden" name="_method" value="POST">
 <label class="block text-sm mb-3">Visibility<select name="visibility" class="form-input"><option value="public">Public resource library</option><option value="internal">Adviser-only reference</option></select></label>
-<label class="block text-sm mb-3">Next review date<input type="date" name="review_date" class="form-input"></label>
+<label class="block text-sm mb-3">Next review date<input type="date" name="review_date" class="form-input" min="{{ \App\Rules\NotPastDate::today() }}" data-today="{{ \App\Rules\NotPastDate::today() }}"></label>
 <label class="block text-sm mb-3">Change reason<input name="change_reason" maxlength="1000" class="form-input"></label>
                 <div class="mb-4">
                     <label class="form-label">Title *</label>
@@ -291,5 +291,5 @@
             });
         });
     </script>
-<script>document.querySelectorAll('.edit-resource').forEach(button=>button.addEventListener('click',()=>{const form=document.getElementById('resourceForm');form.elements.visibility.value=button.dataset.visibility||'public';form.elements.review_date.value=button.dataset.review||'';}));</script>
+<script>document.querySelectorAll('.edit-resource').forEach(button=>button.addEventListener('click',()=>{const form=document.getElementById('resourceForm');form.elements.visibility.value=button.dataset.visibility||'public';form.elements.review_date.value=button.dataset.review||'';const review=form.elements.review_date;review.min=review.value&&review.value<review.dataset.today?review.value:review.dataset.today;}));</script>
 @endsection

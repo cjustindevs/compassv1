@@ -74,7 +74,7 @@ class AdviserResourceController extends Controller
     {
         $resource = SelfHelpResource::findOrFail($id);
 
-        $validated = $request->validate($this->rules());
+        $validated = $request->validate($this->rules($resource->review_date));
 
         app(\App\Services\AdviserResourceService::class)->save($resource,[
             'title' => $validated['title'],
@@ -106,7 +106,7 @@ class AdviserResourceController extends Controller
             'id' => 'nullable|integer|exists:emergency_resources,id',
             'agency_name' => 'required|string|max:255', 'hotline' => ['required', 'string', 'max:50', 'regex:/^[+0-9() .-]+$/'],
             'description' => 'nullable|string|max:1000', 'status' => 'required|in:active,inactive',
-            'visibility'=>'nullable|in:public,internal','review_date'=>'nullable|date',
+            'visibility'=>'nullable|in:public,internal','review_date'=>['nullable', 'date', new \App\Rules\NotPastDate(\App\Models\EmergencyResource::whereKey((int) $request->input('id'))->value('review_date'))],
         ]);
         $resource = isset($data['id']) ? \App\Models\EmergencyResource::findOrFail($data['id']) : new \App\Models\EmergencyResource();
         unset($data['id']);
@@ -130,11 +130,11 @@ class AdviserResourceController extends Controller
         return redirect()->route('adviser.resources', ['section' => 'emergency'])->with('success', $data['status'] === 'active' ? 'Contact activated. It appears on the emergency page again.' : 'Contact deactivated. It no longer appears on the emergency page.');
     }
 
-    private function rules(): array
+    private function rules($currentReviewDate = null): array
     {
         return [
             'title' => 'required|string|max:255',
-            'visibility'=>'nullable|in:public,internal', 'review_date'=>'nullable|date', 'change_reason'=>'nullable|string|max:1000',
+            'visibility'=>'nullable|in:public,internal', 'review_date'=>['nullable', 'date', new \App\Rules\NotPastDate($currentReviewDate)], 'change_reason'=>'nullable|string|max:1000',
             'description' => 'nullable|string|max:2000',
             'category' => 'required|string|max:100',
             'content' => 'nullable|string|max:30000',

@@ -85,6 +85,7 @@
 @endpush
 
 @push('scripts')
+@include('partials.reason-other-script')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         document.documentElement.classList.add('js-save-bar');
@@ -280,7 +281,7 @@
                 @error('correction_reason')<p class="ui-field-error" role="alert">{{ $message }}</p>@enderror
                 <x-supervision-history :record="$existingFeedback" />
             @endif
-            <label class="block text-sm my-3">Feedback follow-up date<input type="date" name="follow_up_date" class="form-input mt-1" value="{{ old('follow_up_date', $existingFeedback?->follow_up_date?->format('Y-m-d')) }}"></label>
+            <label class="block text-sm my-3">Feedback follow-up date<input type="date" name="follow_up_date" class="form-input mt-1" min="{{ \App\Rules\NotPastDate::min($existingFeedback?->follow_up_date) }}" value="{{ old('follow_up_date', $existingFeedback?->follow_up_date?->format('Y-m-d')) }}"></label>
             @error('follow_up_date')<p class="ui-field-error" role="alert">{{ $message }}</p>@enderror
 
             <div class="space-y-6">
@@ -360,7 +361,9 @@
                                 <option value="{{ $value }}" @selected(old('recommended_action') === $value)>{{ $optionLabel }}</option>
                             @endforeach
                         </select>
+                        <input type="text" name="recommended_action_other" class="form-input mt-2" maxlength="200" placeholder="Describe the recommended action" aria-label="Describe the recommended action" value="{{ old('recommended_action_other') }}" data-reason-other hidden>
                         @error('recommended_action')<p class="ui-field-error" role="alert">{{ $message }}</p>@enderror
+                        @error('recommended_action_other')<p class="ui-field-error" role="alert">{{ $message }}</p>@enderror
                     </div>
                 </div>
 

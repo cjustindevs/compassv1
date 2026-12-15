@@ -101,10 +101,11 @@
                                             @csrf
                                             <select name="reason" class="form-control" required aria-label="Reason for declining">
                                                 <option value="">Choose a reason...</option>
-                                                @foreach(['fatigue'=>'Fatigue','illness'=>'Illness','personal_emergency'=>'Personal emergency','academic_conflict'=>'Academic conflict','conflict_of_interest'=>'Conflict of interest','unavailable'=>'Unavailable'] as $value=>$label)
+                                                @foreach(\App\Http\Controllers\Helper\HelperCaseController::DECLINE_REASONS as $value=>$label)
                                                     <option value="{{ $value }}">{{ $label }}</option>
                                                 @endforeach
                                             </select>
+                                            <input type="text" name="reason_other" class="form-control" maxlength="200" placeholder="Describe the reason" aria-label="Describe the reason for declining" data-reason-other hidden style="margin-top:6px;">
                                             <div style="display:flex;justify-content:flex-end;gap:6px;margin-top:6px;">
                                                 <button type="button" class="btn btn-secondary btn-sm" data-cancel-decline="{{ $case['id'] }}">Cancel</button>
                                                 <button type="submit" class="btn btn-outline-danger btn-sm"><x-ui-icon name="close"  /> Confirm decline</button>
@@ -146,6 +147,7 @@
 @endsection
 
 @section('scripts')
+@include('partials.reason-other-script')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('[data-toggle-decline]').forEach(function (btn) {

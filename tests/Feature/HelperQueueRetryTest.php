@@ -226,4 +226,19 @@ class HelperQueueRetryTest extends TestCase
         $this->assertNull($session->fresh()->helper_id);
         $this->assertSame('waiting', $session->queue->fresh()->request_status);
     }
+
+    public function test_declining_with_other_needs_the_helper_to_describe_the_reason(): void
+    {
+        $helper = $this->helper();
+        $session = $this->waiting();
+        app(HelperMatchingService::class)->processQueueRequest($session->queue);
+        $this->actingAs($helper->user)->post(route('helper.cases.decline', $session->id), ['reason' => 'other'])
+            ->assertSessionHasErrors(['reason_other' => 'Describe the reason for declining.']);
+        $this->assertSame($helper->id, $session->fresh()->helper_id);
+
+        $this->post(route('helper.cases.decline', $session->id), ['reason' => 'other', 'reason_other' => 'Exam tomorrow morning'])->assertRedirect();
+        $this->assertNull($session->fresh()->helper_id);
+        $this->assertTrue(\App\Models\AuditLog::where('action', 'helper_declined')->get()
+            ->contains(fn ($log) => str_contains(json_encode($log->toArray()), 'Exam tomorrow morning')));
+    }
 }

@@ -172,9 +172,15 @@ class AdviserEvaluationController extends Controller
             'improvement_areas' => 'nullable|string|max:1000',
             'recommendations' => 'nullable|string|max:1000',
             'recommended_action' => 'required|string|max:255',
+            'recommended_action_other' => 'nullable|required_if:recommended_action,other|string|max:200',
             'correction_reason' => 'nullable|string|min:10|max:1000',
-            'follow_up_date' => 'nullable|date',
-        ]);
+            'follow_up_date' => ['nullable', 'date', new \App\Rules\NotPastDate(AdviserFeedback::where('report_id', $report->id)->latest('id')->value('follow_up_date'))],
+        ], ['recommended_action_other.required_if' => 'Describe the recommended action.']);
+        // "Other" is saved with the Adviser's own words.
+        if ($validated['recommended_action'] === 'other') {
+            $validated['recommended_action'] = 'Other: '.trim($validated['recommended_action_other']);
+        }
+        unset($validated['recommended_action_other']);
 
         $service = app(AdviserEvaluationService::class);
         $service->save($report, $validated);
