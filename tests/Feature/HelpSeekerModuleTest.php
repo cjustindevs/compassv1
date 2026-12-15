@@ -333,6 +333,54 @@ class HelpSeekerModuleTest extends TestCase
         ]);
     }
 
+    public function test_feedback_questions_each_have_five_labelled_choices_on_a_one_to_five_scale(): void
+    {
+        foreach (\App\Services\EvaluationInstrument::OPTIONS as $field => $choices) {
+            $this->assertCount(5, $choices, $field);
+            $this->assertSame(5, \App\Services\EvaluationInstrument::points($field, $choices[0]));
+            $this->assertSame(1, \App\Services\EvaluationInstrument::points($field, $choices[4]));
+        }
+        [$user, $seeker] = $this->seekerUser();
+        $session = Session::create(['seeker_id' => $seeker->id, 'helper_id' => $this->helperId(), 'session_type' => 'chat',
+            'session_status' => Session::STATUS_COMPLETED, 'risk_level' => 'low', 'start_time' => now()->subMinutes(20), 'end_time' => now(),
+            'duration' => 20, 'created_date' => now(), 'completion_status' => 'completed']);
+        $html = $this->actingAs($user)->withSession(['session_id' => $session->id])->get(route('session.evaluation', ['session_id' => $session->id]))
+            ->assertOk()->assertSee('choose from 1 (lowest) to 5 (highest)')
+            ->assertSeeInOrder(['Not Helpful', 'Not Very Helpful', 'Neutral', 'Helpful', 'Very Helpful'])->getContent();
+        $this->assertSame(25, substr_count($html, 'class="feedback-choice"'));
+
+        $this->post(route('session.evaluation.process'), ['session_id' => $session->id, 'helpfulness_score' => 'Helpful',
+            'comfort_score' => 'Slightly Uncomfortable', 'feeling_after_score' => 'The Same', 'understood_score' => 'Mostly', 'reuse_score' => 'Probably'])
+            ->assertRedirect(route('seeker.dashboard'));
+        $evaluation = $session->fresh()->evaluation;
+        $this->assertSame(\App\Services\EvaluationInstrument::VERSION, $evaluation->instrument_version);
+        // 5-point positions 4, 2, 3, 4, 4 become 8, 3, 6, 8, 8 on the stored 1-10 scale.
+        $this->assertSame([8, 3, 6, 8, 8], [$evaluation->helpfulness_score, $evaluation->comfort_score, $evaluation->feeling_after_score, $evaluation->understood_score, $evaluation->reuse_score]);
+        $this->get(route('seeker.requests.show', $session))->assertOk()->assertSee('Helpful (4 of 5)');
+    }
+
+    public function test_older_feedback_keeps_its_answers_and_is_rescored_on_the_five_point_scale(): void
+    {
+        [, $seeker] = $this->seekerUser();
+        $session = Session::create(['seeker_id' => $seeker->id, 'session_type' => 'chat', 'session_status' => Session::STATUS_EVALUATED, 'created_date' => now()]);
+        $old = ['helpfulness_score' => 'Helpful', 'comfort_score' => 'Slightly Comfortable', 'feeling_after_score' => 'Worse', 'understood_score' => 'Somewhat', 'reuse_score' => 'Yes'];
+        $id = \Illuminate\Support\Facades\DB::table('help_seeker_evaluations')->insertGetId(['session_id' => $session->id, 'answers' => json_encode($old),
+            'instrument_version' => 'compass-v4-categorical-1', 'helpfulness_score' => 7, 'comfort_score' => 4, 'feeling_after_score' => 1,
+            'understood_score' => 6, 'reuse_score' => 10, 'overall_score' => 5.6, 'submitted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $migration = require database_path('migrations/2026_12_15_000003_rescore_feedback_on_five_point_scale.php');
+
+        $migration->up();
+        $row = \Illuminate\Support\Facades\DB::table('help_seeker_evaluations')->find($id);
+        $this->assertSame($old, json_decode($row->answers, true));
+        $this->assertSame('compass-v5-five-point', $row->instrument_version);
+        $this->assertSame([8, 6, 1, 6, 10], [(int) $row->helpfulness_score, (int) $row->comfort_score, (int) $row->feeling_after_score, (int) $row->understood_score, (int) $row->reuse_score]);
+        $this->assertEquals(6.2, $row->overall_score);
+
+        $migration->down();
+        $row = \Illuminate\Support\Facades\DB::table('help_seeker_evaluations')->find($id);
+        $this->assertSame(['compass-v4-categorical-1', 7, 4], [$row->instrument_version, (int) $row->helpfulness_score, (int) $row->comfort_score]);
+    }
+
     private function seekerUser(): array
     {
         $user = User::factory()->create(['role' => 'seeker']);

@@ -530,7 +530,7 @@ class ShowcaseData
             $answers[$field] = $options[(int) $this->pick([0 => 58, 1 => 32, 2 => 8, 3 => 2]) % count($options)];
         }
         $scores = EvaluationInstrument::scores($answers);
-        $this->put(HelpSeekerEvaluation::class, $scores + ['session_id' => $session->id, 'answers' => $answers, 'instrument_version' => 'compass-v4-categorical-1',
+        $this->put(HelpSeekerEvaluation::class, $scores + ['session_id' => $session->id, 'answers' => $answers, 'instrument_version' => EvaluationInstrument::VERSION,
             'submitted_at' => $end->addMinutes(2), 'overall_score' => round(array_sum($scores) / count($scores), 1),
             'comments' => mt_rand(1, 100) <= 55 ? self::COMMENTS[mt_rand(0, count(self::COMMENTS) - 1)] : null], $end->addMinutes(2));
         $session->forceFill(['seeker_evaluation_submitted' => true])->save();

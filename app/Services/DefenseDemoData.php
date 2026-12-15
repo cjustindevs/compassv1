@@ -104,7 +104,7 @@ class DefenseDemoData
                     }
                     $scores = EvaluationInstrument::scores($answers);
                     $put(HelpSeekerEvaluation::class, $scores + ['session_id' => $session->id, 'answers' => $answers,
-                        'instrument_version' => 'compass-v4-categorical-1', 'submitted_at' => $end->addMinutes(1),
+                        'instrument_version' => EvaluationInstrument::VERSION, 'submitted_at' => $end->addMinutes(1),
                         'overall_score' => round(array_sum($scores) / count($scores), 1),
                         'comments' => self::LABEL.' Sample experience rating for dashboard demonstration.'], $end->addMinutes(1));
                     if (! $referred) {

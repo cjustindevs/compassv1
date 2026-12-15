@@ -340,8 +340,19 @@
 
         .tab-content { display: none; }
         .tab-content.active { display: block; }
-        .feedback-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; }
+        .feedback-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
         .feedback-field { min-width: 0; padding: 16px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fafcfb; }
+        .feedback-field legend { float: left; width: 100%; margin: 0 0 12px; font-size: 14px; font-weight: 600; color: #163b2d; }
+        .feedback-scale { clear: both; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+        .feedback-choice { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; min-height: 44px; padding: 10px 4px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; text-align: center; cursor: pointer; }
+        .feedback-choice input { position: absolute; opacity: 0; pointer-events: none; }
+        .feedback-point { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #eef6f1; color: #163b2d; font-size: 15px; font-weight: 700; }
+        .feedback-word { font-size: 12px; line-height: 1.3; color: #475569; overflow-wrap: anywhere; }
+        .feedback-choice:hover { border-color: #16a34a; }
+        .feedback-choice:has(input:checked) { border-color: #16a34a; background: #f0fdf4; box-shadow: 0 0 0 1px #16a34a; }
+        .feedback-choice:has(input:checked) .feedback-point { background: #16a34a; color: #fff; }
+        .feedback-choice:has(input:focus-visible) { outline: 3px solid #16a34a55; outline-offset: 2px; }
+        .feedback-field[aria-invalid="true"] .feedback-choice { border-color: #dc2626; }
         .feedback-form label { display: block; color: #374151; font-size: 14px; font-weight: 600; line-height: 1.5; margin-bottom: 10px; }
         #evaluationForm .feedback-control { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; background-color: white; color: #163b2d; font-family: Inter, sans-serif; font-size: 14px; outline: none; }
         #evaluationForm .feedback-control:focus { border-color: #16a34a; box-shadow: 0 0 0 3px #16a34a22; }
@@ -416,19 +427,18 @@
             <form id="evaluationForm" class="feedback-form" data-request-form method="POST" action="{{ route('session.evaluation.process') }}">
                 @csrf
                 <input type="hidden" name="session_id" value="{{ $sessionId }}">
-                <p class="mb-4">Choose the response that best describes your experience.</p>
+                <p class="mb-4">For each question, choose from 1 (lowest) to 5 (highest).</p>
                 <div class="feedback-grid">
                 @foreach(\App\Services\EvaluationInstrument::LABELS as $field => $label)
-                    <div class="feedback-field">
-                    <label for="{{ $field }}">{{ $label }} <span class="text-red-500" aria-hidden="true">*</span></label>
-                        <select id="{{ $field }}" name="{{ $field }}" class="feedback-control" aria-invalid="{{ $errors->has($field) ? 'true' : 'false' }}" @error($field) aria-describedby="{{ $field }}-error" @enderror required>
-                            <option value="">Select a rating</option>
-                            @foreach(\App\Services\EvaluationInstrument::OPTIONS[$field] as $answer)
-<option value="{{ $answer }}" @selected(old($field)===$answer)>{{ $answer }}</option>
-@endforeach
-                        </select>
+                    <fieldset class="feedback-field" @error($field) aria-invalid="true" aria-describedby="{{ $field }}-error" @enderror>
+                        <legend>{{ $label }} <span class="text-red-500" aria-hidden="true">*</span></legend>
+                        <div class="feedback-scale">
+                            @foreach(array_reverse(\App\Services\EvaluationInstrument::OPTIONS[$field]) as $point => $answer)
+                                <label class="feedback-choice"><input type="radio" name="{{ $field }}" value="{{ $answer }}" required @checked(old($field) === $answer)><span class="feedback-point">{{ $point + 1 }}</span><span class="feedback-word">{{ $answer }}</span></label>
+                            @endforeach
+                        </div>
                         @error($field)<span id="{{ $field }}-error" class="text-sm text-red-600">{{ $message }}</span>@enderror
-                    </div>
+                    </fieldset>
                 @endforeach
                 </div>
                 <div class="feedback-comments">

@@ -293,7 +293,7 @@ class SessionController extends Controller
             $answers = array_intersect_key($validated, array_flip($fields));
             $scores = \App\Services\EvaluationInstrument::scores($answers);
             HelpSeekerEvaluation::create($scores + [
-                'answers'=>$answers,'instrument_version'=>'compass-v4-categorical-1','submitted_at'=>now(),
+                'answers'=>$answers,'instrument_version'=>\App\Services\EvaluationInstrument::VERSION,'submitted_at'=>now(),
                 'session_id' => $session->id,
                 'overall_score' => round(array_sum($scores) / count($scores), 1),
                 'comments' => $validated['comments'] ?? null,

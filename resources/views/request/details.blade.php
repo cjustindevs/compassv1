@@ -56,7 +56,7 @@
         <dl class="request-details-grid">
             @foreach(\App\Services\EvaluationInstrument::LABELS as $field=>$label)
                 @if(isset($session->evaluation->answers[$field]))
-                <div><dt>{{ $label }}</dt><dd>{{ \Illuminate\Support\Str::headline($session->evaluation->answers[$field]) }}</dd></div>
+                <div><dt>{{ $label }}</dt><dd>{{ \Illuminate\Support\Str::headline($session->evaluation->answers[$field]) }}@if($point = \App\Services\EvaluationInstrument::points($field, $session->evaluation->answers[$field])) ({{ $point }} of 5)@endif</dd></div>
                 @endif
             @endforeach
         </dl>
