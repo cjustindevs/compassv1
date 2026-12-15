@@ -494,15 +494,12 @@ class ReferralDeliveryWorkflowTest extends TestCase
             ->assertOk()->assertSee($referral->professional->full_name)
             ->assertSee('Video call link to follow.')
             ->assertSee('Times are in Philippine Time (PHT).')
-            ->assertSee('Your response')->assertSee('Not confirmed yet')->assertDontSee('Seeker response');
+            ->assertSee('Your response')->assertSee('Set for you. Ask for another time if it does not work')->assertDontSee('Seeker response');
         $appointment = $referral->appointments()->latest('id')->firstOrFail();
-        $this->get(route('seeker.referral.support', $referral))->assertOk()->assertSee('Confirm appointment');
-        $this->post(route('seeker.appointment.respond', $appointment), ['decision' => 'confirmed'])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertSame('confirmed', $appointment->fresh()->seeker_response);
-        $this->get(route('seeker.referrals'))->assertSee('You confirmed this time')->assertSee('Ask for another time')->assertDontSee('>Confirm appointment<', false);
-        $count = Notification::where('title', 'Appointment confirmed')->count();
-        $this->post(route('seeker.appointment.respond', $appointment), ['decision' => 'confirmed'])->assertRedirect();
-        $this->assertSame($count, Notification::where('title', 'Appointment confirmed')->count());
+        // Panel comment (Dec 15): there is no Confirm step; the Seeker can only ask for another time.
+        $this->get(route('seeker.referral.support', $referral))->assertOk()->assertDontSee('Confirm appointment')->assertSee('Ask for another time');
+        $this->post(route('seeker.appointment.respond', $appointment), ['decision' => 'confirmed'])->assertSessionHasErrors('decision');
+        $this->assertNull($appointment->fresh()->seeker_response);
         $this->actingAs(User::factory()->create(['role' => 'seeker', 'is_active' => true]))
             ->post(route('seeker.appointment.respond', $appointment), ['decision' => 'reschedule_requested'])->assertForbidden();
         $this->actingAs($seekerUser);

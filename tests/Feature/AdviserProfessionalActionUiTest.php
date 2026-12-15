@@ -235,8 +235,8 @@ class AdviserProfessionalActionUiTest extends TestCase
             'meeting_format' => 'in_person', 'meeting_details' => 'Synthetic test appointment location.',
         ])->assertSessionHasNoErrors();
         $appointment = $referral->appointments()->firstOrFail();
-        $this->actingAs($seeker)->post(route('seeker.appointment.respond', $appointment), ['decision' => 'confirmed'])->assertSessionHasNoErrors();
-        $this->assertSame('confirmed', $appointment->fresh()->seeker_response);
+        $this->actingAs($seeker)->post(route('seeker.appointment.respond', $appointment), ['decision' => 'reschedule_requested'])->assertSessionHasNoErrors();
+        $this->assertSame('reschedule_requested', $appointment->fresh()->seeker_response);
         $this->assertSame('active', $session->fresh()->session_status);
         if ($emergency) {
             $this->assertSame($referral->id, $alert->fresh()->referral_id);

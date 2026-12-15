@@ -20,7 +20,7 @@ class ReferralAppointmentService
             // Match completion review's lock order to avoid calendar/review deadlocks.
             $referral = Referral::lockForUpdate()->findOrFail($appointment->referral_id);
             $appointment = ReferralAppointment::lockForUpdate()->findOrFail($appointment->id);
-            if (! in_array($decision, ['confirmed', 'reschedule_requested'], true) || $appointment->status !== 'scheduled' || ! $appointment->starts_at->isFuture() || ! $referral->help_seeker_consent || ! in_array($referral->status, ['accepted', 'in_progress'], true) || ! app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id)) {
+            if ($decision !== 'reschedule_requested' || $appointment->status !== 'scheduled' || ! $appointment->starts_at->isFuture() || ! $referral->help_seeker_consent || ! in_array($referral->status, ['accepted', 'in_progress'], true) || ! app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id)) {
                 throw ValidationException::withMessages(['decision' => 'This appointment is no longer available for a response. Refresh the referral details.']);
             }
             if ($appointment->seeker_response === $decision) {
@@ -29,25 +29,25 @@ class ReferralAppointmentService
             $appointment->update(['seeker_response' => $decision, 'responded_at' => now()]);
             SupportAudit::record('appointment_seeker_response', $appointment, ['decision' => $decision]);
             foreach (array_unique(array_filter([$referral->professional?->user_account_id, $referral->adviser?->user_account_id])) as $recipient) {
-                Notification::create(['user_account_id' => $recipient, 'title' => $decision === 'confirmed' ? 'Appointment confirmed' : 'New schedule requested', 'message' => 'The seeker responded to an appointment. Open the referral to review.', 'notification_type' => 'referral', 'link' => $recipient === $referral->professional?->user_account_id ? '/professional/referral/'.$referral->id : '/adviser/referral/'.$referral->id]);
+                Notification::create(['user_account_id' => $recipient, 'title' => 'New schedule requested', 'message' => 'The seeker asked for another appointment time. Open the referral to set a new one.', 'notification_type' => 'referral', 'link' => $recipient === $referral->professional?->user_account_id ? '/professional/referral/'.$referral->id : '/adviser/referral/'.$referral->id]);
             }
         });
     }
 
     public function sendReminders(): void
     {
-        ReferralAppointment::where('status', 'scheduled')->where('seeker_response', 'confirmed')->whereNull('reminded_at')->whereBetween('starts_at', [now(), now()->addHour()])->eachById(function ($row) {
+        ReferralAppointment::where('status', 'scheduled')->whereNull('reminded_at')->whereBetween('starts_at', [now(), now()->addHour()])->eachById(function ($row) {
             DB::transaction(function () use ($row) {
                 $appointment = ReferralAppointment::lockForUpdate()->findOrFail($row->id);
                 $referral = $appointment->referral;
-                if ($appointment->reminded_at || $appointment->status !== 'scheduled' || $appointment->seeker_response !== 'confirmed' || ! $appointment->starts_at->isFuture() || ! $referral->help_seeker_consent || ! in_array($referral->status, ['accepted', 'in_progress'], true) || ! app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id)) {
+                if ($appointment->reminded_at || $appointment->status !== 'scheduled' || ! $appointment->starts_at->isFuture() || ! $referral->help_seeker_consent || ! in_array($referral->status, ['accepted', 'in_progress'], true) || ! app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id)) {
                     return;
                 }
                 // No reminder for an appointment whose Professional was deactivated: their Adviser is rearranging it.
                 if (! PsychologyProfessional::whereKey($appointment->professional_id)->whereHas('user', fn ($query) => $query->where('is_active', true))->exists()) {
                     return;
                 }
-                Notification::create(['user_account_id' => $referral->session->seeker->user_account_id, 'title' => 'Appointment reminder', 'message' => 'Your confirmed appointment starts within an hour. Open the appointment details.', 'notification_type' => 'referral', 'link' => '/seeker/referrals?appointment='.$appointment->id]);
+                Notification::create(['user_account_id' => $referral->session->seeker->user_account_id, 'title' => 'Appointment reminder', 'message' => 'Your appointment starts within an hour. Open the appointment details.', 'notification_type' => 'referral', 'link' => '/seeker/referrals?appointment='.$appointment->id]);
                 $appointment->update(['reminded_at' => now()]);
             });
         });

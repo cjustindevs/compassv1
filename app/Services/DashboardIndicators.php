@@ -44,7 +44,7 @@ class DashboardIndicators
         $sessions = Session::where('seeker_id', $user->helpSeeker->id)->where('is_test_record', false)->whereNull('duplicate_of_id');
         $referrals = Referral::whereIn('session_id', (clone $sessions)->select('id'));
         $upcoming = ReferralAppointment::whereIn('referral_id', (clone $referrals)->where('help_seeker_consent', true)->whereNotIn('status', ['declined','closed','completed','cancelled'])->select('id'))
-            ->where('status', 'scheduled')->where('seeker_response', 'confirmed')->where('starts_at', '>=', now())->count();
+            ->where('status', 'scheduled')->where('starts_at', '>=', now())->count();
         $completed = (clone $sessions)->whereIn('session_status', ['completed','evaluated'])->whereNotNull('start_time')->whereColumn('end_time', '>=', 'start_time');
         $current = (clone $sessions)->where('session_status', Session::STATUS_ACTIVE)->latest('start_time')->first()
             ?? Session::pendingForSeeker($user->helpSeeker->id)->where('is_test_record', false)->whereNull('duplicate_of_id')->with('queue')->first();
@@ -55,7 +55,7 @@ class DashboardIndicators
             $this->card('Completed sessions', $period->constrain(clone $completed, 'end_time')->count(), 'Your sessions ending in selected period', link: route('session.history')) + ['icon'=>'check-circle'],
             $this->card('Feedback due', (clone $completed)->where('end_time', '<=', now())->whereDoesntHave('evaluation')->count(), 'All concluded sessions awaiting your feedback', link: route('session.history')) + ['task'=>true],
             $this->card('Referral decisions needed', (clone $referrals)->where('status', Referral::STATUS_PENDING_CONSENT)->count(), 'Current referrals awaiting your decision', link: route('seeker.referrals')) + ['task'=>true],
-            $this->card('Upcoming appointments', $upcoming, 'Current confirmed appointments', link: route('seeker.referrals')) + ['task'=>true],
+            $this->card('Upcoming appointments', $upcoming, 'Appointments your Professional set', link: route('seeker.referrals')) + ['task'=>true],
         ];
     }
 

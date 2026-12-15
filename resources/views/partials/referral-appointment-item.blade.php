@@ -22,9 +22,6 @@
         @endif
         <form method="POST" action="{{ route('seeker.appointment.respond',$appointment) }}" class="ru-actions">
             @csrf
-            @if($appointment->seeker_response !== 'confirmed')
-                <button name="decision" value="confirmed">Confirm appointment</button>
-            @endif
             @if($appointment->seeker_response !== 'reschedule_requested')
                 <button name="decision" value="reschedule_requested" class="ru-button-secondary">Ask for another time</button>
             @endif

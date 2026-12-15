@@ -14,7 +14,7 @@
     $responseLabel = fn ($a) => match ($a->seeker_response) {
         'confirmed' => $viewerIsSeeker ? 'You confirmed this time' : 'Confirmed',
         'reschedule_requested' => $viewerIsSeeker ? 'You asked for another time' : 'Asked for another time',
-        default => 'Not confirmed yet',
+        default => $viewerIsSeeker ? 'Set for you. Ask for another time if it does not work' : 'No change requested',
     };
     $canRespond = fn ($a) => $viewerIsSeeker && $a->status === 'scheduled' && $a->starts_at->isFuture() && in_array($referral->status, ['accepted', 'in_progress'], true);
 @endphp
