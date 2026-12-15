@@ -63,7 +63,10 @@ class AdviserEmergencyController extends Controller
 
         $coordinators = app(\App\Services\EmergencyCoordinator::class)->candidates()->where('id', '!=', $alert->adviser_id ?? 0)
             ->orderBy('first_name')->orderBy('last_name')->get();
-        return view('adviser.emergency-detail', compact('alert', 'professionals', 'coordinators'));
+        // The coordination tools (record an action, guide the Helper, assign a Helper, timeline) sit on this page too.
+        $coordination = app(\App\Http\Controllers\EmergencyCoordinationController::class)->data('emergency_alerts', $alert->id);
+
+        return view('adviser.emergency-detail', compact('alert', 'professionals', 'coordinators') + $coordination);
     }
 
     public function transferCoordinator(Request $request, int $id): RedirectResponse

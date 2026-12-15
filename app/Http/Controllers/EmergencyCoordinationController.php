@@ -30,6 +30,12 @@ class EmergencyCoordinationController extends Controller
 
     public function show(string $source, int $id)
     {
+        return response()->view('emergency-coordination', $this->data($source, $id))->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Everything the coordination tools need. The Adviser's emergency page shows the same tools. */
+    public function data(string $source, int $id): array
+    {
         $case = $this->incident($source, $id, true);
         $session = Session::find($case->session_id);
         $terminal = in_array($case->status, ModeratorEmergencyCases::TERMINAL, true) || $case->archived_at;
@@ -47,7 +53,7 @@ class EmergencyCoordinationController extends Controller
         $actions = \App\Models\EmergencyCoordinationAction::with('user.adviser', 'user.moderator')->where('source', $source)->where('incident_id', $id)->latest()->latest('id')->get();
         $canGuide = ! $terminal && $session && $session->isActive() && $session->helper_id && $session->helper?->user_account_id;
 
-        return response()->view('emergency-coordination', compact('case', 'terminal', 'current', 'canAssign', 'helpers', 'helperChoices', 'timeline', 'hotlines', 'watchUrl', 'recipients', 'actions', 'canGuide'))->header('Cache-Control', 'private, no-store');
+        return compact('case', 'terminal', 'current', 'canAssign', 'helpers', 'helperChoices', 'timeline', 'hotlines', 'watchUrl', 'recipients', 'actions', 'canGuide');
     }
 
     /** What has happened so far, in order, so anyone opening the case sees where it stands. */

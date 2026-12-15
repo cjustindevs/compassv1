@@ -103,7 +103,7 @@ class AdviserProfessionalActionUiTest extends TestCase
         [$adviser,$helper,$session] = $this->records();
         $alert = EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $session->seeker_id, 'adviser_id' => $adviser->adviser->id, 'trigger_reason' => 'Synthetic test emergency']);
         $this->get(route('adviser.emergencies.show', $alert))->assertOk()
-            ->assertSee('href="#emergencyProfessionalHandoff"', false)->assertSee('Request Helper recommendation')
+            ->assertSee('href="#step-help"', false)->assertSee('Request Helper recommendation')
             ->assertSee(route('adviser.emergencies.referral-request', $alert), false);
         $this->post(route('adviser.emergencies.referral-request', $alert), ['notes' => 'Please document an urgent professional recommendation.'])->assertSessionHasNoErrors();
         $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->id, 'title' => 'Urgent referral recommendation requested']);

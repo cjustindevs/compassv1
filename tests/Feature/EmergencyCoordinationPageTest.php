@@ -133,4 +133,36 @@ class EmergencyCoordinationPageTest extends TestCase
         $session->update(['session_status' => 'completed']);
         $this->post(route('moderator.emergency.guide', ['emergency_alerts', $alert->id]), ['guidance' => 'stay'])->assertStatus(409);
     }
+
+    public function test_the_coordinator_works_the_emergency_in_four_steps_on_one_page(): void
+    {
+        [$coordinator, , , $alert] = $this->fixture();
+        $this->actingAs($coordinator);
+
+        $html = $this->get(route('adviser.emergencies.show', $alert))->assertOk()
+            ->assertSeeInOrder(['aria-label="Emergency steps"', 'Acknowledge', 'Keep safe', 'Get help', 'Resolve'], false)
+            ->assertSeeInOrder(['id="step-acknowledge"', 'id="step-safe"', 'id="step-help"', 'id="step-resolve"'], false)
+            // The coordination tools are on this page, so the coordinator does not switch pages.
+            ->assertSee('Record an action')->assertSee('Guide the Helper')->assertSee('Watch live session')
+            ->assertSee('Response timeline')->assertSee('Campus Security Office')->assertSee('Peer support')
+            ->assertSee('Acknowledge and coordinate')
+            ->getContent();
+        $this->assertMatchesRegularExpression('/<li class="[^"]*is-current[^"]*">\s*<a href="#step-acknowledge" aria-current="step"/', $html);
+
+        // One click acknowledges; no note to write.
+        $this->post(route('adviser.emergencies.action', $alert), ['action' => 'acknowledged', 'notes' => 'Acknowledged. I am coordinating this emergency.'])
+            ->assertSessionHasNoErrors();
+        $this->assertNotNull($alert->fresh()->acknowledged_at);
+
+        // The Helper has already accepted, so Keep safe is done and Get help is next.
+        $html = $this->get(route('adviser.emergencies.show', $alert))->assertOk()
+            ->assertDontSee('Acknowledge and coordinate')->assertSee('Acknowledged')->getContent();
+        $this->assertMatchesRegularExpression('/<li class="[^"]*is-current[^"]*">\s*<a href="#step-help" aria-current="step"/', $html);
+        $this->assertSame(1, substr_count($html, '<h1'));
+
+        // Once resolved, nothing is offered except the outcome.
+        $this->post(route('adviser.emergencies.resolve', $alert), ['resolution_notes' => 'Seeker safe with family; follow-up booked.'])->assertSessionHasNoErrors();
+        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Seeker safe with family; follow-up booked.')
+            ->assertDontSee('data-dialog-open="ecRecord"', false)->assertDontSee('aria-current="step"', false)->assertDontSee('name="resolution_notes"', false);
+    }
 }

@@ -73,7 +73,7 @@ class EmergencyOwnershipTest extends TestCase
             $this->getJson(route('notifications.feed'))->assertOk()->assertJsonPath('recent.0.title', $title);
         }
         $this->get(route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()
-            ->assertSee('Shared coordination view')->assertDontSee('Open authorized Adviser review');
+            ->assertSee('Shared coordination view')->assertDontSee('Open the emergency page');
         $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertDontSee('Private fixture narrative.');
         $this->assertSame($owner->adviser->id, $alert->fresh()->adviser_id);
         $this->actingAs($owner)->get(route('adviser.session.show', $session))->assertOk();
