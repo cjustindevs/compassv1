@@ -250,6 +250,22 @@ class Referral extends Model
         return in_array($this->status, [self::STATUS_PENDING_ADVISER, self::STATUS_PENDING_CONSENT, self::STATUS_PENDING_PROFESSIONAL], true);
     }
 
+    /**
+     * Stages where the referral is still open for the Seeker. While one exists
+     * general consent cannot be withdrawn, and the Seeker can withdraw the
+     * referral itself at any of these stages.
+     */
+    public const SEEKER_WITHDRAWABLE = [
+        self::STATUS_PENDING_ADVISER, self::STATUS_PENDING_ADVISER_ASSIGNMENT, self::STATUS_CONSENT_REQUESTED,
+        self::STATUS_PENDING_CONSENT, self::STATUS_PENDING_PROFESSIONAL, self::STATUS_NO_PROFESSIONAL_AVAILABLE,
+        self::STATUS_ACCEPTED, self::STATUS_IN_PROGRESS,
+    ];
+
+    public function seekerCanWithdraw(): bool
+    {
+        return in_array($this->status, self::SEEKER_WITHDRAWABLE, true);
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, [

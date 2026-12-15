@@ -13,7 +13,7 @@ class SeekerConsentController extends Controller {
     // Panel comment (Dec 15): general consent cannot be withdrawn while a referral is open; the Seeker withdraws the referral first.
     private function openReferral(int $seekerId): ?Referral {
         return Referral::whereHas('session',fn($q)=>$q->where('seeker_id',$seekerId))
-            ->whereIn('status',[Referral::STATUS_PENDING_ADVISER,Referral::STATUS_PENDING_ADVISER_ASSIGNMENT,Referral::STATUS_CONSENT_REQUESTED,Referral::STATUS_PENDING_CONSENT,Referral::STATUS_PENDING_PROFESSIONAL,Referral::STATUS_NO_PROFESSIONAL_AVAILABLE,Referral::STATUS_ACCEPTED,Referral::STATUS_IN_PROGRESS])
+            ->whereIn('status',Referral::SEEKER_WITHDRAWABLE)
             ->latest('id')->first();
     }
     public function decision(Request $request) {
@@ -25,7 +25,7 @@ class SeekerConsentController extends Controller {
         DB::transaction(function () use($request,$data) {
             if ($data['purpose']==='referral') {
                 $referral=Referral::lockForUpdate()->findOrFail($data['referral_id'] ?? 0); Gate::authorize('update',$referral);
-                abort_unless($referral->isOpen(),409,'This referral is no longer open, so there is no consent to withdraw.');
+                abort_unless($referral->seekerCanWithdraw(),409,'This referral is no longer open, so there is nothing to withdraw.');
                 app(ConsentService::class)->decide($request->user(),'referral',$data['decision'],$referral->session_id,$referral->id);
                 $referral->update(['help_seeker_consent'=>false,'status'=>'closed','closed_date'=>now()]);
             } else {

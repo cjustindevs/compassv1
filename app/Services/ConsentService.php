@@ -31,7 +31,7 @@ class ConsentService {
             if ($purpose === 'referral' && $referralId && $decision === 'withdrawn') {
                 // A finished referral keeps its recorded outcome; only an open one can be withdrawn.
                 $withdrawnReferral = \App\Models\Referral::lockForUpdate()->findOrFail($referralId);
-                abort_unless($withdrawnReferral->isOpen(), 409, 'This referral is no longer open, so there is no consent to withdraw.');
+                abort_unless($withdrawnReferral->seekerCanWithdraw(), 409, 'This referral is no longer open, so there is no consent to withdraw.');
             }
             $record = ConsentRecord::create(['seeker_id'=>$seeker->id,
                 'document_type'=>in_array($purpose,['privacy_policy','informed_consent','voice_recording']) ? $purpose : 'informed_consent',

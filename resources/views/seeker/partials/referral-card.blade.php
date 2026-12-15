@@ -84,9 +84,7 @@
                 @endif
                 <div class="referral-actions">
                     <button type="button" class="page-button" onclick="document.getElementById('identity-dialog-{{ $referral->id }}').showModal()">{{ $contactShared ? 'Update contact details' : 'Provide contact details' }}</button>
-                    <form method="POST" action="{{ route('seeker.privacy.decision') }}" data-confirm="Withdraw this referral?" data-confirm-message="This closes only this referral and stops future Professional access. Your chats and the self-help tools stay available." data-confirm-text="Withdraw referral">
-                        @csrf<input type="hidden" name="purpose" value="referral"><input type="hidden" name="decision" value="withdrawn"><input type="hidden" name="referral_id" value="{{ $referral->id }}"><button class="page-button danger" type="submit">Withdraw referral</button>
-                    </form>
+                    @include('seeker.partials.referral-withdraw')
                 </div>
             </section>
             @include('partials.referral-identity-modal')
@@ -94,10 +92,12 @@
             <p>You agreed to this referral. It is no longer an open case, so no further action is available here.</p>
         @elseif($referral->status === \App\Models\Referral::STATUS_CONSENT_REQUESTED)
             <p>Your Helper recommended a referral. Open the consent request in your live chat to review the next step.</p>
+            <div class="referral-actions">@include('seeker.partials.referral-withdraw')</div>
         @elseif(in_array($referral->status, ['closed','declined','completed'], true))
             <p>{{ $referral->consent_declined_at ? 'You declined this referral. Your decision was recorded.' : 'This referral is '.strtolower($statusLabel).'.' }}</p>
         @else
             <p>This referral is awaiting review by a COMPASS Adviser. There is nothing to do right now.</p>
+            @if($referral->seekerCanWithdraw())<div class="referral-actions">@include('seeker.partials.referral-withdraw')</div>@endif
         @endif
     </div>
     @endif

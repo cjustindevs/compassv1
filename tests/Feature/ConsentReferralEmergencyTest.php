@@ -643,6 +643,27 @@ class ConsentReferralEmergencyTest extends TestCase
         $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])->assertSessionHasNoErrors();
     }
 
+    public function test_a_referral_still_awaiting_review_can_be_withdrawn_so_consent_is_never_stuck(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $seekerUser = $this->seekerUser();
+        $session = $this->activeSession($helper, $seekerUser);
+        foreach (['pending_adviser', 'pending_adviser_assignment'] as $status) {
+            $referral = $this->pendingAdviserReferral($session, $helper);
+            $referral->update(['status' => $status]);
+
+            $this->actingAs($seekerUser)->get(route('seeker.referrals'))->assertOk()
+                ->assertSee('awaiting review by a COMPASS Adviser')
+                ->assertSee('name="referral_id" value="'.$referral->id.'"', false);
+            $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])->assertSessionHasErrors('purpose');
+            $this->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => 'withdrawn', 'referral_id' => $referral->id])
+                ->assertRedirect(route('seeker.privacy'))->assertSessionHasNoErrors();
+            $this->assertSame('closed', $referral->fresh()->status, $status.' referral is closed by the Seeker');
+        }
+        $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])->assertSessionHasNoErrors();
+    }
+
     public function test_staff_never_get_the_seeker_referral_pop_up(): void
     {
         [, $helper] = $this->readyHelper();
