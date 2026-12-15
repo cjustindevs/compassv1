@@ -156,6 +156,28 @@ class EmergencyAllAdvisersTest extends TestCase
     }
 
 
+    public function test_reminders_default_to_every_minute_and_five_minutes_and_recorded_actions_count_as_progress(): void
+    {
+        $this->assertStringContainsString("env('EMERGENCY_REMINDER_MINUTES', 1)", file_get_contents(config_path('emergency.php')));
+        $this->assertStringContainsString("env('EMERGENCY_PROGRESS_REMINDER_MINUTES', 5)", file_get_contents(config_path('emergency.php')));
+        $this->assertStringContainsString("EMERGENCY_REMINDER_MINUTES=1", file_get_contents(base_path('.env.example')));
+        config(['emergency.reminder_minutes'=>1,'emergency.progress_reminder_minutes'=>5]);
+        $owner=$this->adviser();$seeker=$this->seeker();
+        $case=Session::create(['seeker_id'=>$seeker->helpSeeker->id,'review_adviser_id'=>$owner->adviser->id,'created_date'=>now(),'session_status'=>'waiting','risk_level'=>'high']);
+        $alert=EmergencyAlert::create(['session_id'=>$case->id,'seeker_id'=>$case->seeker_id,'adviser_id'=>$owner->adviser->id,'risk_level'=>'emergency','status'=>'notified','triggered_at'=>now()->subMinutes(3),'trigger_reason'=>'Test reminders']);
+        $alert->forceFill(['created_at'=>now()->subMinutes(3)])->save();
+        app(EmergencyReviewReminders::class)->run();
+        $this->travel(55)->seconds();app(EmergencyReviewReminders::class)->run();
+        $this->assertSame(2,\App\Models\AuditLog::where('action','emergency_acknowledgment_reminder')->count(), 'A run a few seconds early still sends the 1-minute reminder.');
+
+        $alert->forceFill(['acknowledged_at'=>now()->subMinutes(6),'acknowledged_by'=>$owner->id])->save();
+        \App\Models\EmergencyCoordinationAction::create(['source'=>'emergency_alerts','incident_id'=>$alert->id,'user_account_id'=>$owner->id,'role'=>'adviser','action'=>'called_911']);
+        app(EmergencyReviewReminders::class)->run();
+        $this->assertSame(0,\App\Models\AuditLog::where('action','emergency_progress_reminder')->count(), 'A recorded action is progress.');
+        $this->travel(6)->minutes();app(EmergencyReviewReminders::class)->run();
+        $this->assertSame(1,\App\Models\AuditLog::where('action','emergency_progress_reminder')->count());
+    }
+
     public function test_resolved_tab_orders_by_resolution_and_keeps_foreign_history_private(): void
     {
         $owner=$this->adviser();$other=$this->adviser();$seeker=$this->seeker();

@@ -109,7 +109,7 @@ class EscalationWorkflowTest extends TestCase
         $alert = app(EmergencyEscalationService::class)->escalateEmergency($session, $seeker);
         $service = app(EmergencyReviewReminders::class);
         $this->travel(6)->minutes();
-        config(['emergency.reminder_minutes' => 0]);
+        config(['emergency.reminder_minutes' => 0, 'emergency.progress_reminder_minutes' => 15]);
         $before = Notification::count();
         $service->run();
         $this->assertSame($before, Notification::count());

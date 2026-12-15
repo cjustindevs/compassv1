@@ -29,7 +29,9 @@ class EmergencyReviewReminders
                     }
                     $last = AuditLog::where('action', 'emergency_acknowledgment_reminder')
                         ->where('target_type', $alert->getTable())->where('target_id', $alert->id)->latest('id')->first();
-                    if ($last && $last->created_at->gt(now()->subMinutes($minutes))) {
+                    // The scheduler runs every minute; a few seconds of slack keeps a 1-minute reminder
+                    // from skipping a run when the previous one finished slightly late.
+                    if ($last && $last->created_at->gt(now()->subMinutes($minutes)->addSeconds(10))) {
                         return;
                     }
                     $recipients = app(EmergencyStaffNotifications::class)->followUpRecipients($alert);
@@ -56,12 +58,15 @@ class EmergencyReviewReminders
                     if (!$alert->acknowledged_at || $alert->archived_at || in_array($alert->status, ['resolved','closed','cancelled'], true)) return;
                     $lastAction = DB::table('emergency_review_actions')->where('emergency_alert_id',$alert->id)->orderByDesc('id')->first();
                     $at = $lastAction ? \Illuminate\Support\Carbon::parse($lastAction->created_at) : $alert->acknowledged_at;
+                    // Actions recorded on the coordination page (called 911, checked on the Helper...) are progress too.
+                    $coordination = \App\Models\EmergencyCoordinationAction::where('source','emergency_alerts')->where('incident_id',$alert->id)->orderByDesc('id')->first();
+                    if ($coordination && $coordination->created_at->gt($at)) $at = $coordination->created_at;
                     $handoff = AuditLog::where('action', 'emergency_coordinator_transferred')->where('target_type', $alert->getTable())
                         ->where('target_id', $alert->id)->latest('id')->first();
                     if ($handoff && $handoff->created_at->gt($at)) $at = $handoff->created_at;
                     if ($alert->professional_referred_at && $alert->professional_referred_at->gt($at)) $at = $alert->professional_referred_at;
                     if ($at->gt(now()->subMinutes($minutes))) return;
-                    $progressKey = ($lastAction?->id ?? 0).':'.$at->timestamp;
+                    $progressKey = ($lastAction?->id ?? 0).':'.($coordination?->id ?? 0).':'.$at->timestamp;
                     if (AuditLog::where('action','emergency_progress_reminder')->where('target_type',$alert->getTable())
                         ->where('target_id',$alert->id)->where('metadata->progress_key',$progressKey)->exists()) return;
                     $elapsed = (int)$at->diffInMinutes(now());
