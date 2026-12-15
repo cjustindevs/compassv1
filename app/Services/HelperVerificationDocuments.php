@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * The certificate an Adviser checked when verifying a Helper (image or PDF). The file is encrypted with the
- * application key before it is stored on the private document disk, never in a public folder, and is shown
- * only to the Helper's supervising Adviser through an audited route.
+ * Documents an Adviser keeps for a Helper (image or PDF): the training certificate checked when verifying
+ * them (required) and, optionally, their class schedule for planning duty days. Each file is encrypted with
+ * the application key before it is stored on the private document disk, never in a public folder, and is
+ * shown only to the Helper's supervising Adviser through an audited route.
  */
 class HelperVerificationDocuments
 {
@@ -20,20 +21,33 @@ class HelperVerificationDocuments
 
     public const MAX_KB = 5120;
 
-    /** Validation rules for the optional upload field. */
-    public static function rules(): array
+    /** Document kind => the column prefix on helpers, and how the file is named to people. */
+    public const KINDS = [
+        'certificate' => ['prefix' => 'verification_document', 'label' => 'certificate', 'audit' => 'helper_verification_document'],
+        'schedule' => ['prefix' => 'schedule_document', 'label' => 'class schedule', 'audit' => 'helper_schedule_document'],
+    ];
+
+    /** Validation rules for an upload field. */
+    public static function rules(bool $required = false): array
     {
-        return ['nullable', 'file', 'mimetypes:'.implode(',', self::MIMES), 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.self::MAX_KB];
+        return [$required ? 'required' : 'nullable', 'file', 'mimetypes:'.implode(',', self::MIMES), 'mimes:jpg,jpeg,png,webp,pdf', 'max:'.self::MAX_KB];
     }
 
-    public static function messages(string $field = 'verification_document'): array
+    public static function messages(string $field = 'verification_document', string $label = 'certificate'): array
     {
         return [
+            $field.'.required' => 'Upload the Helper\'s '.$label.'.',
             $field.'.mimetypes' => 'Upload a JPG, PNG or WebP image, or a PDF.',
             $field.'.mimes' => 'Upload a JPG, PNG or WebP image, or a PDF.',
-            $field.'.max' => 'The certificate must be 5 MB or smaller.',
-            $field.'.uploaded' => 'The certificate could not be uploaded. Try a file of 5 MB or smaller.',
+            $field.'.max' => 'The '.$label.' must be 5 MB or smaller.',
+            $field.'.uploaded' => 'The '.$label.' could not be uploaded. Try a file of 5 MB or smaller.',
         ];
+    }
+
+    /** Messages for both upload fields. */
+    public static function allMessages(): array
+    {
+        return self::messages('verification_document', 'certificate') + self::messages('schedule_document', 'class schedule');
     }
 
     /** HELPER_DOCUMENT_DISK if set; otherwise the R2 bucket when it is configured; otherwise the recordings disk. */
@@ -54,28 +68,35 @@ class HelperVerificationDocuments
         return Storage::disk(self::diskName());
     }
 
-    /** Store (or replace) the Helper's certificate. The previous file is removed after the new one is saved. */
-    public function store(Helper $helper, UploadedFile $file, User $by): void
+    private static function prefix(string $kind): string
     {
+        return (self::KINDS[$kind] ?? throw new \InvalidArgumentException('Unknown Helper document.'))['prefix'];
+    }
+
+    /** Store (or replace) one of the Helper's documents. The previous file is removed after the new one is saved. */
+    public function store(Helper $helper, UploadedFile $file, User $by, string $kind = 'certificate'): void
+    {
+        $prefix = self::prefix($kind);
         $path = 'compass-helper-documents/'.$helper->id.'/'.Str::random(40).'.enc';
         $this->disk()->put($path, Crypt::encryptString(base64_encode($file->get())));
-        $previous = $helper->verification_document_path;
-        $name = Str::limit(preg_replace('/[^\pL\pN ._()-]+/u', '_', $file->getClientOriginalName()) ?: 'certificate', 140, '');
-        $helper->update(['verification_document_path' => $path, 'verification_document_name' => $name,
-            'verification_document_mime' => $file->getMimeType(), 'verification_document_uploaded_at' => now()]);
+        $previous = $helper->{$prefix.'_path'};
+        $name = Str::limit(preg_replace('/[^\pL\pN ._()-]+/u', '_', $file->getClientOriginalName()) ?: $kind, 140, '');
+        $helper->update([$prefix.'_path' => $path, $prefix.'_name' => $name,
+            $prefix.'_mime' => $file->getMimeType(), $prefix.'_uploaded_at' => now()]);
         if ($previous && $previous !== $path) {
             $this->disk()->delete($previous);
         }
-        SupportAudit::record('helper_verification_document_uploaded', $helper, ['uploaded_by' => $by->id, 'mime' => $file->getMimeType()]);
+        SupportAudit::record(self::KINDS[$kind]['audit'].'_uploaded', $helper, ['uploaded_by' => $by->id, 'mime' => $file->getMimeType()]);
     }
 
     /** The decrypted bytes, or null when the file is missing. */
-    public function contents(Helper $helper): ?string
+    public function contents(Helper $helper, string $kind = 'certificate'): ?string
     {
-        if (! $helper->verification_document_path || ! $this->disk()->exists($helper->verification_document_path)) {
+        $path = $helper->{self::prefix($kind).'_path'};
+        if (! $path || ! $this->disk()->exists($path)) {
             return null;
         }
 
-        return base64_decode(Crypt::decryptString($this->disk()->get($helper->verification_document_path)), true) ?: null;
+        return base64_decode(Crypt::decryptString($this->disk()->get($path)), true) ?: null;
     }
 }

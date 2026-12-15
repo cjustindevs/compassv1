@@ -16,6 +16,13 @@ class HelperRegistrationValidationTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['filesystems.helper_documents_disk' => 'local']);
+        \Illuminate\Support\Facades\Storage::fake('local');
+    }
+
     private function adviser(): User
     {
         $user = User::factory()->create(['role' => 'adviser', 'is_active' => true]);
@@ -28,7 +35,7 @@ class HelperRegistrationValidationTest extends TestCase
     {
         return $overrides + ['first_name' => 'Hal', 'last_name' => 'Helper', 'email' => 'hal.helper@gmail.com', 'student_id' => ' 2021-00123 ',
             'currently_enrolled' => '1', 'recognized_member' => '1', 'training_completed' => '1',
-            'qualification_evidence' => 'Checked the enrollment list and training certificate.'];
+            'qualification_evidence' => 'Checked the enrollment list and training certificate.', 'verification_document' => \Illuminate\Http\UploadedFile::fake()->image('certificate.png')];
     }
 
     public function test_adviser_must_give_a_unique_student_id(): void

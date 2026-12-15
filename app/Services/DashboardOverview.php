@@ -50,7 +50,7 @@ class DashboardOverview
             foreach ([
                 'Total sessions' => ['total', '', 'Support requests submitted in the selected period.'],
                 'Completed sessions' => ['completed', '', 'Valid started sessions completed/evaluated with end time in the selected period.'],
-                'Average satisfaction rating (/5)' => ['satisfaction', '', 'Average Seeker overall rating in the period, on a 1–5 scale.'],
+                'Average satisfaction rating (overall, 1–5)' => ['satisfaction', '', 'Overall rating: the average of all five feedback answers (helpfulness, comfort, how they feel after, feeling understood, would use again) in the period, on a 1–5 scale.'],
                 'Average Helper Response Time' => ['response_minutes', ' min', 'Session start to first assigned Helper message or connected voice call; by session start date.'],
                 'Helpfulness rating (1–5)' => ['helpfulness', '', 'Average of Seeker helpfulness answers in the period: Very Helpful 5, Helpful 4, Neutral 3, Not Very Helpful 2, Not Helpful 1.'],
                 'Average competency score (1–5)' => ['competency', '', 'Finalized, evidenced current-rubric evaluations by evaluation date; same records as the comparison.'],

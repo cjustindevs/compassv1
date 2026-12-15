@@ -111,14 +111,17 @@ class AdviserHelperController extends Controller
         $data=$request->validate([
             'currently_enrolled'=>'accepted', 'recognized_member'=>'accepted', 'training_completed'=>'accepted',
             'qualification_evidence'=>'required|string|max:2000',
-            'verification_document'=>\App\Services\HelperVerificationDocuments::rules(),
-        ], \App\Services\HelperVerificationDocuments::messages());
+            // A certificate must be on file; uploading one is required when there is none yet.
+            'verification_document'=>\App\Services\HelperVerificationDocuments::rules(! $helper->verification_document_path),
+            'schedule_document'=>\App\Services\HelperVerificationDocuments::rules(),
+        ], \App\Services\HelperVerificationDocuments::allMessages());
         \Illuminate\Support\Facades\DB::transaction(function()use($helper,$data,$request){
             $helper=Helper::lockForUpdate()->findOrFail($helper->id);
             $this->authorizeHelper($helper);
             $helper->update(['verification_status'=>'verified','verified_at'=>now(),'verified_by'=>$request->user()->id,'training_verified'=>true,'qualification_evidence'=>$data['qualification_evidence']]);
             \App\Services\SupportAudit::record('helper_institutionally_verified',$helper,['verifier_id'=>$request->user()->id]);
             if ($request->hasFile('verification_document')) app(\App\Services\HelperVerificationDocuments::class)->store($helper,$request->file('verification_document'),$request->user());
+            if ($request->hasFile('schedule_document')) app(\App\Services\HelperVerificationDocuments::class)->store($helper,$request->file('schedule_document'),$request->user(),'schedule');
             \App\Models\Notification::create(['user_account_id'=>$helper->user_account_id,'title'=>'Helper verification approved','message'=>'Your adviser verified your institutional eligibility and training. Check your duty schedule and complete readiness before accepting sessions.','notification_type'=>'system','type_icon'=>'fa-user-check','link'=>'/helper/dashboard']);
         },3);
 
@@ -440,14 +443,27 @@ class AdviserHelperController extends Controller
     /** The certificate on file, shown inline to the supervising Adviser only; every view is audited. */
     public function verificationDocument(Request $request, int $id)
     {
+        return $this->helperDocument($request, $id, 'certificate');
+    }
+
+    /** The class schedule on file, shown the same way as the certificate. */
+    public function scheduleDocument(Request $request, int $id)
+    {
+        return $this->helperDocument($request, $id, 'schedule');
+    }
+
+    private function helperDocument(Request $request, int $id, string $kind)
+    {
         abort_unless($request->user()?->role==='adviser' && $request->user()?->is_active,403);
         $helper=Helper::findOrFail($id);
         $this->authorizeHelper($helper);
-        $bytes=app(\App\Services\HelperVerificationDocuments::class)->contents($helper);
-        abort_unless($bytes!==null,404,'No certificate is on file for this Helper.');
-        \App\Services\SupportAudit::record('helper_verification_document_viewed',$helper,['viewer_id'=>$request->user()->id]);
-        $mime=in_array($helper->verification_document_mime,\App\Services\HelperVerificationDocuments::MIMES,true) ? $helper->verification_document_mime : 'application/octet-stream';
-        $name=str_replace(['"','\\'],'',$helper->verification_document_name ?: 'certificate');
+        $kinds=\App\Services\HelperVerificationDocuments::KINDS[$kind];
+        $bytes=app(\App\Services\HelperVerificationDocuments::class)->contents($helper,$kind);
+        abort_unless($bytes!==null,404,'No '.$kinds['label'].' is on file for this Helper.');
+        \App\Services\SupportAudit::record($kinds['audit'].'_viewed',$helper,['viewer_id'=>$request->user()->id]);
+        $storedMime=$helper->{$kinds['prefix'].'_mime'};
+        $mime=in_array($storedMime,\App\Services\HelperVerificationDocuments::MIMES,true) ? $storedMime : 'application/octet-stream';
+        $name=str_replace(['"','\\'],'',$helper->{$kinds['prefix'].'_name'} ?: $kind);
 
         $headers=['Content-Type'=>$mime,'Content-Disposition'=>'inline; filename="'.$name.'"','X-Content-Type-Options'=>'nosniff','Cache-Control'=>'private, no-store'];
         // Images open in a locked-down page; a PDF needs the browser's own viewer, which a sandbox would block.

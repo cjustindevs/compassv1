@@ -103,6 +103,10 @@
                 <p class="hd-note hd-certificate"><x-ui-icon name="file" /> <strong>Certificate on file:</strong> {{ $helper->verification_document_name }}, added {{ $helper->verification_document_uploaded_at?->timezone('Asia/Manila')->format('M d, Y') }}.
                     <a href="{{ route('adviser.helper.verification-document', $helper->id) }}" target="_blank" rel="noopener">View certificate</a></p>
             @endif
+            @if($helper->schedule_document_path)
+                <p class="hd-note hd-certificate"><x-ui-icon name="calendar" /> <strong>Class schedule on file:</strong> {{ $helper->schedule_document_name }}, added {{ $helper->schedule_document_uploaded_at?->timezone('Asia/Manila')->format('M d, Y') }}.
+                    <a href="{{ route('adviser.helper.schedule-document', $helper->id) }}" target="_blank" rel="noopener">View class schedule</a></p>
+            @endif
         @else
             <p class="hd-warn" role="status">This helper cannot receive assignments until an adviser records eligibility and training verification.</p>
         @endif
@@ -148,9 +152,14 @@
                     <textarea id="qualification_evidence" name="qualification_evidence" class="form-control" maxlength="2000" required>{{ old('qualification_evidence', $helper->qualification_evidence) }}</textarea>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="verification_document">Certificate <span class="hd-sub">(optional)</span></label>
-                    <input id="verification_document" type="file" name="verification_document" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" aria-describedby="verificationDocumentHelp">
+                    <label class="form-label" for="verification_document">Training certificate @if($helper->verification_document_path)<span class="hd-sub">(on file; upload to replace)</span>@else<span class="hd-sub">(required)</span>@endif</label>
+                    <input id="verification_document" type="file" name="verification_document" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" aria-describedby="verificationDocumentHelp" @required(! $helper->verification_document_path)>
                     <small id="verificationDocumentHelp" class="hd-sub">A photo or scan of the training certificate or proof of membership. JPG, PNG, WebP or PDF, up to 5 MB. Stored encrypted; only the supervising Adviser can open it.@if($helper->verification_document_path) Uploading a new file replaces the one on file.@endif</small>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="schedule_document">Class schedule <span class="hd-sub">(optional)</span></label>
+                    <input id="schedule_document" type="file" name="schedule_document" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf" aria-describedby="scheduleDocumentHelp">
+                    <small id="scheduleDocumentHelp" class="hd-sub">Helps you plan duty days around classes. JPG, PNG, WebP or PDF, up to 5 MB. Stored encrypted; only the supervising Adviser can open it.@if($helper->schedule_document_path) Uploading a new file replaces the one on file.@endif</small>
                 </div>
                 <div class="hd-actions">
                     <button class="btn btn-primary" type="submit">

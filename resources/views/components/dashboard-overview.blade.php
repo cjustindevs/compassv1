@@ -5,7 +5,7 @@
         ? ['Total users', 'Active accounts', 'Available Helpers', 'Matching success rate']
         : (auth()->user()?->role === 'moderator'
             ? ['Waiting requests', 'Available Helpers', 'Active sessions', 'Average waiting time', 'Priority requests', 'Pending assignments']
-            : ['Average Helper Response Time', 'Average waiting time', 'Total sessions', 'Completed sessions', 'Active Helpers', 'Average satisfaction rating (/5)']);
+            : ['Average Helper Response Time', 'Average waiting time', 'Total sessions', 'Completed sessions', 'Active Helpers', 'Average satisfaction rating (overall, 1–5)']);
     // KPI cards in QA's order for each role; everything else goes to the supporting metrics.
     $primary = collect($overview['cards'])->filter(fn($c) => in_array($c['label'], $primaryLabels))->sortBy(fn($c) => array_search($c['label'], $primaryLabels))->values();
     $secondary = collect($overview['cards'])->reject(fn($c) => in_array($c['label'], $primaryLabels));
@@ -27,7 +27,7 @@
     @if(in_array(auth()->user()?->role, ['adviser','moderator'], true))
         <x-analytics-period :action="route(auth()->user()->role.'.dashboard')" :dates="\App\Services\AnalyticsPeriod::fromRequest(request())->dates()" :filters="$overview['competency_comparison']['filters'] ?? []" />
     @endif
-    @php $kpiIcons = ['Waiting requests'=>'hourglass','Available Helpers'=>'user-check','Active sessions'=>'message','Average waiting time'=>'clock','Priority requests'=>'flag','Pending assignments'=>'user-plus','Completed sessions'=>'check-circle','Total sessions'=>'list','Active Helpers'=>'users','Average Helper Response Time'=>'bolt','Average satisfaction rating (/5)'=>'star']; @endphp
+    @php $kpiIcons = ['Waiting requests'=>'hourglass','Available Helpers'=>'user-check','Active sessions'=>'message','Average waiting time'=>'clock','Priority requests'=>'flag','Pending assignments'=>'user-plus','Completed sessions'=>'check-circle','Total sessions'=>'list','Active Helpers'=>'users','Average Helper Response Time'=>'bolt','Average satisfaction rating (overall, 1–5)'=>'star']; @endphp
     <div class="co-kpis">@foreach($primary as $card)<article class="co-kpi{{ $needsAction($card) ? ' is-attention' : '' }}" @if(in_array($card['label'], $attentionLabels, true)) data-attention @endif>@if(in_array($card['label'], $attentionLabels, true))<span class="kpi-attention-tag">Needs action</span>@endif @isset($kpiIcons[$card['label']])<span class="co-kpi-icon" aria-hidden="true"><x-ui-icon :name="$kpiIcons[$card['label']]" /></span>@endisset<h3 title="{{ $card['definition'] }}">{{ $card['label'] }}</h3>
     <strong @if(auth()->user()?->role === 'moderator') @if($card['label'] === 'Waiting requests') id="statQueue" @elseif($card['label'] === 'Active sessions') id="statSessions" @elseif($card['label'] === 'Available Helpers') id="statHelpers" @elseif($card['label'] === 'Active emergencies') id="statEmergency" @endif @endif>{{ array_key_exists('raw',$card) ? \App\Services\SessionPerformance::number($card['raw'], $card['unit'] ?? '') : ($card['value'] === 'No data' ? '—' : $formatValue($card['value'])) }}</strong>
     @unless(str_starts_with($card['definition'] ?? '', 'Live'))<small class="co-kpi-period">Selected period</small>@endunless

@@ -16,6 +16,13 @@ class ModeratorHelperAccountTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['filesystems.helper_documents_disk' => 'local']);
+        \Illuminate\Support\Facades\Storage::fake('local');
+    }
+
     private function moderator(): User
     {
         $user = User::factory()->create(['role' => 'moderator']);
@@ -75,6 +82,7 @@ class ModeratorHelperAccountTest extends TestCase
         $helper = Helper::where('email', 'new.helper@gmail.com')->firstOrFail();
         $this->actingAs($adviser->user)->post(route('adviser.helper.verify', $helper->id), [
             'currently_enrolled' => '1', 'recognized_member' => '1', 'training_completed' => '1', 'qualification_evidence' => 'Student ID checked with the registrar.',
+            'verification_document' => \Illuminate\Http\UploadedFile::fake()->image('certificate.png'),
         ])->assertSessionHas('success');
         $this->assertSame('verified', $helper->fresh()->verification_status);
     }

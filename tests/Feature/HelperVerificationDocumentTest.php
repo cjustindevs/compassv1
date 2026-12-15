@@ -64,20 +64,45 @@ class HelperVerificationDocumentTest extends TestCase
         $this->actingAs($helper->user)->get(route('adviser.helper.verification-document', $helper->id))->assertForbidden();
     }
 
-    public function test_the_certificate_is_optional_and_wrong_or_large_files_are_refused(): void
+    public function test_the_certificate_is_required_and_wrong_or_large_files_are_refused(): void
     {
         $adviser = $this->adviser();
-        $this->actingAs($adviser)->post(route('adviser.helpers.store'), $this->payload(['verification_document' => UploadedFile::fake()->create('setup.exe', 20, 'application/x-msdownload')]))
+        $this->actingAs($adviser)->post(route('adviser.helpers.store'), $this->payload())
+            ->assertSessionHasErrors(['verification_document' => 'Upload the Helper\'s certificate.']);
+        $this->post(route('adviser.helpers.store'), $this->payload(['verification_document' => UploadedFile::fake()->create('setup.exe', 20, 'application/x-msdownload')]))
             ->assertSessionHasErrors(['verification_document' => 'Upload a JPG, PNG or WebP image, or a PDF.']);
         $this->post(route('adviser.helpers.store'), $this->payload(['verification_document' => UploadedFile::fake()->create('scan.pdf', 6000, 'application/pdf')]))
             ->assertSessionHasErrors(['verification_document' => 'The certificate must be 5 MB or smaller.']);
         $this->assertSame(0, Helper::count());
 
-        $this->post(route('adviser.helpers.store'), $this->payload())->assertSessionHasNoErrors();
+        // The class schedule is optional.
+        $this->post(route('adviser.helpers.store'), $this->payload(['verification_document' => UploadedFile::fake()->image('cert.png')]))->assertSessionHasNoErrors();
         $helper = Helper::firstOrFail();
-        $this->assertNull($helper->verification_document_path);
-        $this->get(route('adviser.helper.verification-document', $helper->id))->assertNotFound();
-        $this->get(route('adviser.helpers'))->assertSee('name="verification_document"', false)->assertSee('enctype="multipart/form-data"', false);
+        $this->assertNull($helper->schedule_document_path);
+        $this->get(route('adviser.helper.schedule-document', $helper->id))->assertNotFound();
+        $this->get(route('adviser.helpers'))->assertSee('name="verification_document" required', false)->assertSee('name="schedule_document"', false)
+            ->assertSee('enctype="multipart/form-data"', false);
+    }
+
+    public function test_a_class_schedule_can_be_added_and_only_the_supervising_adviser_can_open_it(): void
+    {
+        $adviser = $this->adviser();
+        $schedule = UploadedFile::fake()->image('class schedule.png', 400, 300);
+        $raw = file_get_contents($schedule->getRealPath());
+        $this->actingAs($adviser)->post(route('adviser.helpers.store'), $this->payload(['verification_document' => UploadedFile::fake()->image('cert.png'),
+            'schedule_document' => $schedule]))->assertSessionHasNoErrors();
+        $helper = Helper::firstOrFail();
+        $this->assertSame('class schedule.png', $helper->schedule_document_name);
+        $this->assertNotSame($helper->verification_document_path, $helper->schedule_document_path);
+
+        $this->get(route('adviser.helper.show', $helper->id))->assertOk()->assertSee('Class schedule on file:');
+        $this->assertSame($raw, $this->get(route('adviser.helper.schedule-document', $helper->id))->assertOk()->assertHeader('Content-Type', 'image/png')->getContent());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'helper_schedule_document_viewed', 'target_id' => $helper->id]);
+        $this->actingAs($this->adviser('Other'))->get(route('adviser.helper.schedule-document', $helper->id))->assertForbidden();
+
+        // Re-verifying does not ask for the certificate again once one is on file.
+        $this->actingAs($adviser)->post(route('adviser.helper.verify', $helper->id), ['currently_enrolled' => '1', 'recognized_member' => '1', 'training_completed' => '1',
+            'qualification_evidence' => 'Checked again for the new term.'])->assertSessionHasNoErrors();
     }
 
     public function test_updating_verification_replaces_the_certificate_and_removes_the_old_file(): void

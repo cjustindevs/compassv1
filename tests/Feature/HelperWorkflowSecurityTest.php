@@ -31,6 +31,8 @@ class HelperWorkflowSecurityTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['filesystems.helper_documents_disk' => 'local']);
+        \Illuminate\Support\Facades\Storage::fake('local');
         $this->travelTo(Carbon::parse('2026-09-16 20:00', 'Asia/Manila')->utc());
     }
 
@@ -449,7 +451,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $helper = $this->helper();
         $adviser = $helper->adviser;
         $helper->update(['verification_status' => 'pending', 'training_verified' => false]);
-        $data = ['currently_enrolled' => 1, 'recognized_member' => 1, 'training_completed' => 1, 'qualification_evidence' => 'Institutional roster and completed orientation reviewed.'];
+        $data = ['currently_enrolled' => 1, 'recognized_member' => 1, 'training_completed' => 1, 'qualification_evidence' => 'Institutional roster and completed orientation reviewed.', 'verification_document' => \Illuminate\Http\UploadedFile::fake()->image('certificate.png')];
         $this->post(route('adviser.helper.verify', $helper->id), $data)->assertForbidden();
         $other = $this->helper()->adviser;
         $this->actingAs($other->user)->post(route('adviser.helper.verify', $helper->id), $data)->assertForbidden();

@@ -216,12 +216,12 @@ class RoleKpiTest extends TestCase
         $html = $this->actingAs($helper->adviser->user)->get(route('adviser.dashboard', ['period'=>'today']))->assertOk()->getContent();
         preg_match('/<div class="co-kpis">[\s\S]*?<\/div>/', $html, $kpis);
         preg_match_all('/<h3[^>]*>([^<]+)<\/h3>\s*<strong[^>]*>\s*([^<]*?)\s*<\/strong>/', $kpis[0] ?? '', $cards, PREG_SET_ORDER);
-        $this->assertSame(['Average Helper Response Time', 'Average waiting time', 'Total sessions', 'Completed sessions', 'Active Helpers', 'Average satisfaction rating (/5)'], array_column($cards, 1));
+        $this->assertSame(['Average Helper Response Time', 'Average waiting time', 'Total sessions', 'Completed sessions', 'Active Helpers', 'Average satisfaction rating (overall, 1–5)'], array_column($cards, 1));
         $values = array_combine(array_column($cards, 1), array_column($cards, 2));
         $this->assertSame('1', $values['Total sessions']);
         $this->assertSame('1', $values['Completed sessions']);
         $this->assertSame('1', $values['Active Helpers']);
-        $this->assertSame('5', $values['Average satisfaction rating (/5)']);
+        $this->assertSame('5', $values['Average satisfaction rating (overall, 1–5)']);
     }
 
     public function test_admin_kpis_are_total_active_inactive_accounts_and_system_status(): void

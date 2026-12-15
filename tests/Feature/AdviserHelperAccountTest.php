@@ -13,6 +13,13 @@ class AdviserHelperAccountTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['filesystems.helper_documents_disk' => 'local']);
+        \Illuminate\Support\Facades\Storage::fake('local');
+    }
+
     private function adviser(): User
     {
         $user = User::factory()->create(['role' => 'adviser', 'is_active' => true]);
@@ -27,6 +34,7 @@ class AdviserHelperAccountTest extends TestCase
             'first_name' => 'New', 'last_name' => 'Helper', 'email' => 'new.helper@school.edu', 'student_id' => '2023-0001',
             'currently_enrolled' => '1', 'recognized_member' => '1', 'training_completed' => '1',
             'qualification_evidence' => 'Student ID 2023-0001 checked with the registrar; training certificate PS-18.',
+            'verification_document' => \Illuminate\Http\UploadedFile::fake()->image('certificate.png'),
         ], $overrides);
     }
 
@@ -39,7 +47,7 @@ class AdviserHelperAccountTest extends TestCase
         $this->assertStringContainsString('Verification Details', $dialog);
         $this->assertStringNotContainsString('What did you check?', $dialog);
         // Every required field is marked, and the main button starts disabled until the form is complete.
-        $this->assertSame(5, substr_count($dialog, 'class="people-required"'));
+        $this->assertSame(6, substr_count($dialog, 'class="people-required"'));
         $this->assertMatchesRegularExpression('/<button type="submit" class="btn-primary" data-people-submit disabled>Create Helper account<\/button>/', $dialog);
         $this->assertStringContainsString('data-people-form', $dialog);
         // The body scrolls and the footer stays in place.
