@@ -51,7 +51,8 @@ class BackupService
      */
     public function create(string $passphrase): array
     {
-        @set_time_limit((int) config('backup.timeout_seconds', 600));
+        // Tests share one PHP process; a limit set here would cut the rest of the suite short.
+        if (! app()->runningUnitTests()) @set_time_limit((int) config('backup.timeout_seconds', 600));
         $dir = $this->tempDir();
         $parts = [];
         try {
@@ -165,7 +166,8 @@ class BackupService
      */
     public function restore(array $opened, string $passphrase, User $admin): array
     {
-        @set_time_limit((int) config('backup.timeout_seconds', 600));
+        // Tests share one PHP process; a limit set here would cut the rest of the suite short.
+        if (! app()->runningUnitTests()) @set_time_limit((int) config('backup.timeout_seconds', 600));
         $updates = $this->updatesSince($opened['manifest']);
         if ($updates === null) {
             throw new BackupException('newer_version');
