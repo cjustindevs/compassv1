@@ -221,10 +221,10 @@ class ReferralCompletionReviewTest extends TestCase
     {
         [$a,$p,$r] = $this->fixture();
         $report = $this->submit($p, $r);
-        $this->actingAs($p)->postJson(route('professional.cases.notes', $r->case_reference), ['intervention_type' => 'follow_up', 'notes' => 'Must not change submitted work.'])->assertStatus(409);
+        $this->actingAs($p)->postJson(route('professional.cases.notes', $r->case_reference), ['intervention_type' => 'counseling_session', 'notes' => 'Must not change submitted work.'])->assertStatus(409);
         $this->postJson(route('professional.referral.appointment', $r), ['starts_at' => now()->addDay()->format('Y-m-d\TH:i'), 'ends_at' => now()->addDay()->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'in_person', 'meeting_details' => 'Synthetic appointment.'])->assertStatus(409);
         $this->reopen($a, $report, 'Please provide a new follow-up note.')->assertSessionHasNoErrors();
-        $this->actingAs($p)->post(route('professional.cases.notes', $r->case_reference), ['intervention_type' => 'follow_up', 'notes' => 'New follow-up work documented.'])->assertSessionHasNoErrors();
+        $this->actingAs($p)->post(route('professional.cases.notes', $r->case_reference), ['intervention_type' => 'counseling_session', 'notes' => 'New follow-up work documented.'])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('professional_notes', 1);
     }
 

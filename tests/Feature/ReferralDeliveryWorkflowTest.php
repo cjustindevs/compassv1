@@ -704,7 +704,7 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $professionalUser = User::find($referral->professional->user_account_id);
         $this->actingAs($professionalUser)->post(route('professional.referral.accept', $referral->id), ['starts_at' => now()->addDays(2)->format('Y-m-d\TH:i'), 'ends_at' => now()->addDays(2)->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'video', 'meeting_details' => 'Secure link provided by professional.']);
 
-        $payload = ['intervention_type' => 'session', 'notes' => 'Intervention note.'];
+        $payload = ['intervention_type' => 'counseling_session', 'notes' => 'Intervention note.'];
         $this->actingAs($professionalUser)->post(route('professional.cases.notes', $referral->id), $payload);
         $this->assertDatabaseHas('professional_notes', ['referral_id' => $referral->id]);
 

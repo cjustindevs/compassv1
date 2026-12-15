@@ -59,17 +59,22 @@ class ReferralCompletionService
                 'follow_up_notes' => $data['follow_up_notes'] ?? null, 'review_status' => self::CLOSED,
             ]);
             // Appointments: a time that has passed took place; a future one is no longer needed.
+            $cancelled = [];
             foreach ($referral->appointments()->where('status', 'scheduled')->lockForUpdate()->get() as $appointment) {
                 $disposition = $appointment->ends_at->isPast() ? 'completed' : 'cancelled';
                 $appointment->update(['status' => $disposition]);
+                if ($disposition === 'cancelled') {
+                    $cancelled[] = $appointment->starts_at->timezone('Asia/Manila')->format('M d, Y g:i A').' PHT';
+                }
                 SupportAudit::record('appointment_completion_disposition', $appointment, ['disposition' => $disposition, 'by' => 'professional_completion']);
             }
             $referral->update(['status' => Referral::STATUS_COMPLETED, 'completed_at' => now(), 'closed_date' => now(), 'outcome' => 'Completed by the Professional (completion report #'.$report->id.').',
                 'follow_up_required' => $report->follow_up_required, 'follow_up_notes' => $report->follow_up_required ? 'See authorized completion report #'.$report->id : null]);
             $this->cancelPendingTransfers($referral);
             $this->notifyReviewer($referral);
+            $cancelledNote = $cancelled === [] ? '' : ' The appointment'.(count($cancelled) > 1 ? 's' : '').' on '.implode(' and ', $cancelled).' '.(count($cancelled) > 1 ? 'were' : 'was').' cancelled.';
             foreach (array_filter([$referral->session?->seeker?->user_account_id, $referral->helper?->user_account_id]) as $recipient) {
-                $this->notify($recipient, 'Referral support completed', 'Your Professional completed the referral support. Any linked emergency is reviewed separately.', $recipient === $referral->helper?->user_account_id ? '/helper/cases' : '/seeker/referrals');
+                $this->notify($recipient, 'Referral support completed', 'Your Professional completed the referral support.'.$cancelledNote.' Any linked emergency is reviewed separately.', $recipient === $referral->helper?->user_account_id ? '/helper/cases' : '/seeker/referrals');
             }
             foreach (EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->whereNull('archived_at')->get() as $alert) {
                 if ($alert->adviser_id !== $referral->adviser_id && $alert->adviser?->user?->is_active) {

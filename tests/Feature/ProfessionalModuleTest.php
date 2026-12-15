@@ -667,6 +667,50 @@ class ProfessionalModuleTest extends TestCase
             ->assertSee('Concerns and hand-off requests you sent')->assertSee('Needs a specialist in eating disorders.');
     }
 
+    public function test_a_concern_and_hand_off_reach_moderators_when_the_adviser_is_inactive(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        $this->adviserUser->update(['is_active' => false]);
+        $moderator = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+
+        $this->actingAs($this->professionalUser)->post(route('professional.cases.concern', $referral->case_reference), [
+            'level' => 'concern', 'details' => 'Sleep has been getting worse over two weeks.',
+        ])->assertSessionHasNoErrors()->assertSessionHas('success', fn ($m) => ! str_contains($m, 'sent to the Adviser'));
+        $this->post(route('professional.cases.handoff', $referral->case_reference), ['reason' => 'Needs a specialist in eating disorders.'])
+            ->assertSessionHas('success', fn ($m) => ! str_contains($m, 'sent to the Adviser'));
+
+        $this->assertDatabaseMissing('notifications', ['user_account_id' => $this->adviserUser->id]);
+        $this->assertSame(2, \App\Models\Notification::where('user_account_id', $moderator->id)->where('link', '/moderator/referrals/unassigned')->count());
+    }
+
+    public function test_a_note_only_accepts_a_listed_intervention_type(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+
+        $this->actingAs($this->professionalUser)->post(route('professional.cases.notes', $referral->case_reference), [
+            'intervention_type' => 'handoff_request', 'notes' => 'Pretending to be a hand-off request.',
+        ])->assertSessionHasErrors('intervention_type');
+        $this->assertDatabaseMissing('professional_notes', ['referral_id' => $referral->id, 'intervention_type' => 'handoff_request']);
+    }
+
+    public function test_completing_tells_the_seeker_which_future_appointment_was_cancelled(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        $start = now('Asia/Manila')->addDays(4)->setTime(15, 0);
+        \App\Models\ReferralAppointment::create([
+            'referral_id' => $referral->id, 'professional_id' => $this->professional->id, 'created_by' => $this->professionalUser->id,
+            'starts_at' => $start->copy()->utc(), 'ends_at' => $start->copy()->addHour()->utc(), 'meeting_details' => 'Room 1', 'status' => 'scheduled',
+        ]);
+
+        $this->actingAs($this->professionalUser)->post(route('referrals.completion.submit', $referral), [
+            'outcome' => 'Goals reached over six sessions.', 'next_support' => 'none',
+        ])->assertSessionHasNoErrors();
+
+        $notice = \App\Models\Notification::where('user_account_id', $referral->session->seeker->user_account_id)
+            ->where('title', 'Referral support completed')->sole();
+        $this->assertStringContainsString('appointment on '.$start->format('M d, Y g:i A').' PHT was cancelled', $notice->message);
+    }
+
     public function test_completing_a_referral_records_what_support_comes_next(): void
     {
         $referral = $this->activeReferralWithConsent();

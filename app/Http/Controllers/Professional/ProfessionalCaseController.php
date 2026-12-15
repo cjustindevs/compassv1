@@ -99,7 +99,7 @@ class ProfessionalCaseController extends Controller
     public function addNotes(Request $request, $id)
     {
         $validated = $request->validate([
-            'intervention_type' => 'required|string|max:50',
+            'intervention_type' => ['required', 'string', \Illuminate\Validation\Rule::in(ProfessionalNote::NOTE_TYPES)],
             'intervention_other' => 'nullable|required_if:intervention_type,other|string|max:120',
             'notes' => 'required|string|max:5000',
             'follow_up_plan' => 'nullable|string|max:5000',
@@ -206,19 +206,13 @@ class ProfessionalCaseController extends Controller
                 ->with('success', 'Emergency case #'.$alert->id.' opened. The emergency responders and the Adviser were alerted. If the Seeker is in immediate danger, call 911 now.');
         }
 
-        $recipients = $case->adviser?->user_account_id ? [$case->adviser->user_account_id]
-            : \App\Models\User::where('role', 'moderator')->where('is_active', true)->pluck('id')->all();
-        foreach ($recipients as $recipient) {
-            \App\Models\Notification::create([
-                'user_account_id' => $recipient, 'title' => 'Safety concern from the Professional',
-                'message' => 'Referral #'.$case->id.': '.\Illuminate\Support\Str::limit(trim($data['details']), 200),
-                'notification_type' => 'referral', 'link' => '/adviser/referral/'.$case->id,
-            ]);
-        }
+        $toAdviser = $this->notifyCaseOwner($case, 'Safety concern from the Professional',
+            'Referral #'.$case->id.': '.\Illuminate\Support\Str::limit(trim($data['details']), 200));
         \App\Services\SupportAudit::record('professional_safety_concern', $case, ['level' => 'concern']);
 
         return redirect()->route('professional.cases.show', [$case->case_reference, 'tab' => 'safety'])
-            ->with('success', 'Concern sent to the Adviser and saved in the notes.');
+            ->with('success', $toAdviser ? 'Concern sent to the Adviser and saved in the notes.'
+                : 'This referral has no active Adviser, so the concern went to the Moderators. It is saved in the notes.');
     }
 
     /** Ask the Adviser to hand the Seeker to another Professional. The Adviser chooses who. */
@@ -241,18 +235,34 @@ class ProfessionalCaseController extends Controller
             'referral_id' => $case->id, 'professional_id' => $professional->id, 'session_id' => $case->session_id,
             'intervention_type' => 'handoff_request', 'notes' => trim($data['reason']),
         ]);
-        $recipients = $case->adviser?->user_account_id ? [$case->adviser->user_account_id]
-            : \App\Models\User::where('role', 'moderator')->where('is_active', true)->pluck('id')->all();
-        foreach ($recipients as $recipient) {
-            \App\Models\Notification::create([
-                'user_account_id' => $recipient, 'title' => 'Hand-off requested',
-                'message' => 'Referral #'.$case->id.': the Professional asks to hand this Seeker to another Professional. Reason: '.\Illuminate\Support\Str::limit(trim($data['reason']), 200),
-                'notification_type' => 'referral', 'link' => '/adviser/referral/'.$case->id,
-            ]);
-        }
+        $toAdviser = $this->notifyCaseOwner($case, 'Hand-off requested',
+            'Referral #'.$case->id.': the Professional asks to hand this Seeker to another Professional. Reason: '.\Illuminate\Support\Str::limit(trim($data['reason']), 200));
         \App\Services\SupportAudit::record('professional_handoff_requested', $case);
 
         return redirect()->route('professional.cases.show', [$case->case_reference, 'tab' => 'safety'])
-            ->with('success', 'Hand-off request sent to the Adviser. You stay responsible until another Professional accepts.');
+            ->with('success', ($toAdviser ? 'Hand-off request sent to the Adviser.'
+                : 'This referral has no active Adviser, so the hand-off request went to the Moderators to assign one.')
+                .' You stay responsible until another Professional accepts.');
+    }
+
+    /**
+     * Tell the referral's Adviser when that account is active. Otherwise tell the active Moderators and
+     * Administrators, linked to the assignment queue they can open. Returns true when the Adviser was told.
+     */
+    private function notifyCaseOwner(Referral $case, string $title, string $message): bool
+    {
+        $adviser = $case->adviser?->user;
+        $toAdviser = $adviser && $adviser->is_active && $adviser->role === 'adviser';
+        $recipients = $toAdviser ? [$adviser->id]
+            : \App\Models\User::where('is_active', true)->whereIn('role', ['moderator', 'admin'])->pluck('id')->all();
+        foreach ($recipients as $recipient) {
+            \App\Models\Notification::create([
+                'user_account_id' => $recipient, 'title' => $title,
+                'message' => $toAdviser ? $message : $message.' This referral has no active Adviser; assign one.',
+                'notification_type' => 'referral', 'link' => $toAdviser ? '/adviser/referral/'.$case->id : '/moderator/referrals/unassigned',
+            ]);
+        }
+
+        return $toAdviser;
     }
 }
