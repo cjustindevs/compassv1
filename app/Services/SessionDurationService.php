@@ -11,6 +11,9 @@ class SessionDurationService
 {
     use BroadcastsSafely;
 
+    /** Both participants are warned once when this much time is left. */
+    public const ENDING_SOON_SECONDS = 900;
+
     public const MAX_MINUTES = 90;
 
     public function state(Session $session): array

@@ -16,14 +16,14 @@ function screen() {
     return {document,window,notices,requests,timeouts,state:detail=>handlers['compass-session-state']({detail})};
 }
 
-test('warning appears once during the last five minutes and dismisses without ending the session',async()=>{
+test('warning appears once during the last fifteen minutes and dismisses without ending the session',async()=>{
     const s=screen();
-    await s.state({session_id:17,remaining_seconds:301});
-    await s.state({session_id:19,remaining_seconds:300});
+    await s.state({session_id:17,remaining_seconds:901});
+    await s.state({session_id:19,remaining_seconds:900});
     assert.equal(s.requests.length,0);
-    await Promise.all([s.state({session_id:17,remaining_seconds:300}),s.state({session_id:17,remaining_seconds:299})]);
+    await Promise.all([s.state({session_id:17,remaining_seconds:900}),s.state({session_id:17,remaining_seconds:899})]);
     assert.equal(s.requests.length,1);assert.equal(s.notices.length,1);
-    assert.equal(s.notices[0].children[0].children[0].textContent,'5 minutes remaining');
+    assert.equal(s.notices[0].children[0].children[0].textContent,'15 minutes remaining');
     s.notices[0].children[1].click();assert.equal(s.notices[0].removed,true);
     await s.state({session_id:17,remaining_seconds:250});assert.equal(s.requests.length,1);
     assert.equal(s.requests[0].url,'/api/session/17/notices');

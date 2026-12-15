@@ -68,7 +68,7 @@
             if(document.querySelector('dialog[open]') || document.querySelector('.modal-overlay.active'))return;
             // Session deadlines have their own visible, once-only toast in the room.
             const fresh=data.fresh.filter(notice=>notice.urgent!==false&&(seen===null||notice.id>seen)
-                && !String(notice.popup_key || '').startsWith('session-ending:') && notice.title !== 'Five minutes remaining');
+                && !String(notice.popup_key || '').startsWith('session-ending:') && !['Five minutes remaining','Fifteen minutes remaining'].includes(notice.title));
             const routine=fresh.filter(n=>n.type!=='emergency');
             for(const notice of fresh.filter(n=>n.type==='emergency'))await toast(notice);
             for(const notice of routine.filter(n=>n.important))await toast(notice);

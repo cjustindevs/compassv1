@@ -386,16 +386,20 @@ class VoiceCallTest extends TestCase
         $this->assertSame($started,$session->fresh()->start_time->toIso8601String());
     }
 
-    public function test_five_minute_toast_claims_are_scoped_to_session_participant_and_deadline(): void
+    public function test_fifteen_minute_toast_claims_are_scoped_to_session_participant_and_deadline(): void
     {
         [$seeker,$helper,$session]=$this->room();
         $this->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',false);
-        $session->update(['start_time'=>now()->subMinutes(85),'helper_accepted_at'=>now()->subMinutes(86)]);
+        $limit=\App\Support\ProgramRules::sessionMinutes();
+        $session->update(['start_time'=>now()->subMinutes($limit-16),'helper_accepted_at'=>now()->subMinutes($limit-15)]);
+        $this->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',false);
+        $session->update(['start_time'=>now()->subMinutes($limit-14),'helper_accepted_at'=>now()->subMinutes($limit-13)]);
         $this->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',true);
+        $this->assertSame('Fifteen minutes remaining',\App\Models\Notification::withoutGlobalScopes()->where('popup_event_key','session-ending:'.$session->id)->value('title'));
         $this->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',false);
         $this->actingAs($helper)->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',true);
         $this->actingAs(User::factory()->create(['role'=>'seeker']))->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertForbidden();
-        $this->travel(6)->minutes();
+        $this->travel(15)->minutes();
         $this->actingAs($seeker)->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',false);
     }
 

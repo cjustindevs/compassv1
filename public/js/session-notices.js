@@ -22,14 +22,14 @@
     window.addEventListener('compass-session-state', async event => {
         const state = event.detail;
         if (String(state?.session_id) !== session || state.ended || !Number.isFinite(state.remaining_seconds)
-            || state.remaining_seconds <= 0 || state.remaining_seconds > 300) return;
+            || state.remaining_seconds <= 0 || state.remaining_seconds > 900) return;
         if (!(await claim('ending_soon'))) return;
         const toast = document.createElement('aside');
         toast.className = 'session-warning-toast';
         toast.setAttribute('role', 'status');
         toast.setAttribute('aria-live', 'polite');
         const copy = document.createElement('div'), title = document.createElement('strong'), text = document.createElement('p');
-        title.textContent = '5 minutes remaining'; text.textContent = 'Please begin wrapping up.';
+        title.textContent = '15 minutes remaining'; text.textContent = 'Please begin wrapping up.';
         copy.append(title, text);
         const close = document.createElement('button'); close.type = 'button'; close.textContent = '×';
         close.setAttribute('aria-label', 'Dismiss session reminder'); close.addEventListener('click', () => toast.remove());

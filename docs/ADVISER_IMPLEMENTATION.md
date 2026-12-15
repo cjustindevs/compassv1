@@ -28,7 +28,7 @@ Source: `C:\Users\CJ LUMANGLAS\Downloads\Compass - Startup\COMPASS-v4.pdf`; sear
 
 - BP-33?35: operational coordination versus Adviser supervision; primary/substitute supervision records.
 - BP-45: two sessions per duty shift, one active session.
-- BP-46: ninety-minute maximum, warning five minutes before ending, **no extensions within the same session**.
+- BP-46: ninety-minute maximum, warning fifteen minutes before ending, **no extensions within the same session**.
 - BP-85?87: purpose-limited recording/transcript access and logging.
 - BP-88?89: institutional approval of retention schedules; proposed periods must not trigger invented deletion policies.
 - PDF pages 254?259 / printed 249?254: evidence-based five-criterion session evaluation, 1?5 scale, feedback, recommendations, and Adviser declaration.
