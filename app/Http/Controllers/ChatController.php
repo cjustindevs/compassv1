@@ -169,6 +169,7 @@ class ChatController extends Controller
             // Call records ("Missed call", "Call declined", ...) shown in the conversation by time.
             'calls' => app(\App\Services\VoiceCallService::class)->history($session, $user),
             'session' => $state,
+            'peer_typing' => app(\App\Services\ChatTyping::class)->peerTyping($session, $user),
         ]);
     }
 
@@ -187,6 +188,7 @@ class ChatController extends Controller
         return response()->json([
             'success' => true,
             'session' => app(\App\Services\SessionDurationService::class)->state($session),
+            'peer_typing' => app(\App\Services\ChatTyping::class)->peerTyping($session, Auth::user()),
         ])->header('Cache-Control', 'no-store');
     }
 
@@ -248,8 +250,10 @@ class ChatController extends Controller
 
     public function typing(Request $request)
     {
-        $data=$request->validate(['session_id'=>'required|integer']);
-        \Illuminate\Support\Facades\Gate::authorize('participate', Session::findOrFail($data['session_id']));
+        $data=$request->validate(['session_id'=>'required|integer', 'typing'=>'sometimes|boolean']);
+        $session = Session::findOrFail($data['session_id']);
+        \Illuminate\Support\Facades\Gate::authorize('participate', $session);
+        app(\App\Services\ChatTyping::class)->set($session, $request->user(), $request->boolean('typing', true));
         return response()->json(['success' => true]);
     }
 }

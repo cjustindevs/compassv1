@@ -32,6 +32,9 @@ class ChatApp {
         this.renderedIds = new Set();
         this.lastRenderedDay = null;
         this.typingTimeout = null;
+        this.typingSentAt = 0;
+        this.peerTypingVisible = false;
+        this.peerTypingHide = null;
         this.channel = null;
         this.ended = false;
         this.deadlineReached = false;
@@ -59,7 +62,11 @@ class ChatApp {
             const response = await fetch(`/api/chat/status/${this.sessionId}`, {
                 headers: { 'Accept': 'application/json' }, cache: 'no-store',
             });
-            if (response.ok) this.applySessionState((await response.json()).session);
+            if (response.ok) {
+                const body = await response.json();
+                this.applyPeerTyping(body.peer_typing);
+                this.applySessionState(body.session);
+            }
         } catch (_) { /* Keep the composer locked at the deadline and retry. */ }
         finally { this.statusPending = false; }
     }
@@ -178,6 +185,7 @@ class ChatApp {
             .then((data) => {
                 if (!data.success) return;
                 this.lastMessageSync = Date.now();
+                this.applyPeerTyping(data.peer_typing);
                 this.applySessionState(data.session);
                 this.removeEmptyState();
                 data.messages.forEach((msg) => { msg.reactionsAt = startedAt; this.renderMessage(msg); });
@@ -226,7 +234,7 @@ class ChatApp {
             const day = new Date(msg.sent_datetime_iso).toDateString();
             if (this.lastRenderedDay !== day) {
                 this.lastRenderedDay = day;
-                this.messagesContainer.appendChild(this.buildDayDivider(msg.sent_datetime_iso));
+                this.appendToConversation(this.buildDayDivider(msg.sent_datetime_iso));
             }
         }
 
@@ -241,7 +249,7 @@ class ChatApp {
             <span class="time">${this.formatTime(msg)}</span>
         `;
         this.reactions.decorate(div, isCurrentUser);
-        this.messagesContainer.appendChild(div);
+        this.appendToConversation(div);
         this.reactions.update(msg.id, msg.reactions || []);
         if (this.ended) this.reactions.lock();
 
@@ -286,6 +294,8 @@ class ChatApp {
         const message = this.messageInput.value.trim();
         if (!message) return;
 
+        // The server clears the typing signal when the message is saved.
+        this.stopTyping(false);
         this.setInputDisabled(true);
 
         fetch('/api/chat/send', {
@@ -378,19 +388,54 @@ class ChatApp {
 
     // ─────────────────────────── Typing indicator ───────────────────────────
 
+    // Live updates carry typing as a whisper. The server keeps a short-lived
+    // copy too, so the other person still sees it through polling when
+    // live updates are not running.
     emitTyping() {
-        if (!this.channel) return;
-
-        this.channel.whisper('typing', { typing: true });
-
+        if (this.ended) return;
+        this.channel?.whisper('typing', { typing: true });
+        if (Date.now() - this.typingSentAt > 2500) {
+            this.typingSentAt = Date.now();
+            this.postTyping(true);
+        }
         clearTimeout(this.typingTimeout);
-        this.typingTimeout = setTimeout(() => {
-            this.channel.whisper('typing', { typing: false });
-        }, 1500);
+        this.typingTimeout = setTimeout(() => this.stopTyping(), 1500);
+    }
+
+    stopTyping(notifyServer = true) {
+        clearTimeout(this.typingTimeout);
+        this.channel?.whisper('typing', { typing: false });
+        if (this.typingSentAt && notifyServer) this.postTyping(false);
+        this.typingSentAt = 0;
+    }
+
+    postTyping(typing) {
+        fetch('/api/chat/typing', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content },
+            body: JSON.stringify({ session_id: this.sessionId, typing }),
+        }).catch(() => { /* Typing is a courtesy signal; never interrupt the chat. */ });
+    }
+
+    applyPeerTyping(value) {
+        if (typeof value === 'boolean') this.showTyping(value);
+    }
+
+    // New messages always go above a visible typing indicator.
+    appendToConversation(node) {
+        const indicator = this.typingIndicator;
+        const before = indicator && this.peerTypingVisible && indicator.parentNode === this.messagesContainer ? indicator : null;
+        this.messagesContainer.insertBefore(node, before);
     }
 
     showTyping(visible) {
         if (!this.typingIndicator) return;
+        // Hide by itself if the other person leaves without a "stopped" signal.
+        clearTimeout(this.peerTypingHide);
+        if (visible) this.peerTypingHide = setTimeout(() => this.showTyping(false), 7000);
+        if (visible === this.peerTypingVisible) return;
+        this.peerTypingVisible = visible;
 
         if (visible) {
             if (this.typingLabel) {
@@ -495,11 +540,7 @@ class ChatApp {
             }
         });
         this.messageInput.addEventListener('input', () => this.emitTyping());
-        this.messageInput.addEventListener('blur', () => {
-            if (this.channel) {
-                this.channel.whisper('typing', { typing: false });
-            }
-        });
+        this.messageInput.addEventListener('blur', () => this.stopTyping());
     }
 }
 

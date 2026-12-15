@@ -9,6 +9,12 @@ class Message extends Model
 {
     protected $table = 'messages';
 
+    /** A sent message ends that person's "is typing" signal. */
+    protected static function booted(): void
+    {
+        static::created(fn (Message $message) => app(\App\Services\ChatTyping::class)->clear((int) $message->session_id, (string) $message->sender));
+    }
+
     protected $fillable = [
         'session_id',
         'sender_id',

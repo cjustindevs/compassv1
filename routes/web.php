@@ -688,7 +688,7 @@ Route::middleware(['auth'])->prefix('api')->group(function () {
             ->whereUuid('recording')->whereNumber('seq')->middleware('throttle:voice-recording')->name('voice.recording.chunk');
     });
     Route::post('/chat/send', [ChatController::class, 'sendMessage'])->name('chat.send');
-    Route::post('/chat/typing', [ChatController::class, 'typing'])->name('chat.typing');
+    Route::post('/chat/typing', [ChatController::class, 'typing'])->middleware('throttle:120,1')->name('chat.typing');
     Route::post('/chat/react', [ChatController::class, 'react'])->middleware('throttle:60,1')->name('chat.react');
     Route::get('/chat/messages/{sessionId}', [ChatController::class, 'getMessages'])->name('chat.messages');
     Route::post('/chat/expire/{sessionId}', [ChatController::class, 'expire'])->whereNumber('sessionId')->name('chat.expire');
