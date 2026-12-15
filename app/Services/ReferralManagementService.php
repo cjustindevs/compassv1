@@ -437,8 +437,11 @@ class ReferralManagementService
 
     private function availableProfessional(int $id): ?PsychologyProfessional
     {
-        return PsychologyProfessional::whereKey($id)->where('is_available', true)
+        $professional = PsychologyProfessional::whereKey($id)->where('is_available', true)
             ->whereHas('user', fn ($query) => $query->where('is_active', true)->where('role', 'professional'))->first();
+
+        // A Professional at their maximum caseload takes no new referrals.
+        return $professional && ! $professional->isFull() ? $professional : null;
     }
 
     /**
@@ -491,6 +494,7 @@ class ReferralManagementService
             $professional = PsychologyProfessional::whereKey($professionalId)->where('is_available', true)
                 ->whereHas('user', fn ($query) => $query->where('is_active', true)->where('role', 'professional'))->first();
             abort_unless($professional, 422, 'Select an active, available professional.');
+            abort_if($professional->isFull(), 422, $professional->full_name.' is at their maximum caseload. Choose another Professional.');
             $previous = $referral->professional_id;
             abort_if($previous === $professionalId, 409, 'This professional is already assigned.');
             $previousUser = $referral->professional?->user_account_id;
@@ -703,7 +707,8 @@ class ReferralManagementService
 
     private function getAvailableProfessional(Referral $referral): ?PsychologyProfessional
     {
-        return PsychologyProfessional::where('is_available', true)->whereHas('user', fn ($q) => $q->where('is_active', true))->oldest()->first();
+        return PsychologyProfessional::where('is_available', true)->whereHas('user', fn ($q) => $q->where('is_active', true))->oldest()->get()
+            ->first(fn (PsychologyProfessional $professional) => ! $professional->isFull());
     }
 
     private function exceedsPeerSupportScope(Referral $referral): bool

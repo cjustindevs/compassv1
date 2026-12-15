@@ -311,9 +311,9 @@
                     <label class="block text-sm font-medium text-gray-700 mb-2" for="plannedProfessional">Professional who will see the Seeker</label>
                     <select id="plannedProfessional" name="planned_professional_id" class="w-full p-3 border border-gray-300 rounded-xl" aria-describedby="plannedProfessionalHelp">
                         @if($professionals->isNotEmpty())<option value="">Choose later</option>@else<option value="">No Professional is available now; choose later</option>@endif
-                        @foreach($professionals as $professional)<option value="{{ $professional->id }}" @selected((string) old('planned_professional_id') === (string) $professional->id)>{{ $professional->full_name }}{{ $professional->specialization ? ' · '.$professional->specialization : '' }}</option>@endforeach
+                        @foreach($professionals as $professional)<option value="{{ $professional->id }}" @selected((string) old('planned_professional_id') === (string) $professional->id)>{{ $professional->full_name }}{{ $professional->specialization ? ' · '.$professional->specialization : '' }} · {{ $professional->caseloadLabel() }}{{ $professional->availabilitySummary() ? ' · '.$professional->availabilitySummary() : '' }}</option>@endforeach
                     </select>
-                    <small id="plannedProfessionalHelp" class="text-xs text-gray-500">Nothing is shared with them until the Seeker agrees.</small>
+                    <small id="plannedProfessionalHelp" class="text-xs text-gray-500">Nothing is shared with them until the Seeker agrees.@if($fullProfessionals) {{ $fullProfessionals }} {{ $fullProfessionals === 1 ? 'Professional is' : 'Professionals are' }} at their maximum caseload and not listed.@endif</small>
                     @error('planned_professional_id')<p role="alert" class="text-red-700">{{ $message }}</p>@enderror
                 </div>
                 <div class="mb-4">

@@ -563,6 +563,7 @@ Route::middleware(['auth', 'role:professional'])->prefix('professional')->name('
     Route::get('/profile', [ProfessionalProfileController::class, 'index'])->name('profile');
     Route::put('/profile', [ProfessionalProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/availability', [ProfessionalProfileController::class, 'updateAvailability'])->name('profile.availability');
+    Route::put('/profile/schedule', [ProfessionalProfileController::class, 'updateSchedule'])->name('profile.schedule');
 
     // Settings
     Route::get('/settings', function () {

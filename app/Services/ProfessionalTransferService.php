@@ -35,6 +35,7 @@ class ProfessionalTransferService
             abort_unless(in_array($referral->status, Referral::ACTIVE_STATUSES, true) && $referral->professional_id && $referral->help_seeker_consent && ! $referral->hasPendingCompletion(), 409, 'Only active cases without a pending completion review can be transferred.');
             abort_if($recipient === $referral->professional_id, 422, 'Select a different Professional.');
             $professional = PsychologyProfessional::whereKey($recipient)->where('is_available', true)->whereHas('user', fn ($q) => $q->where('is_active', true)->where('role', 'professional'))->firstOrFail();
+            abort_if($professional->isFull(), 422, $professional->full_name.' is at their maximum caseload. Choose another Professional.');
             abort_if(DB::table('referral_professional_transfers')->where('referral_id', $referral->id)->where('status', 'pending')->exists(), 409, 'A transfer is already awaiting a response.');
             $id = DB::table('referral_professional_transfers')->insertGetId(['referral_id' => $referral->id, 'from_professional_id' => $referral->professional_id,
                 'to_professional_id' => $recipient, 'requested_by' => auth()->id(), 'reason' => encrypt($reason), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);

@@ -14,6 +14,7 @@ class ProfessionalNote extends Model
         'professional_id',
         'session_id',
         'intervention_type',
+        'intervention_other',
         'notes',
         'follow_up_plan',
         'follow_up_date',

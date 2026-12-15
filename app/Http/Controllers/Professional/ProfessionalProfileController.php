@@ -49,6 +49,27 @@ class ProfessionalProfileController extends Controller
             ->with('success', 'Profile updated successfully.');
     }
 
+    /** Weekly hours (shown to Advisers when they choose a Professional) and the maximum caseload. */
+    public function updateSchedule(Request $request)
+    {
+        $rules = ['max_caseload' => 'nullable|integer|min:1|max:100'];
+        foreach (array_keys(\App\Models\PsychologyProfessional::DAYS) as $day) {
+            $rules["days.$day.on"] = 'nullable|boolean';
+            $rules["days.$day.start"] = "nullable|required_if_accepted:days.$day.on|date_format:H:i";
+            $rules["days.$day.end"] = "nullable|required_if_accepted:days.$day.on|date_format:H:i|after:days.$day.start";
+        }
+        $validated = $request->validate($rules, ['days.*.end.after' => 'The end time must be after the start time.', 'days.*.*.required_if_accepted' => 'Enter a start and end time for each day you work.']);
+        $hours = [];
+        foreach (array_keys(\App\Models\PsychologyProfessional::DAYS) as $day) {
+            if (! empty($validated['days'][$day]['on'])) {
+                $hours[$day] = ['start' => $validated['days'][$day]['start'], 'end' => $validated['days'][$day]['end']];
+            }
+        }
+        Auth::user()->psychologyProfessional->update(['weekly_availability' => $hours ?: null, 'max_caseload' => $validated['max_caseload'] ?? null]);
+
+        return redirect()->route('professional.profile')->with('success', 'Weekly hours and caseload saved.');
+    }
+
     public function updateAvailability(Request $request)
     {
         $request->validate([

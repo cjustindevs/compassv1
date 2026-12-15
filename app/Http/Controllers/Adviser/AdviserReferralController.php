@@ -116,9 +116,12 @@ class AdviserReferralController extends Controller
         // Get the session report if exists
         $sessionReport = $referral->session->report ?? null;
 
-        $professionals = PsychologyProfessional::where('is_available', true)->whereHas('user', fn ($q) => $q->where('is_active', true)->where('role', 'professional'))->get();
+        $available = PsychologyProfessional::where('is_available', true)->whereHas('user', fn ($q) => $q->where('is_active', true)->where('role', 'professional'))->get();
+        // Professionals at their maximum caseload are left out of every choice on this page.
+        $professionals = $available->reject(fn ($professional) => $professional->isFull())->values();
+        $fullProfessionals = $available->count() - $professionals->count();
 
-        return view('adviser.referral-detail', compact('referral', 'sessionReport', 'professionals'));
+        return view('adviser.referral-detail', compact('referral', 'sessionReport', 'professionals', 'fullProfessionals'));
     }
 
     /**

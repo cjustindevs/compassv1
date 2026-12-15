@@ -45,6 +45,11 @@
             margin-bottom: 16px;
         }
         .card-header h3 { font-weight: 700; font-size: 16px; color: var(--gray-800); }
+        .weekly-hours__row { display: grid; grid-template-columns: minmax(110px, 1fr) auto auto auto; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 14px; }
+        .weekly-hours__day { display: flex; gap: 8px; align-items: center; font-weight: 600; color: var(--gray-700); }
+        .weekly-hours input[type=time], .weekly-hours input[type=number] { border: 1px solid var(--gray-300); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 14px; }
+        .weekly-hours__cap { display: block; margin: 14px 0 6px; font-size: 14px; font-weight: 600; color: var(--gray-700); }
+        @media (max-width: 480px) { .weekly-hours__row { grid-template-columns: 1fr 1fr; } .weekly-hours__row > span { display: none; } }
 
         .profile-hero {
             background: linear-gradient(135deg, #038A45, #04A052);
@@ -321,6 +326,34 @@
                         <button type="submit" class="btn-outline w-full justify-center mt-4">
                             <x-ui-icon name="refresh" class="mr-1" /> Update Availability
                         </button>
+                    </form>
+                </div>
+
+                <div class="card" id="weeklyHours">
+                    <div class="card-header">
+                        <h3>Weekly hours and caseload</h3>
+                    </div>
+                    <p class="text-sm text-gray-500 mb-4">Advisers see your hours and how many Seekers you have when they choose a Professional. When you reach your maximum, you get no new referrals.</p>
+                    <form method="POST" action="{{ route('professional.profile.schedule') }}" class="weekly-hours">
+                        @csrf @method('PUT')
+                        @foreach(\App\Models\PsychologyProfessional::DAYS as $dayKey => $dayName)
+                            @php($slot = old('days.'.$dayKey) ?? ($professional->weekly_availability[$dayKey] ?? null))
+                            <div class="weekly-hours__row">
+                                <label class="weekly-hours__day"><input type="checkbox" name="days[{{ $dayKey }}][on]" value="1" @checked(old('days') !== null ? old('days.'.$dayKey.'.on') : ! empty($professional->weekly_availability[$dayKey]))> {{ $dayName }}</label>
+                                <label class="sr-only" for="start-{{ $dayKey }}">{{ $dayName }} start</label>
+                                <input id="start-{{ $dayKey }}" type="time" name="days[{{ $dayKey }}][start]" value="{{ $slot['start'] ?? '09:00' }}">
+                                <span aria-hidden="true">to</span>
+                                <label class="sr-only" for="end-{{ $dayKey }}">{{ $dayName }} end</label>
+                                <input id="end-{{ $dayKey }}" type="time" name="days[{{ $dayKey }}][end]" value="{{ $slot['end'] ?? '17:00' }}">
+                            </div>
+                            @error('days.'.$dayKey.'.end')<p role="alert" class="text-xs text-red-700">{{ $message }}</p>@enderror
+                            @error('days.'.$dayKey.'.start')<p role="alert" class="text-xs text-red-700">{{ $message }}</p>@enderror
+                        @endforeach
+                        <label class="weekly-hours__cap" for="maxCaseload">Maximum Seekers at a time <span class="text-xs text-gray-400">(leave empty for no limit)</span></label>
+                        <input id="maxCaseload" type="number" name="max_caseload" min="1" max="100" value="{{ old('max_caseload', $professional->max_caseload) }}">
+                        @error('max_caseload')<p role="alert" class="text-xs text-red-700">{{ $message }}</p>@enderror
+                        <p class="text-xs text-gray-500 mt-2">Now: {{ $professional->caseloadLabel() }}.</p>
+                        <button type="submit" class="btn-outline w-full justify-center mt-4">Save hours and caseload</button>
                     </form>
                 </div>
 

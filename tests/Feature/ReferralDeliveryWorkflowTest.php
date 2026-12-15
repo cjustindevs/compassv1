@@ -839,4 +839,43 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $this->assertSame(Referral::STATUS_COMPLETED, $referral->fresh()->status);
         $pages('marked read');
     }
+
+    public function test_professional_sets_weekly_hours_and_a_maximum_caseload(): void
+    {
+        $professional = $this->professional();
+        $user = User::find($professional->user_account_id);
+        $days = ['mon' => ['on' => 1, 'start' => '09:00', 'end' => '17:00'], 'wed' => ['on' => 1, 'start' => '13:00', 'end' => '12:00']];
+        $this->actingAs($user)->put(route('professional.profile.schedule'), ['days' => $days, 'max_caseload' => 2])->assertSessionHasErrors('days.wed.end');
+        $days['wed']['end'] = '16:00';
+        $days['fri'] = ['start' => '08:00', 'end' => '10:00'];
+        $this->put(route('professional.profile.schedule'), ['days' => $days, 'max_caseload' => 2])->assertRedirect(route('professional.profile'))->assertSessionHasNoErrors();
+        $professional->refresh();
+        $this->assertSame('Mon 9:00 AM–5:00 PM, Wed 1:00 PM–4:00 PM', $professional->availabilitySummary(), 'A day left unticked is not saved.');
+        $this->assertSame(2, $professional->max_caseload);
+        $this->get(route('professional.profile'))->assertOk()->assertSee('Weekly hours and caseload')->assertSee('Now: 0 of 2 Seekers.');
+    }
+
+    public function test_a_professional_at_their_maximum_caseload_gets_no_new_referrals(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $professional = $this->professional();
+        $professional->update(['max_caseload' => 1, 'weekly_availability' => ['tue' => ['start' => '10:00', 'end' => '12:00']]]);
+        $busy = $this->makeSession($helper, $this->seekerUser(), Session::STATUS_EVALUATED);
+        Referral::create(['session_id' => $busy->id, 'helper_id' => $helper->id, 'adviser_id' => $helper->adviser_id, 'professional_id' => $professional->id, 'status' => Referral::STATUS_IN_PROGRESS,
+            'approved_at' => now(), 'help_seeker_consent' => true, 'priority_level' => 'low', 'referral_reason' => 'Existing case.', 'referral_date' => now()]);
+        $this->assertTrue($professional->isFull());
+
+        $session = $this->makeSession($helper, $this->seekerUser(), Session::STATUS_EVALUATED);
+        $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $session->id), ['summary' => 'A Professional can help more.']);
+        $referral = Referral::where('session_id', $session->id)->firstOrFail();
+        $this->actingAs($helper->adviser->user)->get(route('adviser.referral.show', $referral->case_reference))->assertOk()
+            ->assertDontSee('<option value="'.$professional->id.'"', false)->assertSee('1 Professional is at their maximum caseload and not listed.');
+        $this->post(route('adviser.referral.approve', $referral->case_reference), ['review_notes' => 'Appropriate for professional care.', 'planned_professional_id' => $professional->id])
+            ->assertSessionHasErrors();
+        $this->assertNull($referral->fresh()->approved_at);
+
+        $professional->update(['max_caseload' => 2]);
+        $this->get(route('adviser.referral.show', $referral->case_reference))->assertSee('Professional One · 1 of 2 Seekers · Tue 10:00 AM–12:00 PM');
+    }
 }
