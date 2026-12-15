@@ -52,6 +52,7 @@ class Referral extends Model
         'moderator_id',
         'adviser_id',
         'professional_id',
+        'planned_professional_id',
         'priority_level',
         'help_seeker_consent',
         'identity_disclosed',
@@ -198,6 +199,12 @@ class Referral extends Model
     public function professional()
     {
         return $this->belongsTo(PsychologyProfessional::class, 'professional_id', 'id');
+    }
+
+    /** The Professional the Adviser chose at approval; the referral is sent to them once the Seeker shares contact details. */
+    public function plannedProfessional()
+    {
+        return $this->belongsTo(PsychologyProfessional::class, 'planned_professional_id', 'id');
     }
 
     public function moderator()

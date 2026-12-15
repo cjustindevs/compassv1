@@ -300,6 +300,13 @@ class ReferralManagementService
         abort_if($approved && $referral->clarification_requested_at && ! $referral->clarification_received_at, 409, 'The Helper must respond to the clarification request before approval.');
         abort_unless(trim((string) ($approved ? ($data['notes'] ?? '') : ($data['decline_reason'] ?? ''))) !== '', 422, 'A review reason is required.');
         abort_if(! empty($data['consent_obtained']) || ! empty($data['professional_id']), 422, 'Approval cannot assert consent or assign a professional.');
+        // Approving can name the Professional who will see the Seeker. Nothing reaches them until
+        // the Seeker agrees and shares contact details (deliverToPlannedProfessional).
+        $planned = null;
+        if ($approved && ! empty($data['planned_professional_id'])) {
+            $planned = $this->availableProfessional((int) $data['planned_professional_id']);
+            abort_unless($planned, 422, 'Select an active, available professional.');
+        }
 
         // Approval requires a fresh decision about the approved recommendation.
         $consentAlreadyGiven = false;
@@ -313,6 +320,7 @@ class ReferralManagementService
         if ($approved) {
             $referral->forceFill([
                 'professional_id' => null,
+                'planned_professional_id' => $planned?->id,
                 'approved_at' => now(),
                 'status' => $consentAlreadyGiven ? Referral::STATUS_PENDING_PROFESSIONAL : Referral::STATUS_PENDING_CONSENT,
                 'help_seeker_consent' => $consentAlreadyGiven,
@@ -342,7 +350,8 @@ class ReferralManagementService
             $this->notifySeeker($referral, 'Referral update', 'Your referral will not proceed at this time.');
         }
 
-        SupportAudit::record($approved ? 'referral_approved' : 'referral_rejected', $referral, ['from' => Referral::STATUS_PENDING_ADVISER, 'to' => $referral->status, 'purpose' => 'referral_review']);
+        SupportAudit::record($approved ? 'referral_approved' : 'referral_rejected', $referral, ['from' => Referral::STATUS_PENDING_ADVISER, 'to' => $referral->status, 'purpose' => 'referral_review']
+            + ($planned ? ['planned_professional_id' => $planned->id] : []));
         app(SupervisionVersions::class)->record($referral, $approved ? 'Adviser approved referral review' : 'Adviser rejected referral review');
 
         return $referral->refresh();
@@ -424,6 +433,51 @@ class ReferralManagementService
 
             return $referral->refresh();
         }, 3);
+    }
+
+    private function availableProfessional(int $id): ?PsychologyProfessional
+    {
+        return PsychologyProfessional::whereKey($id)->where('is_available', true)
+            ->whereHas('user', fn ($query) => $query->where('is_active', true)->where('role', 'professional'))->first();
+    }
+
+    /**
+     * The Seeker shared contact details: send the referral to the Professional the Adviser chose at
+     * approval, with no extra Adviser step. Returns that Professional, or null when the Adviser still
+     * has to choose (none was chosen, or the chosen one is no longer available; the Adviser is told).
+     */
+    public function deliverToPlannedProfessional(Referral $referral): ?PsychologyProfessional
+    {
+        $professional = DB::transaction(function () use ($referral) {
+            $referral = Referral::lockForUpdate()->findOrFail($referral->id);
+            if (! $referral->planned_professional_id || $referral->professional_id || ! $referral->approved_at || ! $referral->help_seeker_consent
+                || ! in_array($referral->status, [Referral::STATUS_PENDING_PROFESSIONAL, Referral::STATUS_NO_PROFESSIONAL_AVAILABLE], true)) {
+                return null;
+            }
+            $professional = $this->availableProfessional($referral->planned_professional_id);
+            if (! $professional) {
+                $this->notifyUser($referral->adviser?->user_account_id, 'Choose another Professional', 'Referral #'.$referral->id.': the Seeker shared contact details, but the Professional you chose is no longer available. Choose another Professional to send it.', '/adviser/referral/'.$referral->id, 'referral');
+
+                return null;
+            }
+            $referral->forceFill(['professional_id' => $professional->id, 'identity_disclosed' => false,
+                'status' => Referral::STATUS_PENDING_PROFESSIONAL, 'professional_notified_at' => now()])->save();
+            SupportAudit::record('referral_professional_assigned', $referral, ['previous_professional_id' => null, 'professional_id' => $professional->id,
+                'reason' => 'Chosen by the Adviser at approval; sent when the Seeker shared contact details']);
+            $urgent = $this->linkEmergencyHandoff($referral);
+            $this->notifyUser($professional->user_account_id, $urgent ? 'Urgent emergency referral assigned' : 'New referral for you', 'A Seeker agreed to a referral to you and shared contact details. Accept it and set the first appointment.', '/professional/referral/'.$referral->id, $urgent ? 'emergency' : 'referral', $urgent ? EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->latest('id')->value('id') : null);
+            $this->notifyUser($referral->adviser?->user_account_id, 'Referral sent to the Professional', 'Referral #'.$referral->id.' was sent to '.$professional->full_name.' with the Seeker\'s contact details.', '/adviser/referral/'.$referral->id, 'referral');
+            $this->notifyHelper($referral, 'A professional was assigned to your referral', 'A psychology professional has been assigned to referral #'.$referral->id.'. Their next steps are shared with your adviser.');
+
+            return $professional;
+        }, 3);
+
+        if ($professional) {
+            // The Seeker's identity-disclosure consent authorizes this release; it is recorded in the vault's own log.
+            app(IdentityVaultService::class)->releaseOnSeekerSubmission($referral->fresh());
+        }
+
+        return $professional;
     }
 
     public function assignProfessional(Referral $referral, int $professionalId, string $reason): Referral

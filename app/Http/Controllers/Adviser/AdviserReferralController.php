@@ -122,10 +122,14 @@ class AdviserReferralController extends Controller
     {
         $referral = Referral::findOrFail($this->referralId($id));
         $this->authorizeReferral($referral);
-        $data = $request->validate(['review_notes' => 'required|string|max:1000', 'professional_id' => 'prohibited', 'consent_obtained' => 'prohibited']);
-        $this->transition(fn () => app(ReferralManagementService::class)->reviewReferral($referral, Auth::user()->adviser, ['approved' => true, 'notes' => $data['review_notes']]), 'review_notes');
+        $data = $request->validate(['review_notes' => 'required|string|max:1000', 'planned_professional_id' => 'nullable|integer|exists:psychology_professionals,id',
+            'professional_id' => 'prohibited', 'consent_obtained' => 'prohibited']);
+        $this->transition(fn () => app(ReferralManagementService::class)->reviewReferral($referral, Auth::user()->adviser,
+            ['approved' => true, 'notes' => $data['review_notes'], 'planned_professional_id' => $data['planned_professional_id'] ?? null]), 'review_notes');
 
-        return redirect()->route('adviser.referrals')->with('success', 'Referral approved. The Help Seeker must decide consent before professional assignment.');
+        return redirect()->route('adviser.referrals')->with('success', ! empty($data['planned_professional_id'])
+            ? 'Referral approved. When the Seeker agrees and shares contact details, it goes to the Professional you chose automatically.'
+            : 'Referral approved. The Seeker decides next; choose a Professional once they share contact details.');
     }
 
     /**

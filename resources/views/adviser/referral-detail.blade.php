@@ -208,6 +208,11 @@
                 </form>
             @endif
 
+            @if($referral->approved_at && ! $referral->professional_id && $referral->plannedProfessional && ! in_array($referral->status, ['completed', 'closed', 'declined'], true))
+                <x-ui.card title="Professional chosen">
+                    <p class="rd-note">{{ $referral->plannedProfessional->full_name }} will receive this referral, with the Seeker's contact details, as soon as the Seeker agrees and shares them. No further step is needed from you. To choose someone else, use the form below once the Seeker has shared their details.</p>
+                </x-ui.card>
+            @endif
             @if($referral->approved_at && $referral->help_seeker_consent && $professionalPending)
                 @php($assignmentCandidates = $professionals->where('id', '!=', $referral->professional_id))
                 <x-ui.card id="professionalAssignment" :title="$referral->professional_id ? 'Change Professional' : 'Assign a professional'">
@@ -340,11 +345,20 @@
 
                 <h3 class="text-xl font-bold text-gray-800">Approve Referral</h3>
             </div>
-            <p class="text-gray-500 text-sm mb-4">Record a short review note. This is stored alongside the approval for accountability.</p>
+            <p class="text-gray-500 text-sm mb-4">Choose the Professional and add a short note. The Seeker then sees the Helper's reason and decides; if they agree and share contact details, the referral goes to this Professional automatically.</p>
 
             <form class="form-maximized" id="approveForm" method="POST" action="{{ route('adviser.referral.approve', $referral->case_reference) }}"><div class="workflow-dialog__body">
                 @csrf<input type="hidden" name="_workflow_action" value="approveModal">
                 @error('review_notes')<p role="alert">{{ $message }}</p>@enderror
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2" for="plannedProfessional">Professional who will see the Seeker</label>
+                    <select id="plannedProfessional" name="planned_professional_id" class="w-full p-3 border border-gray-300 rounded-xl" aria-describedby="plannedProfessionalHelp">
+                        @if($professionals->isNotEmpty())<option value="">Choose later</option>@else<option value="">No Professional is available now; choose later</option>@endif
+                        @foreach($professionals as $professional)<option value="{{ $professional->id }}" @selected((string) old('planned_professional_id') === (string) $professional->id)>{{ $professional->full_name }}{{ $professional->specialization ? ' · '.$professional->specialization : '' }}</option>@endforeach
+                    </select>
+                    <small id="plannedProfessionalHelp" class="text-xs text-gray-500">Nothing is shared with them until the Seeker agrees.</small>
+                    @error('planned_professional_id')<p role="alert" class="text-red-700">{{ $message }}</p>@enderror
+                </div>
                 <div class="mb-4">
                     <label class="block text-sm font-medium text-gray-700 mb-2">Review Notes <span class="text-red-500">*</span></label>
                     <textarea name="review_notes" class="w-full p-3 border border-gray-300 rounded-xl focus:border-green-500 focus:ring-2 focus:ring-green-200 outline-none" rows="4" placeholder="Summarize your assessment of this referral..." required maxlength="1000">{{ old('review_notes') }}</textarea>

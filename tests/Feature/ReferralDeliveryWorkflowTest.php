@@ -572,6 +572,63 @@ class ReferralDeliveryWorkflowTest extends TestCase
         ])->assertSessionHasNoErrors();
     }
 
+    public function test_professional_chosen_at_approval_receives_the_referral_when_the_seeker_shares_details(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $seekerUser = $this->seekerUser();
+        $professional = $this->professional();
+        $session = $this->makeSession($helper, $seekerUser, Session::STATUS_EVALUATED);
+        $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $session->id), ['summary' => 'A Professional can help more.'])->assertSessionHasNoErrors();
+        $referral = Referral::where('session_id', $session->id)->firstOrFail();
+
+        $this->actingAs($helper->adviser->user)->post(route('adviser.referral.approve', $referral->case_reference), [
+            'review_notes' => 'Appropriate for professional care.', 'planned_professional_id' => $professional->id,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($professional->id, $referral->fresh()->planned_professional_id);
+        $this->assertNull($referral->fresh()->professional_id, 'Nothing reaches the Professional before the Seeker agrees.');
+        $this->assertDatabaseMissing('notifications', ['user_account_id' => $professional->user_account_id]);
+
+        $this->actingAs($seekerUser)->post(route('referrals.consent', $referral), ['consent_given' => 1]);
+        $this->actingAs($seekerUser)->post(route('identity.store', $referral), [
+            'real_name' => 'Jane Seeker', 'phone_number' => '+63 917 000 0000', 'identity_disclosure' => 1,
+        ])->assertOk()->assertJsonPath('professional', 'Professional One');
+
+        $referral->refresh();
+        $this->assertSame($professional->id, $referral->professional_id);
+        $this->assertSame(Referral::STATUS_PENDING_PROFESSIONAL, $referral->status);
+        $this->assertTrue((bool) $referral->identity_disclosed, 'Contact details are released with no separate Adviser step.');
+        $release = DB::connection('identity_vault')->table('idv_release_records')->where('referral_id', $referral->id)->first();
+        $this->assertSame('seeker', $release->authorized_by_role);
+        $this->assertSame(['phone_number', 'real_name'], collect(json_decode($release->information_released, true))->sort()->values()->all());
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $professional->user_account_id, 'title' => 'New referral for you']);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->adviser->user_account_id, 'title' => 'Referral sent to the Professional']);
+    }
+
+    public function test_an_unavailable_chosen_professional_falls_back_to_the_advisers_choice(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $seekerUser = $this->seekerUser();
+        $professional = $this->professional();
+        $session = $this->makeSession($helper, $seekerUser, Session::STATUS_EVALUATED);
+        $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $session->id), ['summary' => 'A Professional can help more.']);
+        $referral = Referral::where('session_id', $session->id)->firstOrFail();
+        $this->actingAs($helper->adviser->user)->post(route('adviser.referral.approve', $referral->case_reference), [
+            'review_notes' => 'Appropriate for professional care.', 'planned_professional_id' => $professional->id,
+        ])->assertSessionHasNoErrors();
+        $professional->update(['is_available' => false]);
+
+        $this->actingAs($seekerUser)->post(route('referrals.consent', $referral), ['consent_given' => 1]);
+        $this->actingAs($seekerUser)->post(route('identity.store', $referral), [
+            'real_name' => 'Jane Seeker', 'phone_number' => '+63 917 000 0000', 'identity_disclosure' => 1,
+        ])->assertOk()->assertJsonMissingPath('professional');
+
+        $this->assertNull($referral->fresh()->professional_id);
+        $this->assertFalse((bool) $referral->fresh()->identity_disclosed);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->adviser->user_account_id, 'title' => 'Choose another Professional']);
+    }
+
     public function test_seeker_is_notified_when_a_professional_accepts(): void
     {
         Event::fake();

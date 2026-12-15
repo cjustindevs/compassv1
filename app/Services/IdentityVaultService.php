@@ -184,13 +184,35 @@ class IdentityVaultService
         return $row;
     }
 
+    /**
+     * The Seeker shared contact details for a referral whose Professional the Adviser already chose:
+     * release the details they gave to that Professional. Their identity-disclosure consent is the authority.
+     */
+    public function releaseOnSeekerSubmission(Referral $referral): void
+    {
+        $referral->refresh();
+        $seeker = $referral->session->seeker;
+        $allowed = Auth::user()?->role === 'seeker' && Auth::id() === $seeker->user_account_id && $this->approved($referral)
+            && $referral->professional_id !== null && (int) $referral->professional_id === (int) $referral->planned_professional_id;
+        abort_unless($allowed, 403, 'Identity release is not authorized for this referral.');
+        $fields = DB::connection('identity_vault')->table('idv_identities')->where('pseudo_id', $seeker->pseudo_id)->where('is_active', true)->first();
+        $present = array_values(array_filter(['real_name', 'phone_number', 'email'], fn ($field) => filled($fields?->{$field} ?? null)));
+        $this->release($referral, $present ?: ['real_name'], 'Shared by the Seeker for the referral the Adviser approved', 'seeker');
+    }
+
     public function releaseForReferral(Referral $referral, array $fields = ['real_name', 'phone_number'], string $reason = 'Contact details necessary for approved referral coordination'): void
     {
         $referral->refresh();
-        $pseudo = $referral->session->seeker->pseudo_id;
         $allowed = Auth::user()?->role === 'adviser' && Auth::user()?->adviser?->id === $referral->adviser_id
             && $referral->adviser_id !== null && $this->approved($referral) && $referral->professional_id !== null;
         abort_unless($allowed, 403, 'Identity release is not authorized for this referral.');
+        $this->release($referral, $fields, $reason, 'adviser');
+    }
+
+    private function release(Referral $referral, array $fields, string $reason, string $role): void
+    {
+        $pseudo = $referral->session->seeker->pseudo_id;
+        $allowed = true;
         if (! $fields || array_diff($fields, self::FIELDS) || mb_strlen(trim($reason)) < 20) {
             throw \Illuminate\Validation\ValidationException::withMessages(['reason' => 'Select necessary fields and provide a purpose of at least 20 characters.']);
         }
@@ -199,7 +221,7 @@ class IdentityVaultService
         if (! $stored || ! $this->hasCurrentSubmission($referral)) {
             throw \Illuminate\Validation\ValidationException::withMessages(['identity_release' => 'Current identity details are not available. Ask the Seeker to open Referral decisions and submit identity disclosure before authorizing release.']);
         }
-        $this->perform($pseudo, 'release', $allowed, function () use ($pseudo, $referral, $fields, $reason) {
+        $this->perform($pseudo, 'release', $allowed, function () use ($pseudo, $referral, $fields, $reason, $role) {
             $identity = $this->identity($pseudo);
             $db = DB::connection('identity_vault');
             $recipient = $referral->professional->user_account_id;
@@ -213,7 +235,7 @@ class IdentityVaultService
                     'pseudo_id' => $pseudo, 'identity_id' => $identity->identity_id, 'referral_id' => $referral->id,
                     'identity_version' => $identity->identity_version,
                     'session_id' => $referral->session_id, 'released_to_user_id' => $recipient, 'released_to_role' => 'professional',
-                    'authorized_by_user_id' => Auth::id(), 'authorized_by_role' => 'adviser', 'authorized_at' => now(),
+                    'authorized_by_user_id' => Auth::id(), 'authorized_by_role' => $role, 'authorized_at' => now(),
                     'release_reason' => 'approved_referral', 'release_notes' => $this->cipher()->encryptString($reason), 'information_released' => json_encode(array_values(array_unique($fields))),
                     'consent_obtained' => true, 'consent_obtained_at' => $referral->consent_obtained_at,
                     'consent_method' => 'authenticated_seeker', 'released_at' => now(), 'created_at' => now(), 'updated_at' => now(),

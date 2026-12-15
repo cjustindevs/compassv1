@@ -47,8 +47,11 @@ class IdentityVaultController extends Controller
         $vault->storeForReferral($referral, $validator->validated());
         // Vault commits first. If operational coordination fails, a retry remains safe;
         // no professional can be assigned without the committed vault submission.
-        // Adviser coordination selects the designated professional; identity
-        // submission must not automatically distribute the referral.
+        // When the Adviser chose the Professional at approval, the referral goes to them now.
+        $professional = app(\App\Services\ReferralManagementService::class)->deliverToPlannedProfessional($referral);
+        if ($professional) {
+            return response()->json(['message' => 'Details sent securely to '.$professional->full_name.'. They will contact you to set your first appointment.', 'professional' => $professional->full_name]);
+        }
         if ($referral->adviser?->user_account_id) {
             \App\Models\Notification::create([
                 'user_account_id' => $referral->adviser->user_account_id, 'title' => 'Identity ready for release',

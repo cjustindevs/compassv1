@@ -295,7 +295,7 @@ class IdentityVaultTest extends TestCase
         $adviser = $referral->adviser->user;
 
         $this->actingAs($adviser)->get(route('adviser.referral.show', $referral->case_reference))
-            ->assertOk()->assertSee('Review Notes')->assertSee('Record a short review note');
+            ->assertOk()->assertSee('Review Notes')->assertSee('Choose the Professional and add a short note')->assertSee('Professional who will see the Seeker');
 
         $this->actingAs($adviser)->post(route('adviser.referral.approve', $referral->id))->assertSessionHasErrors('review_notes');
         $this->post(route('adviser.referral.approve', $referral->id), ['review_notes' => 'Supporting evidence is consistent and consent is pending.'])
