@@ -398,7 +398,8 @@ class AdviserRedesignPagesTest extends TestCase
 
         // Progress tracker: the Adviser review is the current step.
         $this->assertStringContainsString('data-referral-progress', $html);
-        $this->assertMatchesRegularExpression('#<li class="rd-step is-current"\s+aria-current="step"\s*>\s*<span class="rd-step-dot"[^>]*>2</span>\s*<span class="rd-step-label">Adviser review</span>#', $html);
+        $this->assertMatchesRegularExpression('#<li class="referral-tracker__step is-current"\s+aria-current="step"\s*>\s*<span class="referral-tracker__dot"[^>]*>2</span>\s*<span class="referral-tracker__label">Approved</span>#', $html);
+        $this->assertStringContainsString('Next: a COMPASS Adviser reviews the recommendation.', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="step"'));
 
         // The review actions sit together in "What to do now", not at the bottom of the page.

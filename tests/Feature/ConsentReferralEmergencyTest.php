@@ -598,6 +598,24 @@ class ConsentReferralEmergencyTest extends TestCase
             ->assertSee(route('seeker.referrals', ['identity' => $referral->id]), false);
     }
 
+    public function test_every_role_sees_the_same_referral_tracker_with_a_next_line(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $seekerUser = $this->seekerUser();
+        $session = $this->activeSession($helper, $seekerUser);
+        $referral = $this->pendingAdviserReferral($session, $helper);
+        $this->approve($referral, $helper);
+        $labels = ['Recommended', 'Approved', 'Seeker agreed', 'With Professional', 'Completed'];
+
+        $adviserPage = $this->actingAs($helper->adviser->user)->get(route('adviser.referral.show', $referral->fresh()->case_reference))->assertOk();
+        $adviserPage->assertSeeInOrder($labels)->assertSee('Next: the Seeker agrees or declines.');
+        $this->actingAs($helper->user)->get(route('helper.referral.status', $referral->id))->assertOk()
+            ->assertSee('data-referral-tracker', false)->assertSeeInOrder($labels)->assertSee('Next: the Seeker agrees or declines.');
+        $this->actingAs($seekerUser)->get(route('seeker.referrals'))->assertOk()
+            ->assertSeeInOrder(['Recommended', 'Approved', 'You agreed', 'With Professional', 'Completed'])->assertSee('Next: you agree or decline.');
+    }
+
     public function test_staff_never_get_the_seeker_referral_pop_up(): void
     {
         [, $helper] = $this->readyHelper();

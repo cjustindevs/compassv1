@@ -15,6 +15,7 @@
         <div><h2 id="referral-title-{{ $referral->id }}">Referral #{{ $referral->id }}</h2><p class="referral-meta">{{ $referral->referral_date?->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT</p>@if($referral->professional_id && ($earlier = $referrals->where('professional_id', $referral->professional_id)->where('id', '<', $referral->id)->sortBy('id')->first()))<p class="referral-meta">Follow-up to Referral #{{ $earlier->id }} with the same Professional. They can see your earlier history with them.</p>@endif</div>
         <span class="status-badge {{ $canDecide || $needsContact ? '' : 'muted' }}">{{ $canDecide ? 'Your decision needed' : ($needsContact ? 'Your action needed' : $statusLabel) }}</span>
     </header>
+    @include('partials.referral-tracker')
     @endunless
     <dl class="referral-facts"><div><dt>Priority</dt><dd>{{ ucfirst($referral->priority_level) }}</dd></div><div><dt>COMPASS review</dt><dd>{{ $referral->approved_at ? 'Approved' : 'Awaiting review' }}</dd></div></dl>
     <div class="{{ $canDecide ? 'referral-overview' : '' }}">

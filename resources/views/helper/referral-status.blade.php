@@ -7,6 +7,7 @@
 @section('content')
 @include('partials.sensitive-guard', ['page' => 'Referral status', 'target' => $referral])
         <a href="{{ route('helper.cases.show', ['id' => $referral->session_id]) }}" class="btn btn-secondary btn-sm mb-4"><x-ui-icon name="arrow-left"  /> Back to case</a>
+        @include('partials.referral-tracker')
 
     <div class="card">
         <div class="card-header">

@@ -15,20 +15,6 @@
     .rd-note--tight { margin: 8px 0 0; }
 
     /* Progress tracker */
-    .rd-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; margin: 0 0 20px; padding: 16px 12px 14px; list-style: none; background: #fff; border: 1px solid #E1EAE4; border-radius: 16px; }
-    .rd-step { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; text-align: center; }
-    .rd-step::before { content: ""; position: absolute; top: 15px; right: 50%; width: 100%; height: 3px; background: #E1EAE4; z-index: 0; }
-    .rd-step:first-child::before { display: none; }
-    .rd-step.is-done::before, .rd-step.is-current::before { background: #2FA36B; }
-    .rd-step-dot { position: relative; z-index: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #D5E3DA; background: #fff; color: #6B7A72; font-size: 13px; font-weight: 700; }
-    .rd-step.is-done .rd-step-dot { background: #2FA36B; border-color: #2FA36B; color: #fff; }
-    .rd-step.is-current .rd-step-dot { border-color: #087341; color: #087341; box-shadow: 0 0 0 4px #DCF3E5; }
-    .rd-step.is-stopped .rd-step-dot { border-color: #9CA3AF; background: #F3F4F6; color: #4B5563; }
-    .rd-step-dot svg { width: 16px; height: 16px; }
-    .rd-step-label { font-size: 13px; font-weight: 600; line-height: 1.3; color: #4A5D53; }
-    .rd-step.is-current .rd-step-label { color: #0E5B37; }
-    .rd-step-state { font-size: 12px; color: #6B7A72; }
-    .rd-step.is-current .rd-step-state { color: #087341; font-weight: 600; }
 
     /* Two columns: the work on the left, the facts on the right */
     .rd-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
@@ -120,13 +106,6 @@
     }
     /* Narrow content (phones, tablets with the menu open): the tracker becomes a compact vertical list. */
     @media (max-width: 900px) {
-        .rd-steps { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 10px 14px; }
-        .rd-step { flex-direction: row; align-items: center; gap: 12px; padding: 4px 0; text-align: left; }
-        .rd-step::before { top: -50%; left: 13px; right: auto; width: 3px; height: 100%; }
-        .rd-step-dot { flex: none; width: 26px; height: 26px; font-size: 12px; }
-        .rd-step-dot svg { width: 14px; height: 14px; }
-        .rd-step.is-current .rd-step-dot { box-shadow: 0 0 0 3px #DCF3E5; }
-        .rd-step-state { margin-left: auto; }
     }
     @media (max-width: 768px) {
         .ir-groups { grid-template-columns: minmax(0, 1fr); }
@@ -145,20 +124,7 @@
     $statusTone = in_array($referral->status, ['completed'], true) ? 'green' : (in_array($referral->status, ['declined', 'closed'], true) ? 'neutral' : 'amber');
     $seekerAlias = $referral->session->seeker->generated_alias ?? 'Anonymous';
     $helperName = trim(($referral->helper->first_name ?? '').' '.($referral->helper->last_name ?? '')) ?: 'Not recorded';
-    $stopped = in_array($referral->status, ['declined', 'closed'], true);
     $professionalPending = in_array($referral->status, ['pending_professional', 'no_professional_available'], true);
-    // Each step is done only when it really is; the current step is the first one not done.
-    $stepsDone = [
-        true,
-        (bool) $referral->approved_at,
-        (bool) $referral->help_seeker_consent,
-        $identityReady || (bool) $referral->identity_disclosed,
-        $referral->professional_id && ! $professionalPending,
-        $referral->status === 'completed',
-    ];
-    $stage = collect($stepsDone)->search(fn ($done) => ! $done);
-    $stage = $stage === false ? count($stepsDone) : $stage;
-    $stepLabels = ['Helper recommends', 'Adviser review', 'Seeker consent', 'Contact details', 'Professional', 'Completed'];
     $canReview = in_array($referral->status, [\App\Models\Referral::STATUS_PENDING_ADVISER, \App\Models\Referral::STATUS_CONSENT_REQUESTED], true)
         && ! $referral->reviewed_at && ! $referral->approved_at && ! $referral->professional_id
         && ! ($referral->clarification_requested_at && ! $referral->clarification_received_at);
@@ -182,16 +148,7 @@
         <div class="rd-flash rd-flash--err">{{ session('error') }}</div>
     @endif
 
-    <ol class="rd-steps" aria-label="Referral progress" data-referral-progress>
-        @foreach($stepLabels as $i => $label)
-            @php($state = $stepsDone[$i] ? 'done' : ($stopped ? 'stopped' : ($i === $stage ? 'current' : 'upcoming')))
-            <li class="rd-step is-{{ $state }}" @if($state === 'current') aria-current="step" @endif>
-                <span class="rd-step-dot" aria-hidden="true">@if($state === 'done')<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>@else{{ $i + 1 }}@endif</span>
-                <span class="rd-step-label">{{ $label }}</span>
-                <span class="rd-step-state">{{ $state === 'current' && $i === 5 ? 'In progress' : ['done' => 'Done', 'current' => 'Now', 'upcoming' => 'Next', 'stopped' => 'Stopped'][$state] }}</span>
-            </li>
-        @endforeach
-    </ol>
+    <div data-referral-progress>@include('partials.referral-tracker')</div>
 
     <div class="rd-layout">
         <div class="rd-main">

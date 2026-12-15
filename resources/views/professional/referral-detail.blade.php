@@ -247,6 +247,8 @@
             </a>
         </div>
 
+        @include('partials.referral-tracker')
+
         <!-- Action Bar -->
         <div class="professional-actions mb-6">
         @if ($referral->identity_disclosed && $referral->help_seeker_consent && in_array($referral->status, \App\Models\Referral::ACTIVE_STATUSES, true))
