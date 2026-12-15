@@ -24,6 +24,47 @@ class StaffAgreementTest extends TestCase
         app(StaffAgreement::class)->save($text, null);
     }
 
+    /** What the agreement page posts: the box ticked and the version that was shown. */
+    private function agreed(?string $version = null): array
+    {
+        return ['agree' => '1', 'version' => $version ?? app(StaffAgreement::class)->version()];
+    }
+
+    public function test_the_page_carries_the_version_being_shown(): void
+    {
+        $this->setText('Staff confidentiality terms.');
+        $this->actingAs($this->staff())->get(route('staff-agreement.show'))
+            ->assertSee('name="version" value="'.app(StaffAgreement::class)->version().'"', false);
+    }
+
+    public function test_accepting_a_version_that_changed_while_reading_is_not_recorded(): void
+    {
+        $this->setText('First version.');
+        $shown = app(StaffAgreement::class)->version();
+        $this->setText('Second version with new terms.');
+
+        $this->actingAs($this->staff())->post(route('staff-agreement.accept'), $this->agreed($shown))
+            ->assertRedirect(route('staff-agreement.show'))
+            ->assertSessionHas('info', 'The agreement changed while you were reading it. Read the new version and accept it to continue.');
+        $this->assertSame(0, StaffAgreementAcceptance::count());
+        $this->get('/dashboard')->assertRedirect(route('staff-agreement.show'));
+    }
+
+    public function test_a_double_submitted_acceptance_is_stored_once_without_an_error(): void
+    {
+        $this->setText('Staff confidentiality terms.');
+        $helper = $this->staff();
+        // Simulate the second click's request saving its row between this request's check and its insert.
+        StaffAgreementAcceptance::creating(function (StaffAgreementAcceptance $row) {
+            \Illuminate\Support\Facades\DB::table('staff_agreement_acceptances')->insert(['user_account_id' => $row->user_account_id,
+                'version' => $row->version, 'accepted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        });
+
+        $this->actingAs($helper)->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('dashboard'));
+        $this->assertSame(1, StaffAgreementAcceptance::count());
+        $this->assertSame(0, AuditLog::where('action', 'staff_agreement_accepted')->count(), 'The request that saved the row records the audit entry.');
+    }
+
     public function test_nothing_is_asked_while_no_agreement_text_is_set(): void
     {
         $this->actingAs($this->staff())->get('/dashboard')->assertRedirect(route('helper.dashboard'));
@@ -64,9 +105,9 @@ class StaffAgreementTest extends TestCase
         $this->actingAs($helper)->post(route('staff-agreement.accept'), [])->assertSessionHasErrors('agree');
         $this->assertSame(0, StaffAgreementAcceptance::count());
 
-        $this->post(route('staff-agreement.accept'), ['agree' => '1'])->assertRedirect(route('dashboard'));
+        $this->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('dashboard'));
         $this->get('/dashboard')->assertRedirect(route('helper.dashboard'));
-        $this->post(route('staff-agreement.accept'), ['agree' => '1'])->assertRedirect(route('dashboard'));
+        $this->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('dashboard'));
 
         $acceptance = StaffAgreementAcceptance::sole();
         $this->assertSame($helper->id, $acceptance->user_account_id);
@@ -78,7 +119,7 @@ class StaffAgreementTest extends TestCase
     {
         $this->setText('First version.');
         $helper = $this->staff();
-        $this->actingAs($helper)->post(route('staff-agreement.accept'), ['agree' => '1']);
+        $this->actingAs($helper)->post(route('staff-agreement.accept'), $this->agreed());
 
         $this->setText('Second version.');
         $this->get('/dashboard')->assertRedirect(route('staff-agreement.show'));

@@ -10,6 +10,7 @@
     .sa-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; font-weight: 600; color: #1F2937; cursor: pointer; }
     .sa-check input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: #087341; }
     .sa-error { margin: 0; font-size: 13px; font-weight: 500; color: #B91C1C; }
+    .sa-notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: #FEF3C7; color: #78350F; font-size: 14px; line-height: 1.5; }
 </style>
 @endpush
 
@@ -17,10 +18,13 @@
     <h1 class="auth-title">Confidentiality agreement</h1>
     <p class="auth-intro">Before you continue, read and accept the agreement every COMPASS staff member follows. You accept it once; if it changes, you will be asked again.</p>
 
+    @if(session('info'))<p class="sa-notice" role="status">{{ session('info') }}</p>@endif
+
     <div class="sa-text" tabindex="0" role="region" aria-label="Agreement text">{{ $text }}</div>
 
     <form method="POST" action="{{ route('staff-agreement.accept') }}" class="sa-form">
         @csrf
+        <input type="hidden" name="version" value="{{ $version }}">
         <label class="sa-check" for="saAgree">
             <input id="saAgree" type="checkbox" name="agree" value="1" required @error('agree') aria-invalid="true" aria-describedby="saAgreeError" @enderror>
             <span>I have read and agree to this agreement.</span>

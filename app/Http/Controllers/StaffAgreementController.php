@@ -13,13 +13,16 @@ class StaffAgreementController extends Controller
     {
         if (! $agreement->needsAcceptance($request->user())) return redirect()->route('dashboard');
 
-        return view('auth.staff-agreement', ['text' => $agreement->text()]);
+        return view('auth.staff-agreement', ['text' => $agreement->text(), 'version' => $agreement->version()]);
     }
 
     public function accept(Request $request, StaffAgreement $agreement): RedirectResponse
     {
-        $request->validate(['agree' => 'accepted'], ['agree.accepted' => 'Tick the box to confirm you agree.']);
-        $agreement->accept($request->user(), $request);
+        $request->validate(['agree' => 'accepted', 'version' => 'nullable|string|max:64'], ['agree.accepted' => 'Tick the box to confirm you agree.']);
+        if (! $agreement->accept($request->user(), $request, (string) $request->input('version'))) {
+            return redirect()->route('staff-agreement.show')
+                ->with('info', 'The agreement changed while you were reading it. Read the new version and accept it to continue.');
+        }
 
         return redirect()->intended(route('dashboard'));
     }

@@ -41,13 +41,25 @@ class StaffAgreement
         return $version !== null && ! $this->accepted($user, $version);
     }
 
-    public function accept(User $user, Request $request): void
+    /**
+     * Record that the user accepted the version they were shown. Returns false, recording nothing, when the
+     * text changed after the page was opened, so nobody is recorded as accepting terms they never saw.
+     */
+    public function accept(User $user, Request $request, string $shownVersion): bool
     {
         $version = $this->version();
-        if ($version === null || $this->accepted($user, $version)) return;
-        StaffAgreementAcceptance::create(['user_account_id' => $user->id, 'version' => $version, 'accepted_at' => now(),
-            'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000)]);
+        if ($version === null) return true;
+        if (! hash_equals($version, $shownVersion)) return false;
+        if ($this->accepted($user, $version)) return true;
+        try {
+            StaffAgreementAcceptance::create(['user_account_id' => $user->id, 'version' => $version, 'accepted_at' => now(),
+                'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000)]);
+        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
+            return true; // A double-click: the other request saved it and records the audit entry.
+        }
         $this->audit($user, 'staff_agreement_accepted', 'Accepted the staff confidentiality agreement.', ['version' => $version], $request);
+
+        return true;
     }
 
     public function save(string $text, ?User $admin, ?Request $request = null): void
