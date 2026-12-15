@@ -244,7 +244,8 @@ class RoleKpiTest extends TestCase
         $this->assertMatchesRegularExpression($title, $this->actingAs($helper->adviser->user)->get(route('adviser.dashboard'))->assertOk()->getContent());
         $user = User::factory()->create(['role'=>'professional']);
         \App\Models\PsychologyProfessional::create(['user_account_id'=>$user->id,'first_name'=>'Test','last_name'=>'Professional','email'=>$user->email]);
-        $this->assertMatchesRegularExpression($title, $this->actingAs($user)->get(route('professional.dashboard'))->assertOk()->getContent());
+        // The Professional's menu item is Today, so the page title is Today.
+        $this->assertMatchesRegularExpression('/<h1[^>]*>\s*Today\s*<\/h1>/', $this->actingAs($user)->get(route('professional.dashboard'))->assertOk()->getContent());
     }
 
     public function test_professional_completion_submission_is_not_counted_as_completed(): void

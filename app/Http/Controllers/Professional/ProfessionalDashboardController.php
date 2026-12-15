@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Professional;
 
 use App\Http\Controllers\Controller;
-use App\Models\Notification;
-use App\Models\ProfessionalNote;
 use App\Models\Referral;
 use App\Services\AnalyticsPeriod;
 use App\Services\ProfessionalAnalytics;
@@ -31,58 +29,11 @@ class ProfessionalDashboardController extends Controller
             $analytics = null;
         }
 
-        // Stats
-        $pendingReferrals = $reporting->base($professionalId)->whereHas('session', fn ($q) => $q->whereNull('archived_at'))
-            ->where('status', Referral::STATUS_PENDING_PROFESSIONAL)
-            ->count();
-
-        $activeCases = $reporting->base($professionalId)->whereHas('session', fn ($q) => $q->whereNull('archived_at'))
-            ->whereIn('status', Referral::ACTIVE_STATUSES)
-            ->count();
-
-        $completedCases = $analytics['completed']['total'] ?? null;
         $avgResponseHours = $analytics['response_hours'] ?? null;
-
-        // Recent referrals
-        $recentReferrals = Referral::with(['session.seeker:id,id,generated_alias', 'helper:id,id,first_name,last_name', 'adviser:id,id,first_name,last_name'])
-            ->professionalAuthorized()->where('professional_id', $professionalId)
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get();
-
-        // Active cases (with latest professional note for "last update")
-        $activeCasesList = Referral::with(['session.seeker:id,id,generated_alias', 'professionalNotes'])
-            ->professionalAuthorized()->where('professional_id', $professionalId)
-            ->whereHas('session', fn ($q) => $q->whereNull('archived_at'))
-            ->whereIn('status', Referral::ACTIVE_STATUSES)
-            ->orderByDesc('updated_at')
-            ->limit(20)
-            ->get();
-
-        // Recent activity notifications
-        $notifications = Notification::where('user_account_id', Auth::id())
-            ->orderByDesc('created_at')
-            ->limit(5)
-            ->get();
-
-        $unreadNotifications = Notification::where('user_account_id', Auth::id())
-            ->unread()
-            ->count();
+        $today = app(\App\Services\ProfessionalToday::class)->for($professional);
 
         $indicators = app(\App\Services\DashboardIndicators::class)->professional($request->user(), $analytics);
-        return view('professional.dashboard', compact(
-            'professional', 'indicators',
-            'pendingReferrals',
-            'activeCases',
-            'completedCases',
-            'avgResponseHours',
-            'recentReferrals',
-            'activeCasesList',
-            'notifications',
-            'unreadNotifications',
-            'analytics',
-            'analyticsDates'
-        ));
+        return view('professional.dashboard', $today + compact('professional', 'indicators', 'avgResponseHours', 'analytics', 'analyticsDates'));
     }
 
     public function getStats()
@@ -103,8 +54,9 @@ class ProfessionalDashboardController extends Controller
             'active' => (clone $base)
                 ->whereHas('session', fn ($q) => $q->whereNull('archived_at'))
                 ->whereIn('status', Referral::ACTIVE_STATUSES)->count(),
+            // Completed by the Professional (completed_at) or, for older referrals, confirmed by the Adviser.
             'completed' => (clone $base)
-                ->whereIn('status', Referral::COMPLETED_STATUSES)->whereHas('completionReviews', fn ($q) => $q->where('review_status','confirmed')->whereNotNull('reviewed_by')->where('reviewed_at','<=',now()))->count(),
+                ->whereIn('status', Referral::COMPLETED_STATUSES)->whereNotNull(\Illuminate\Support\Facades\DB::raw(ProfessionalAnalytics::COMPLETED_DATE))->count(),
             'awaiting_review' => (clone $base)
                 ->whereHas('session', fn ($q) => $q->whereNull('archived_at'))->whereIn('status', Referral::ACTIVE_STATUSES)->get()
                 ->filter(fn ($referral) => $referral->hasPendingCompletion())->count(),

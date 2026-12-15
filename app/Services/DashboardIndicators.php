@@ -65,13 +65,18 @@ class DashboardIndicators
         $base = app(ProfessionalAnalytics::class)->base($user->psychologyProfessional->id);
         $upcoming = ReferralAppointment::whereIn('referral_id', (clone $base)->whereNotIn('status', ['declined','closed','completed','cancelled'])->select('id'))
             ->where('status', 'scheduled')->where('starts_at', '>=', now())->count();
-        return [
-            $this->card('Pending Referrals', $analytics['pending_now'] ?? null, 'Live · awaiting your decision', link: route('professional.referrals'), id: 'statPending') + ['attention'=>true],
-            $this->card('Active cases', $analytics['active_now'] ?? null, 'Live · accepted or ongoing', link: route('professional.cases'), id: 'statActive'),
+        $cards = [
+            $this->card('New referrals', $analytics['pending_now'] ?? null, 'Live · waiting for your answer', link: route('professional.referrals'), id: 'statPending') + ['attention'=>true],
+            $this->card('Seekers in your care', $analytics['active_now'] ?? null, 'Live · accepted or ongoing', link: route('professional.cases'), id: 'statActive'),
             $this->card('Upcoming appointments', $upcoming, 'Live · scheduled appointments'),
-            $this->card('Awaiting Adviser Review', $analytics['awaiting_review_now'] ?? null, 'Live · completion submitted; not yet confirmed', id: 'statAwaitingReview'),
-            $this->card('Confirmed completions', $analytics['confirmed_completions'] ?? null, 'Adviser confirmation date · selected period', link: route('professional.reports')),
+            $this->card('Completed referrals', $analytics['confirmed_completions'] ?? null, 'Completion date · selected period', link: route('professional.reports')),
             $this->card('Average acceptance time', $analytics['response_minutes'] ?? null, 'Notification to acceptance · selected period', ' min', $analytics['response_samples'] ?? 0),
         ];
+        // Completions now close straight away. Reports sent before that change may still wait for the Adviser.
+        if (($analytics['awaiting_review_now'] ?? 0) > 0) {
+            array_splice($cards, 3, 0, [$this->card('Awaiting Adviser Review', $analytics['awaiting_review_now'], 'Live · older completion reports not yet confirmed', id: 'statAwaitingReview')]);
+        }
+
+        return $cards;
     }
 }

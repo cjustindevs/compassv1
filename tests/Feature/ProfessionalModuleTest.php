@@ -145,9 +145,38 @@ class ProfessionalModuleTest extends TestCase
         $response = $this->actingAs($this->professionalUser)->get(route('professional.dashboard'));
 
         $response->assertOk();
-        $response->assertSee('Professional Dashboard');
-        $response->assertSee('Pending Referrals');
+        $response->assertSee('COMPASS – Today');
+        $response->assertSee('New referrals');
+        $response->assertSee('Needs your answer');
         $response->assertSee('TestAlias42');
+        $response->assertDontSee('Awaiting Adviser Review');
+    }
+
+    public function test_today_lists_the_next_seven_days_and_what_needs_an_answer(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        \App\Models\ReferralAppointment::create([
+            'referral_id' => $referral->id, 'professional_id' => $this->professional->id, 'created_by' => $this->professionalUser->id,
+            'starts_at' => now('Asia/Manila')->addDay()->setTime(9, 30)->utc(), 'ends_at' => now('Asia/Manila')->addDay()->setTime(10, 30)->utc(),
+            'meeting_format' => 'video', 'meeting_details' => 'Link', 'status' => 'scheduled',
+        ]);
+        \App\Models\ReferralAppointment::create([
+            'referral_id' => $referral->id, 'professional_id' => $this->professional->id, 'created_by' => $this->professionalUser->id,
+            'starts_at' => now()->addDays(12), 'ends_at' => now()->addDays(12)->addHour(), 'meeting_details' => 'Too far ahead', 'status' => 'cancelled',
+        ]);
+        ProfessionalNote::create(['referral_id' => $referral->id, 'professional_id' => $this->professional->id, 'session_id' => $referral->session_id,
+            'intervention_type' => 'individual_therapy', 'notes' => 'Session one.', 'follow_up_plan' => 'Check sleep diary', 'follow_up_date' => now('Asia/Manila')->addDays(3)->toDateString()]);
+        $other = $this->pendingReferral->replicate();
+        $other->fill(['status' => Referral::STATUS_PENDING_PROFESSIONAL])->save();
+
+        $this->actingAs($this->professionalUser)->get(route('professional.dashboard'))->assertOk()
+            ->assertViewHas('agenda', fn ($agenda) => $agenda->count() === 2 && $agenda->first()['label'] === 'Tomorrow'
+                && $agenda->first()['items']->first()['time'] === '9:30 AM' && $agenda->last()['items']->first()['kind'] === 'Follow-up due')
+            ->assertViewHas('newReferrals', fn ($rows) => $rows->pluck('id')->all() === [$other->id])
+            ->assertSee('Check sleep diary')->assertSee('My numbers');
+
+        $this->post(route('referrals.completion.submit', $referral), ['outcome' => 'Goals reached over six sessions.', 'next_support' => 'none'])->assertSessionHasNoErrors();
+        $this->getJson(route('professional.dashboard.stats'))->assertJsonPath('completed', 1);
     }
 
     public function test_dashboard_stats_endpoint_returns_counts(): void

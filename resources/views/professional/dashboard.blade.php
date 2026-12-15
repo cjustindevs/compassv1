@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="user-id" content="{{ auth()->id() }}">
-    <title>COMPASS – Professional Dashboard</title>
+    <title>COMPASS – Today</title>
 
     @vite(['resources/js/app.js'])
     @vite('resources/js/compass-charts.js')
@@ -219,6 +219,27 @@
             .stat-number { font-size: 18px; }
             .card { padding: 16px; }
         }
+        .today-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
+        .agenda-day { font-size: 13px; font-weight: 700; color: var(--gray-700); margin: 16px 0 6px; }
+        .agenda-day:first-of-type { margin-top: 0; }
+        .agenda-list { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--green-50); }
+        .agenda-item { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 8px 0 8px 12px; }
+        .agenda-item.is-past { opacity: 0.6; }
+        .agenda-time { font-size: 13px; font-weight: 600; color: var(--gray-700); }
+        .agenda-body { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+        .agenda-alias { font-size: 14px; font-weight: 600; color: var(--gray-800); text-decoration: none; }
+        .agenda-alias:hover { color: var(--green-700); text-decoration: underline; }
+        .agenda-kind { font-size: 12px; font-weight: 600; border-radius: 20px; padding: 1px 8px; }
+        .agenda-kind.is-appointment { background: var(--green-50); color: var(--green-700); }
+        .agenda-kind.is-follow-up { background: #FEF3C7; color: #92400E; }
+        .agenda-detail { font-size: 13px; color: var(--gray-500); flex-basis: 100%; }
+        .needs-list { list-style: none; margin: 0; padding: 0; }
+        .needs-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--gray-100); }
+        .needs-list li:last-child { border-bottom: 0; }
+        .needs-list strong { display: block; font-size: 14px; color: var(--gray-800); }
+        .needs-what { font-size: 13px; color: var(--gray-500); }
+        .my-numbers { margin-bottom: 24px; }
+        @media (max-width: 1024px) { .today-grid { grid-template-columns: 1fr; } }
     </style>
     @vite(['resources/css/app.css'])
     @include('partials.ui-assets')
@@ -231,120 +252,95 @@
 
     <main class="main-content">
 
-        <!-- Top Bar -->
-        <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center justify-between mb-6 flex-wrap gap-3">
             <div class="flex items-center gap-4">
                 <button class="hamburger" id="hamburgerBtn" aria-label="Open navigation" aria-controls="sidebar">
                     <x-ui-icon name="menu"  />
                 </button>
                 <div>
-                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">Dashboard</h1>
-                    <p class="text-sm text-gray-500 hidden sm:block">
-                        Welcome back, {{ $professional->title ?? auth()->user()->name }}
+                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">Today</h1>
+                    <p class="text-sm text-gray-500">
+                        {{ now('Asia/Manila')->format('l, F j') }} · Welcome back, {{ $professional->title ?? auth()->user()->name }}
                     </p>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
-                <a href="{{ route('professional.referrals') }}" class="btn-primary hidden sm:inline-flex">
-                    <x-ui-icon name="clipboard"  /> View Referrals
-                </a>
-            </div>
+            <a href="{{ route('professional.referrals') }}" class="btn-primary">
+                <x-ui-icon name="users"  /> My Seekers
+            </a>
         </div>
 
+        <div class="today-grid mb-6">
+            <section class="card" id="todayAgenda" aria-labelledby="agenda-heading">
+                <div class="card-header">
+                    <h3 id="agenda-heading">Your next {{ \App\Services\ProfessionalToday::DAYS_AHEAD }} days</h3>
+                    <span class="text-sm text-gray-500">Philippine Time</span>
+                </div>
+                @forelse($agenda as $date => $day)
+                    <h4 class="agenda-day">{{ $day['label'] }}</h4>
+                    <ul class="agenda-list">
+                        @foreach($day['items'] as $item)
+                            <li class="agenda-item {{ $item['past'] ? 'is-past' : '' }}">
+                                <span class="agenda-time">{{ $item['time'] }}</span>
+                                <div class="agenda-body">
+                                    <a href="{{ $item['url'] }}" class="agenda-alias">{{ $item['alias'] }}</a>
+                                    <span class="agenda-kind {{ $item['kind'] === 'Appointment' ? 'is-appointment' : 'is-follow-up' }}">{{ $item['kind'] }}</span>
+                                    @if($item['detail'])<span class="agenda-detail">{{ $item['detail'] }}</span>@endif
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @empty
+                    <div class="text-center py-10 text-gray-500">
+                        <p class="text-lg font-medium text-gray-600">Nothing scheduled in the next {{ \App\Services\ProfessionalToday::DAYS_AHEAD }} days</p>
+                        <p class="text-sm">Set appointments and follow-up dates from a Seeker's page.</p>
+                    </div>
+                @endforelse
+            </section>
+
+            <section class="card" id="needsAnswer" aria-labelledby="needs-heading">
+                <div class="card-header">
+                    <h3 id="needs-heading">Needs your answer</h3>
+                    @if($newReferrals->count() + $reopened->count() > 0)
+                        <span class="status-badge pending_professional">{{ $newReferrals->count() + $reopened->count() }}</span>
+                    @endif
+                </div>
+                @if($newReferrals->isEmpty() && $reopened->isEmpty())
+                    <div class="text-center py-10 text-gray-500">
+                        <p class="text-lg font-medium text-gray-600">Nothing waiting</p>
+                        <p class="text-sm">New referrals from your Adviser appear here.</p>
+                    </div>
+                @else
+                    <ul class="needs-list">
+                        @foreach($newReferrals as $referral)
+                            <li>
+                                <div>
+                                    <strong>{{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}</strong>
+                                    <span class="needs-what">New referral · {{ ucfirst($referral->priority_level) }} priority</span>
+                                    <x-referral-overdue :referral="$referral" />
+                                </div>
+                                <a class="btn-outline" href="{{ route('professional.referral.show', $referral->id) }}#acceptSchedule">Answer</a>
+                            </li>
+                        @endforeach
+                        @foreach($reopened as $referral)
+                            <li>
+                                <div>
+                                    <strong>{{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}</strong>
+                                    <span class="needs-what">Reopened by your Adviser</span>
+                                </div>
+                                <a class="btn-outline" href="{{ route('professional.cases.show', $referral->case_reference) }}">Open</a>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+        </div>
+
+        <section class="my-numbers" id="myNumbers" aria-labelledby="my-numbers-heading">
+            <div class="analytics-section-heading"><div><h2 id="my-numbers-heading">My numbers</h2><p>Your referrals and their outcomes for the period you choose.</p></div></div>
             <x-analytics-period :action="route('professional.dashboard')" :dates="$analyticsDates" :report-url="route('professional.reports', $analyticsDates)" />
-        <x-performance-cards :cards="$indicators" />
+            <x-performance-cards :cards="$indicators" />
 
-        <!-- Quick Actions (mobile) -->
-        <div class="flex gap-3 mb-6 sm:hidden">
-            <a href="{{ route('professional.referrals') }}" class="btn-primary flex-1 justify-center">
-                <x-ui-icon name="clipboard"  /> Referrals
-            </a>
-            <a href="{{ route('professional.cases') }}" class="btn-outline flex-1 justify-center">
-                <x-ui-icon name="folder"  /> Cases
-            </a>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <!-- Recent Referrals -->
-            <div class="card">
-                <div class="card-header">
-                    <h3>Recent Referrals</h3>
-                    <a href="{{ route('professional.referrals') }}" class="btn-outline">View all</a>
-                </div>
-
-                @if($recentReferrals->isNotEmpty())
-                    <div class="space-y-1">
-                        @foreach($recentReferrals as $referral)
-                            <div class="referral-item">
-                                <div class="referral-info">
-                                    <div class="alias">
-                                        {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
-                                        <span class="priority-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
-                                        <span class="status-badge {{ $referral->status }}">{{ ucfirst(str_replace('_', ' ', $referral->status)) }}</span>
-                                    </div>
-                                    <div class="details">
-                                        Referral #{{ $referral->id }} · {{ $referral->created_at->timezone('Asia/Manila')->format('M d, Y') }}
-                                    </div>
-                                    <div class="reason">
-                                        {{ \Illuminate\Support\Str::limit($referral->referral_reason, 60) }}
-                                    </div>
-                                </div>
-                                <a href="{{ route('professional.referral.show', $referral->id) }}" class="btn-outline">
-                                    <x-ui-icon name="eye" class="mr-1" /> View
-                                </a>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="text-center py-10 text-gray-400">
-                        <p class="text-lg font-medium text-gray-600">No referrals yet</p>
-                        <p class="text-sm">Referrals from advisers will appear here</p>
-                    </div>
-                @endif
-            </div>
-
-            <!-- Active Cases -->
-            <div class="card">
-                <div class="card-header">
-                    <h3>Active Cases</h3>
-                    <a href="{{ route('professional.cases') }}" class="btn-outline">View all</a>
-                </div>
-
-                @if($activeCasesList->isNotEmpty())
-                    <div class="space-y-1">
-                        @foreach($activeCasesList as $case)
-                            <div class="referral-item">
-                                <div class="referral-info">
-                                    <div class="alias">
-                                        {{ $case->session->seeker->generated_alias ?? 'Anonymous' }}
-                                        <span class="status-badge {{ $case->status }}">{{ ucfirst(str_replace('_', ' ', $case->status)) }}</span>
-                                    </div>
-                                    <div class="details">
-                                        Case #{{ $case->id }} ·
-                                        Last update: {{ optional($case->professionalNotes->first())->created_at?->diffForHumans() ?? $case->updated_at->diffForHumans() }}
-                                    </div>
-                                    <div class="reason">
-                                        {{ \Illuminate\Support\Str::limit($case->referral_reason, 60) }}
-                                    </div>
-                                </div>
-                                <a href="{{ route('professional.cases.show', $case->case_reference) }}" class="btn-outline">
-                                    <x-ui-icon name="arrow-right" class="mr-1" /> Open
-                                </a>
-                            </div>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="text-center py-10 text-gray-400">
-                        <p class="text-lg font-medium text-gray-600">No active cases</p>
-                        <p class="text-sm">Accept a referral to start a case</p>
-                    </div>
-                @endif
-            </div>
-        </div>
-
-        <section class="analytics-section" aria-labelledby="professional-analytics-heading">
-            <div class="analytics-section-heading"><div><h2 id="professional-analytics-heading">Referral activity</h2><p>Your authorized referrals and recorded outcomes.</p></div></div>
-
+            <div class="analytics-section">
             @if($analytics)
                 <div class="analytics-chart-grid">
                     <x-analytics-chart id="professional-referral-trend" title="Referrals received and completed" :description="$analytics['received']['interval'].' events in the selected period. Completed referrals may have been received earlier.'" :chart="['type'=>'line','labels'=>$analytics['received']['labels'],'datasets'=>[['label'=>'Received','data'=>$analytics['received']['values']],['label'=>'Completed','data'=>$analytics['completed']['values']]]]" :link="route('professional.reports', $analyticsDates)" />
@@ -353,42 +349,13 @@
                     <x-analytics-chart id="professional-acceptance" title="Acceptance rate" :description="($analytics['accepted'] ?? 0).' of '.$analytics['received']['total'].' referrals received in this period were accepted.'" :chart="['type'=>'gauge','unit'=>'%','labels'=>['Acceptance rate'],'datasets'=>[['label'=>'Acceptance rate','data'=>[$analytics['acceptance_rate'] ?? null]]],'caption'=>'accepted']" />
                     <x-chart-group-empty>No referrals were received or completed in the selected period. Try a longer date range.</x-chart-group-empty>
                 </div>
-                <details class="analytics-definitions"><summary>Referral outcomes and acceptance time</summary><p>Average acceptance time: {{ $avgResponseHours === null ? 'No data' : $avgResponseHours.' hr' }} | {{ $analytics['response_samples'] ?? 0 }} records measured. Notification to recorded acceptance.</p><ul>@forelse(($analytics['outcomes'] ?? []) as $outcome=>$count)<li>{{ $outcome ?: 'Outcome not recorded' }}: {{ $count }}</li>@empty<li>No completed referral outcomes in the selected period.</li>@endforelse</ul><p>Completed means Adviser-confirmed completion; sending a report alone does not count as completed.</p></details>
+                <details class="analytics-definitions"><summary>Referral outcomes and acceptance time</summary><p>Average acceptance time: {{ $avgResponseHours === null ? 'No data' : $avgResponseHours.' hr' }} | {{ $analytics['response_samples'] ?? 0 }} records measured. Notification to recorded acceptance.</p><ul>@forelse(($analytics['outcomes'] ?? []) as $outcome=>$count)<li>{{ $outcome ?: 'Outcome not recorded' }}: {{ $count }}</li>@empty<li>No completed referral outcomes in the selected period.</li>@endforelse</ul><p>Completed means you completed the referral (or, for older referrals, the Adviser confirmed it). Sending a report alone does not count.</p></details>
                 <details class="analytics-definitions"><summary>Dates and calculation notes</summary><p>Received uses the recorded professional notification date, with creation date as a labeled fallback for legacy records. Completed uses completed_at, or a recorded closure date only for legacy completed referrals. Closed-only cases are counted separately in Reports. Acceptance time uses notification to acceptance for valid acceptances in this period; edits never affect it. Pending and active workload exclude archived sessions.</p>@if($analytics['legacy_received'])<p>{{ $analytics['legacy_received'] }} received records use the legacy creation-date fallback.</p>@endif @if($analytics['missing_completion_dates'])<p>{{ $analytics['missing_completion_dates'] }} historical finished records have no usable completion date and are excluded from the completion timeline.</p>@endif<p><a href="{{ route('professional.reports', $analyticsDates + ['activity'=>'completed']) }}" class="analytics-button">View completed referral records</a></p></details>
             @else
-                <div class="analytics-feedback" role="alert">Unable to load analytics. <a class="analytics-button" href="{{ route('professional.dashboard', $analyticsDates) }}">Retry</a></div>
+                <div class="analytics-feedback" role="alert">Unable to load your numbers. <a class="analytics-button" href="{{ route('professional.dashboard', $analyticsDates) }}">Retry</a></div>
             @endif
-        </section>
-
-        <!-- Recent Activity / Notifications -->
-        <div class="card mb-6">
-            <div class="card-header">
-                <h3>Recent Activity</h3>
-                @if($unreadNotifications > 0)
-                    <span class="status-badge accepted">{{ $unreadNotifications }} unread</span>
-                @endif
             </div>
-
-            @if($notifications->isNotEmpty())
-                <div class="space-y-1">
-                    @foreach($notifications as $notification)
-                        <div class="notification-item">
-
-                            <div class="flex-1 min-w-0">
-                                <div class="notif-title">{{ $notification->title }}</div>
-                                <div class="notif-msg">{{ \Illuminate\Support\Str::limit($notification->message, 90) }}</div>
-                            </div>
-                            <span class="notif-time flex-shrink-0">{{ $notification->created_at->diffForHumans() }}</span>
-                        </div>
-                    @endforeach
-                </div>
-            @else
-                <div class="text-center py-10 text-gray-400">
-                    <p class="text-lg font-medium text-gray-600">No recent activity</p>
-                    <p class="text-sm">Notifications about referrals and cases will appear here</p>
-                </div>
-            @endif
-        </div>
+        </section>
 
         <!-- Footer -->
         <div class="mt-8 text-center text-sm text-gray-400 border-t border-gray-200 pt-6">
@@ -408,13 +375,14 @@
                 fetch('{{ route('professional.dashboard.stats') }}')
                     .then(res => res.json())
                     .then(data => {
-                        document.getElementById('statPending').textContent = data.pending;
-                        document.getElementById('statPending').closest('[data-attention]')?.classList.toggle('is-attention', Number(data.pending) > 0);
-                        document.getElementById('statActive').textContent = data.active;
-                        document.getElementById('statAwaitingReview').textContent = data.awaiting_review;
-                        document.getElementById('sidePending').textContent = data.pending;
-                        document.getElementById('sideActive').textContent = data.active;
-                        document.getElementById('sideCompleted').textContent = data.completed;
+                        const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+                        set('statPending', data.pending);
+                        document.getElementById('statPending')?.closest('[data-attention]')?.classList.toggle('is-attention', Number(data.pending) > 0);
+                        set('statActive', data.active);
+                        set('statAwaitingReview', data.awaiting_review);
+                        set('sidePending', data.pending);
+                        set('sideActive', data.active);
+                        set('sideCompleted', data.completed);
                     })
                     .catch(() => {});
             }, 30000);
