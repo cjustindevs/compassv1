@@ -72,7 +72,8 @@ class RegistrationTest extends TestCase
 
     public function test_nickname_reminder_and_login_spelling_are_consistent(): void
     {
-        $this->get(route('seeker.register'))->assertOk()->assertSee('Remember your nickname')->assertSee('Nickname@compass.local');
+        $this->get(route('seeker.register'))->assertOk()->assertSee('Remember your nickname')
+            ->assertSee('<strong id="signin-address">'.session('registration_alias').'@compass.local</strong>', false);
         $this->get(route('login'))->assertOk()->assertSee('placeholder="Nickname@compass.local"', false);
         $user = User::factory()->create(['role' => 'seeker', 'email' => 'demoseeker@compass.local', 'password' => Hash::make('DemoPassword!1'), 'is_active' => true]);
         $this->post(route('login'), ['email' => 'demoseeker@compasslocal', 'password' => 'DemoPassword!1']);
@@ -105,6 +106,27 @@ class RegistrationTest extends TestCase
         $response = $this->postJson(route('registration.alias.shuffle'))->assertOk();
         $this->assertNotSame($first, $response->json('alias'));
         $this->assertSame(session('registration_alias'), $response->json('alias'));
+    }
+
+    public function test_registration_is_three_steps_and_returns_to_the_step_that_needs_attention(): void
+    {
+        $this->get(route('register'))->assertOk()
+            ->assertSeeInOrder(['Agree to terms', 'Verify email', 'Set up account'])
+            ->assertSee('id="registration-progress-1" data-step="1"  aria-current="step"', false)
+            ->assertSee('class="password-checklist"', false)
+            ->assertSee('class="registration-verified hidden"', false);
+
+        // Unverified submit: back to step 2 (verify email).
+        $this->from(route('register'))->post(route('seeker.onboarding.store'), [])->assertRedirect(route('register'));
+        $this->get(route('register'))->assertSee('id="registration-progress-2" data-step="2"  aria-current="step"', false);
+
+        // Verified but a field is wrong: straight to step 3, with the email shown masked.
+        $this->withSession(['registration_verified_until' => now()->addMinutes(10)->timestamp, 'registration_verified_email' => 'maria.santos@gmail.com']);
+        $this->from(route('register'))->post(route('seeker.onboarding.store'), ['age' => 5])->assertSessionHasErrors('age');
+        $this->get(route('register'))
+            ->assertSee('id="registration-progress-3" data-step="3"  aria-current="step"', false)
+            ->assertSee('m••••••@gmail.com')
+            ->assertDontSee('maria.santos@gmail.com');
     }
 
     public function test_unverified_registration_is_rejected(): void

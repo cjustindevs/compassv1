@@ -132,7 +132,7 @@ class UiStandardizationTest extends TestCase
         $registration = $this->get(route('register'))->assertOk();
         $registration->assertSee('action="'.route('seeker.onboarding.store').'"', false)
             ->assertSee('id="agree-terms-checkbox" value="1" disabled', false)
-            ->assertSee('id="email-dialog"', false)->assertSee('id="nickname-reminder"', false)
+            ->assertSee('id="email-step"', false)->assertSee('id="nickname-reminder"', false)
             ->assertSee(json_encode(route('registration.otp.send', [], false)), false)
             ->assertSee(json_encode(route('registration.otp.verify', [], false)), false);
     }

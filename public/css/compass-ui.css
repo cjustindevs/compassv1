@@ -396,6 +396,56 @@
 .compass-ui .auth-page .nickname-reminder { margin-top: 10px; font-size: 13px; color: var(--compass-green-dark); line-height: 1.6; overflow-wrap: anywhere; }
 .compass-ui .auth-page #verification-status.demo-code-visible { padding: 12px; border: 1px solid #bde3cb; border-radius: 10px; background: white; color: var(--compass-green-dark); font-weight: 600; line-height: 1.6; overflow-wrap: anywhere; }
 
+
+/* Registration: three steps, reading meter, inline email code, nickname card, password checklist */
+.compass-ui .auth-progress.registration-progress { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.compass-ui .auth-progress li.is-done { color: var(--compass-green-dark); }
+.compass-ui .auth-progress li.is-done span { background: var(--compass-green-soft); border-color: var(--compass-green); color: var(--compass-green-dark); }
+.compass-ui .auth-page .registration-alert { margin-bottom: 20px; padding: 12px 14px; border: 1px solid #fecaca; border-radius: 12px; background: #fef2f2; color: #b91c1c; font-size: 14px; }
+.compass-ui .auth-page .registration-step-title { margin: 0 0 6px; font-size: 20px; font-weight: 700; color: var(--compass-text); outline: none; }
+.compass-ui .auth-page .registration-step-lead { margin: 0 0 18px; max-width: 62ch; font-size: 14px; line-height: 1.65; color: var(--compass-muted); }
+.compass-ui .auth-page .registration-label { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--compass-text); }
+.compass-ui .auth-page .registration-hint { margin-top: 8px; font-size: 13px; line-height: 1.5; color: var(--compass-muted); }
+.compass-ui .auth-page .registration-hint.is-error { color: #b91c1c; }
+.compass-ui .auth-page .registration-step .agreement-scroll { max-height: min(56vh, 520px); padding: 22px 24px; font-size: 15px; line-height: 1.75; }
+.compass-ui .auth-page .agreement-meter { height: 4px; margin-top: 10px; border-radius: 4px; background: var(--compass-border); overflow: hidden; }
+.compass-ui .auth-page .agreement-meter span { display: block; width: 0; height: 100%; background: var(--compass-green); transition: width .15s linear; }
+.compass-ui .auth-page .registration-demo-note { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #fde68a; border-radius: 12px; background: #fffbeb; color: #92400e; font-size: 14px; }
+.compass-ui .auth-page #email-step { display: grid; gap: 18px; }
+.compass-ui .auth-page #email-step.hidden { display: none; }
+.compass-ui .auth-page .registration-code-input { padding: 10px 16px; font-size: 24px; font-weight: 600; letter-spacing: .45em; text-align: center; font-variant-numeric: tabular-nums; }
+.compass-ui .auth-page .registration-code-input::placeholder { letter-spacing: .45em; color: #c5cbd3; }
+.compass-ui .auth-page .registration-verified { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid #bde3cb; border-radius: var(--compass-radius); background: var(--compass-green-soft); color: var(--compass-green-dark); }
+.compass-ui .auth-page .registration-verified.hidden { display: none; }
+.compass-ui .auth-page .registration-verified > svg { width: 28px; height: 28px; flex: none; }
+.compass-ui .auth-page .registration-verified div { display: grid; gap: 2px; min-width: 0; flex: 1; font-size: 14px; }
+.compass-ui .auth-page .registration-verified div span { color: var(--compass-text); overflow-wrap: anywhere; }
+.compass-ui .auth-page .registration-link { border: 0; background: none; padding: 4px 0; color: var(--compass-green-dark); font-size: 13px; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.compass-ui .auth-page .registration-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; }
+.compass-ui .auth-page .registration-nav .registration-action { margin-top: 0; }
+.compass-ui .auth-page .registration-nav .registration-action-solid { width: auto; min-width: 160px; }
+.compass-ui .auth-page .registration-nav .registration-submit { display: inline-flex; align-items: center; justify-content: center; min-width: 200px; padding: 12px 24px; }
+.compass-ui .auth-page .registration-submit:disabled { opacity: .55; cursor: not-allowed; }
+.compass-ui .auth-page .registration-signin-card { padding: 18px; border: 1px solid #d8ede1; border-radius: var(--compass-radius); background: var(--compass-green-soft); }
+.compass-ui .auth-page .registration-alias-input { background: white; border-color: #bde3cb; font-weight: 600; color: var(--compass-green-dark); }
+.compass-ui .auth-page .registration-signin-card .nickname-reminder { font-size: 14px; color: var(--compass-text); }
+.compass-ui .auth-page .registration-signin-card .nickname-reminder strong { color: var(--compass-green-dark); }
+.compass-ui .auth-page .password-checklist { display: grid; gap: 4px; margin: 10px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--compass-muted); }
+.compass-ui .auth-page .password-checklist li { display: flex; align-items: center; gap: 8px; }
+.compass-ui .auth-page .password-checklist li::before { content: ""; width: 14px; height: 14px; flex: none; border: 1.5px solid #c5cbd3; border-radius: 50%; }
+.compass-ui .auth-page .password-checklist li.is-met { color: var(--compass-green-dark); }
+.compass-ui .auth-page .password-checklist li.is-met::before { border-color: var(--compass-green); background: var(--compass-green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 12px no-repeat; }
+.compass-ui .auth-page .password-match { min-height: 20px; margin-top: 8px; font-size: 13px; }
+.compass-ui .auth-page .password-match.is-met { color: var(--compass-green-dark); }
+.compass-ui .auth-page .password-match.is-error { color: #b91c1c; }
+@media (prefers-reduced-motion: reduce) { .compass-ui .auth-page .agreement-meter span { transition: none; } }
+@media (max-width: 480px) {
+    .compass-ui .auth-progress.registration-progress li { flex-direction: column; align-items: flex-start; gap: 4px; }
+    .compass-ui .auth-page .registration-step .agreement-scroll { padding: 16px; font-size: 14px; }
+    .compass-ui .auth-page .registration-nav { flex-direction: column-reverse; }
+    .compass-ui .auth-page .registration-nav :is(.registration-action, .registration-submit) { width: 100%; }
+}
+
 @media (min-width: 769px) { .compass-ui .auth-page .registration-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .compass-ui .auth-page .registration-columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 28px; } }
 
