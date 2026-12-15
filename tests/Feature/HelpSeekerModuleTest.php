@@ -381,6 +381,33 @@ class HelpSeekerModuleTest extends TestCase
         $this->assertSame(['compass-v4-categorical-1', 7, 4], [$row->instrument_version, (int) $row->helpfulness_score, (int) $row->comfort_score]);
     }
 
+    public function test_staff_see_what_the_seeker_wrote_for_an_others_concern(): void
+    {
+        [, $seeker] = $this->seekerUser();
+        $others = ConcernCategory::firstOrCreate(['concern_name' => 'Others']);
+        $anxiety = ConcernCategory::firstOrCreate(['concern_name' => 'Anxiety']);
+        $session = Session::create(['seeker_id' => $seeker->id, 'concern_id' => $others->id, 'session_type' => 'chat', 'session_status' => 'waiting', 'created_date' => now()]);
+        $this->assertSame('Others', $session->concern_label);
+
+        \App\Models\ScreeningResponse::create(['session_id' => $session->id, 'seeker_id' => $seeker->id, 'responses' => ['custom_concern' => 'Moving to a new city'],
+            'risk_level' => 'low', 'priority' => 4, 'action' => 'peer_support', 'review_status' => 'pending']);
+        $this->assertSame('Others: Moving to a new city', $session->fresh()->concern_label);
+
+        $session->update(['concern_ids' => [$anxiety->id, $others->id]]);
+        $this->assertSame('Anxiety, Others: Moving to a new city', $session->fresh()->load('screeningResponses')->concern_label);
+    }
+
+    public function test_request_help_opens_the_consent_prompt_straight_away_until_the_seeker_agrees(): void
+    {
+        $user = User::factory()->create(['role' => 'seeker']);
+        HelpSeeker::create(['user_account_id' => $user->id, 'generated_alias' => 'Seeker'.$user->id, 'age' => 20, 'gender' => 'prefer-not-to-say', 'account_created' => now()]);
+        $this->actingAs($user)->get(route('seeker.dashboard'))->assertOk()
+            ->assertSee('const requestHelp='.json_encode(route('request.screening')), false);
+
+        [$agreed] = $this->seekerUser();
+        $this->actingAs($agreed)->get(route('seeker.dashboard'))->assertOk()->assertSee('const requestHelp=null', false);
+    }
+
     private function seekerUser(): array
     {
         $user = User::factory()->create(['role' => 'seeker']);

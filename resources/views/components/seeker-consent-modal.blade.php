@@ -50,15 +50,20 @@
  const form=document.getElementById('seekerConsentForm');
  let opener;
  const open=()=>{opener=document.activeElement;if(!dialog.open)dialog.showModal();};
+ // Without consent, Request Help opens this straight away and continues to the request form after agreeing.
+ const requestHelp=@json($needsSupportConsent ? route('request.screening') : null);
+ let next=null;
  document.addEventListener('click',event=>{
+  const link=event.target.closest('a[href]');
+  if(requestHelp && link && !event.defaultPrevented && link.href.split(/[?#]/)[0]===requestHelp) {event.preventDefault();next=link.href;open();return;}
   if(event.target.closest('[data-open-seeker-consent]')) {event.preventDefault();open();}
   if(event.target.closest('[data-close-seeker-consent]')) dialog.close();
  });
- dialog.addEventListener('close',()=>opener?.focus());
+ dialog.addEventListener('close',()=>{opener?.focus();setTimeout(()=>{next=null;});});
  dialog.addEventListener('click',event=>{if(event.target===dialog) {const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
  form.addEventListener('submit',async event=>{
   event.preventDefault();const button=form.querySelector('[type=submit]');button.disabled=true;button.textContent='Saving?';
-  try {const response=await fetch(form.action,{method:'POST',headers:{Accept:'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:new FormData(form)});const result=await response.json();if(!response.ok)throw new Error(result.errors?Object.values(result.errors).flat().join(' '):result.message||'Unable to save. Please try again.');dialog.close();location.reload();}
+  try {const response=await fetch(form.action,{method:'POST',headers:{Accept:'application/json','X-CSRF-TOKEN':form.querySelector('[name=_token]').value},body:new FormData(form)});const result=await response.json();if(!response.ok)throw new Error(result.errors?Object.values(result.errors).flat().join(' '):result.message||'Unable to save. Please try again.');const go=next;dialog.close();if(go)location.href=go;else location.reload();}
   catch(error){document.getElementById('seekerConsentError').textContent=error.message;button.disabled=false;button.textContent='Agree and continue';}
  });
  @if(session('open_consent') || ($needsSupportConsent && request()->routeIs('request.screening')))

@@ -279,6 +279,20 @@ class Session extends Model
      */
     public function getConcernLabelAttribute(): ?string
     {
+        $label = $this->concernNames();
+        // "Others" alone tells staff nothing; show what the Seeker wrote with it.
+        if ($label !== null && preg_match('/\bOthers?\b/i', $label)) {
+            $other = $this->otherConcernText();
+            if ($other !== null) {
+                $label = preg_replace_callback('/\b(Others?)\b/i', fn ($match) => $match[1].': '.$other, $label, 1);
+            }
+        }
+
+        return $label;
+    }
+
+    private function concernNames(): ?string
+    {
         $ids = array_values(array_unique(array_map('intval', array_filter((array) ($this->concern_ids ?? [])))));
         if (count($ids) > 1) {
             static $names = [];
@@ -293,6 +307,20 @@ class Session extends Model
         }
 
         return $this->concern?->concern_name ?? ($this->concern_category ?: null);
+    }
+
+    /** The Seeker's own words for an "Others" concern, from their latest screening answers. */
+    private function otherConcernText(): ?string
+    {
+        if (! $this->exists) {
+            return null;
+        }
+        $responses = $this->relationLoaded('screeningResponses')
+            ? $this->screeningResponses->sortByDesc('id')->first()?->responses
+            : $this->screeningResponses()->latest('id')->first()?->responses;
+        $text = trim((string) ($responses['custom_concern'] ?? ''));
+
+        return $text === '' ? null : \Illuminate\Support\Str::limit($text, 80);
     }
 
     public function messages(): HasMany
