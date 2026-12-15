@@ -77,6 +77,20 @@ class ModeratorQueueController extends Controller
         return $this->assignHelper($request, false);
     }
 
+    /** The risk rule is never overridden here; the Moderator asks the responsible Adviser. */
+    public function askAdviser(Request $request, int $queue): RedirectResponse
+    {
+        abort_unless($request->user()?->role === 'moderator' && $request->user()->is_active, 403);
+        try {
+            $message = app(\App\Services\QueueAdviserRequest::class)->ask(QueueRequest::findOrFail($queue), $request->user());
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            if ($exception->getStatusCode() !== 409) throw $exception;
+            return redirect()->route('moderator.queue')->with('error', $exception->getMessage());
+        }
+
+        return redirect()->route('moderator.queue')->with('success', $message);
+    }
+
     public function helperOptions(Request $request): JsonResponse
     {
         abort_unless($request->user()?->is_active && $request->user()->role === 'moderator', 403);
@@ -140,7 +154,7 @@ class ModeratorQueueController extends Controller
             $result instanceof Session ? 'success' : 'error',
             $result instanceof Session
                 ? ($reassign ? 'Helper reassigned successfully.' : 'Helper assigned successfully.')
-                : (is_string($result) ? $result : 'Assignment could not be completed. Check the request status, helper readiness, schedule, capacity, and risk competency.')
+                : (is_string($result) ? $result.(str_contains($result, 'different competency or adviser review') ? ' Moderators cannot override this rule; use Ask Adviser in the Assign Helper window.' : '') : 'Assignment could not be completed. Check the request status, helper readiness, schedule, capacity, and risk competency.')
         );
     }
 

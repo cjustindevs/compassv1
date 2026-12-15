@@ -597,6 +597,7 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     Route::post('/queue/assign', [ModeratorQueueController::class, 'assign'])->name('queue.assign');
     Route::patch('/queue/{queue}/priority', [ModeratorQueueController::class, 'priority'])->name('queue.priority');
     Route::post('/queue/reassign', [ModeratorQueueController::class, 'reassign'])->name('queue.reassign');
+    Route::post('/queue/{queue}/ask-adviser', [ModeratorQueueController::class, 'askAdviser'])->whereNumber('queue')->name('queue.ask-adviser');
     Route::post('/queue/schedule', [ModeratorQueueController::class, 'schedule'])->name('queue.schedule');
     Route::delete('/queue/{id}/remove', [ModeratorQueueController::class, 'removeFromQueue'])->name('queue.remove');
     Route::get('/queue/stats', [ModeratorQueueController::class, 'stats'])->name('queue.stats');

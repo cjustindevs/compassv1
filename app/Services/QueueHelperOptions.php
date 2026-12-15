@@ -40,7 +40,8 @@ class QueueHelperOptions
                 'score'=>$this->scores[$scoreKey] ??= $helper->calculateMatchingScore($session->matchingRiskLevel(), $session->concern?->concern_name, $session->preferred_language)]);
         }
         arsort($reasons);
-        return ['helpers'=>$eligible->sortByDesc('score')->values()->map(fn ($row) => ['id'=>$row['id'],'label'=>$row['label']])->all(), 'unavailable'=>$unavailable,
+        $riskBlock = $eligible->isEmpty() ? app(QueueAdviserRequest::class)->blockReason($session, $helpers) : null;
+        return ['risk_block'=>$riskBlock, 'helpers'=>$eligible->sortByDesc('score')->values()->map(fn ($row) => ['id'=>$row['id'],'label'=>$row['label']])->all(), 'unavailable'=>$unavailable,
             'reason'=>$eligible->isNotEmpty() ? 'Eligible Helpers for this request. Availability is rechecked on assignment.'
                 : 'No eligible Helper for this request. '.collect($reasons)->map(fn ($count, $label) => $label.': '.$count)->implode('; ').'.'];
     }

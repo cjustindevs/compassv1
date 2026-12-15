@@ -25,6 +25,8 @@
         .assign-form .assign-select, .reassign-form .assign-select { width: 100%; }
         [data-helper-reason] { display: block; max-width: 340px; white-space: normal; font-size: 13px; color: var(--compass-muted, #6B7280); }
         .queue-card button:disabled { opacity: .55; cursor: not-allowed; }
+        .queue-risk-block { display: grid; gap: 8px; justify-items: start; max-width: 420px; padding: 12px 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; font-size: 14px; line-height: 1.5; }
+        .queue-risk-block p { margin: 0; }
         .queue-card + .queue-card { margin-top: 24px; }
         @media (max-width: 768px) { .queue-actions-cell { justify-content: flex-start; } .assign-select { width: 100%; min-width: 0; } }
     </style>
@@ -219,11 +221,21 @@
                                         </select>
                                         <small data-helper-reason>{{ $item->helper_choices['reason'] }}</small>
                                         @include('partials.helper-unavailable', ['choices'=>$item->helper_choices])
+                                        @if($item->helper_choices['risk_block'] ?? null)
+                                            <div class="queue-risk-block" role="note">
+                                                <p><strong>Why you cannot assign:</strong> {{ $item->helper_choices['risk_block'] }}</p>
+                                                <p>Ask the Adviser to review it. They decide the next step; the request stays in the queue.</p>
+                                                <button type="submit" form="ask-adviser-{{ $item->id }}" class="btn-secondary"><x-ui-icon name="user-check" /> Ask Adviser</button>
+                                            </div>
+                                        @endif
                                     </div>
                                     <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn-primary whitespace-nowrap" @disabled(empty($item->helper_choices['helpers']))>
                                         <x-ui-icon name="user-check" /> Assign
                                     </button></footer>
                                 </form>
+                                @if($item->helper_choices['risk_block'] ?? null)
+                                    <form method="POST" action="{{ route('moderator.queue.ask-adviser', $item->id) }}" id="ask-adviser-{{ $item->id }}" hidden>@csrf</form>
+                                @endif
                             </dialog>
                         </td>
                     </tr>
