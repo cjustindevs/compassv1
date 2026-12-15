@@ -182,8 +182,10 @@ class ReferralCompletionService
             if ($report->review_status === $data['decision']) {
                 return;
             }
-            abort_unless($report->review_status === self::CLOSED && $referral->status === Referral::STATUS_COMPLETED, 409, 'This completion has already been handled.');
             $reopen = $data['decision'] === 'follow_up_requested';
+            // Marking the completion as read keeps the reopen window: only reopening ends it.
+            $handleable = $reopen ? [self::CLOSED, 'confirmed'] : [self::CLOSED];
+            abort_unless(in_array($report->review_status, $handleable, true) && $referral->status === Referral::STATUS_COMPLETED, 409, 'This completion has already been handled.');
             if ($reopen) {
                 abort_unless($referral->help_seeker_consent && $referral->professional?->user?->is_active, 409, 'The referral cannot be reopened: the Seeker consent or the Professional is no longer active.');
                 abort_if(now()->greaterThan(self::reopenDeadline($referral)), 409, 'The '.self::REOPEN_DAYS.'-day reopen window has passed. A new referral is needed for further support.');

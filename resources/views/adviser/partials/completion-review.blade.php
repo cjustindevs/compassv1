@@ -4,7 +4,7 @@
 <section class="completion-card" id="completionReview"><h2>Professional completion review</h2>
 @php($currentReport=$reports->first())
 @php($reopenBy = \App\Services\ReferralCompletionService::reopenDeadline($referral))
-@if($currentReport->review_status===\App\Services\ReferralCompletionService::CLOSED && $referral->status==='completed')
+@if(in_array($currentReport->review_status,[\App\Services\ReferralCompletionService::CLOSED,'confirmed'],true) && $referral->status==='completed')
 {{-- Since Dec 15 the Professional's Complete closes the referral; the Adviser reads it and can reopen within the window. --}}
 <span class="completion-status">Completed by the Professional</span>
 <p>{{ $currentReport->professional?->full_name }} completed this referral on {{ $referral->completed_at?->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT. Past appointments were marked completed and future ones cancelled.</p>
@@ -15,9 +15,9 @@
 <input type="hidden" name="decision" value="">
 <label>Note <span class="completion-muted">(required to reopen)</span><textarea name="review_notes" minlength="10" maxlength="2000" placeholder="To reopen, say what further support the Seeker needs.">{{ old('review_notes') }}</textarea></label>
 @error('review_notes')<p role="alert" class="completion-muted">{{ $message }}</p>@enderror @error('completion')<p role="alert" class="completion-muted">{{ $message }}</p>@enderror
-<p class="completion-muted">You can reopen this referral until {{ $reopenBy->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT.</p>
+<p class="completion-muted">@if($currentReport->review_status==='confirmed')You marked this completion as read. @endif You can reopen this referral until {{ $reopenBy->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT.</p>
 <div class="completion-actions">
-    <button type="submit" class="completion-button primary" onclick="this.form.elements.decision.value='confirmed'">Mark as read</button>
+    @if($currentReport->review_status!=='confirmed')<button type="submit" class="completion-button primary" onclick="this.form.elements.decision.value='confirmed'">Mark as read</button>@endif
     <button type="submit" class="completion-button" onclick="this.form.elements.decision.value='follow_up_requested'">Reopen referral</button>
 </div>
 </form>

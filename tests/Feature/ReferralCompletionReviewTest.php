@@ -124,6 +124,20 @@ class ReferralCompletionReviewTest extends TestCase
         $this->confirm($a, $second);
     }
 
+    public function test_marking_a_completion_as_read_keeps_the_reopen_window(): void
+    {
+        [$a,$p,$r] = $this->fixture();
+        $report = $this->submit($p, $r);
+        $this->confirm($a, $report);
+        $this->assertSame('confirmed', $report->fresh()->review_status);
+        $this->actingAs($a)->get(route('adviser.referral.show', $r->case_reference))->assertOk()
+            ->assertSee('You marked this completion as read.')->assertSee('Reopen referral')->assertDontSee('>Mark as read</button>', false);
+        $this->travel(2)->days();
+        $this->reopen($a, $report)->assertSessionHasNoErrors();
+        $this->assertSame('in_progress', $r->fresh()->status);
+        $this->assertSame('follow_up_requested', $report->fresh()->review_status);
+    }
+
     public function test_the_reopen_window_ends_after_seven_days(): void
     {
         [$a,$p,$r] = $this->fixture();
@@ -146,7 +160,8 @@ class ReferralCompletionReviewTest extends TestCase
         $this->confirm($a, $first);
         $this->confirm($a, $first);
         $this->assertSame($count, Notification::count());
-        $this->reopen($a, $first)->assertSessionHasErrors('completion');
+        // Marking as read keeps the reopen window (see test_marking_a_completion_as_read_keeps_the_reopen_window).
+        $this->reopen($a, $first)->assertSessionHasNoErrors();
     }
 
     public function test_completion_marks_past_appointments_completed_and_cancels_future_ones(): void
