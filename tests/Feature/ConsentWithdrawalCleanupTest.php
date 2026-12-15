@@ -95,7 +95,8 @@ class ConsentWithdrawalCleanupTest extends TestCase
 
     public function test_withdrawing_consent_during_a_live_chat_tells_the_helper(): void
     {
-        $f = $this->fixture();
+        // General consent can only be withdrawn when no referral is open (Dec 15), so this Seeker's referral is finished.
+        $f = $this->fixture('completed');
         $live = Session::create(['seeker_id' => $f['seeker']->id, 'helper_id' => $f['h']->id, 'session_status' => 'active', 'session_type' => 'chat',
             'start_time' => now()->subMinutes(5), 'helper_accepted_at' => now()->subMinutes(6), 'created_date' => now()]);
 

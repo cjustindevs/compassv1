@@ -176,6 +176,12 @@
             @if(session('success'))
                 <div role="status" class="info-note mb-4">{{ session('success') }}</div>
             @endif
+            @error('purpose')<div role="alert" class="info-note mb-4">{{ $message }}</div>@enderror
+            @if($openReferral)
+                <div class="info-note mb-4" id="consentLockedNote" data-consent-locked>
+                    <p>You have an open referral, so these consents cannot be withdrawn right now. To stop, <a class="hf-inline-link" href="{{ route('seeker.referrals') }}">withdraw the referral</a> first. That closes only the referral.</p>
+                </div>
+            @endif
 
             @foreach(['privacy_policy' => 'Privacy Notice', 'informed_consent' => 'Informed Consent'] as $purpose => $label)
                 @php
@@ -186,7 +192,9 @@
                         <h3>{{ $label }}</h3>
                         <p>{{ $accepted ? 'You have accepted the current document.' : 'Review the current document to continue support.' }}</p>
                     </div>
-                    @if($accepted)
+                    @if($accepted && $openReferral)
+                        <button class="page-button danger" type="button" disabled aria-describedby="consentLockedNote" title="Withdraw your open referral first">Withdraw consent</button>
+                    @elseif($accepted)
                         <form method="POST" action="{{ route('seeker.privacy.decision') }}" data-confirm="Withdraw this consent and close your current support request?">
                             @csrf
                             <input type="hidden" name="purpose" value="{{ $purpose }}">

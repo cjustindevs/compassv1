@@ -276,14 +276,14 @@ class IdentityVaultTest extends TestCase
         $this->actingAs($seeker)->get(route('seeker.referrals'))
             ->assertOk()
             ->assertDontSee('Provide contact details</button>', false)->assertDontSee('Share your contact details to continue')
-            ->assertDontSee('Withdraw referral consent');
+            ->assertDontSee('>Withdraw referral</button>', false);
 
         $referral->update(['status' => Referral::STATUS_COMPLETED, 'approved_at' => now(), 'completed_at' => now()]);
         $this->actingAs($seeker)->get(route('seeker.referrals'))
             ->assertOk()
             ->assertSee('no longer an open case')
             ->assertDontSee('Provide contact details</button>', false)->assertDontSee('Share your contact details to continue')
-            ->assertDontSee('Withdraw referral consent');
+            ->assertDontSee('>Withdraw referral</button>', false);
 
         $this->actingAs($seeker)->get(route('identity.form', $referral))->assertStatus(409);
     }

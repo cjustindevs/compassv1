@@ -58,7 +58,7 @@
                             <p class="flex gap-2"><span>Details are encrypted in the separate <strong class="text-gray-800">Identity Vault</strong>, never in the operational database, and are never shown in the chat window.</span></p>
                             <p class="flex gap-2"><span>Only your <strong class="text-gray-800">assigned adviser</strong> can authorize release, and only to the professional assigned to this referral.</span></p>
                             <p class="flex gap-2"><span>Your helper and moderators can never view it. Submitting replaces any earlier submission, and a replacement needs a fresh release.</span></p>
-                            <p class="flex gap-2"><span>Stored for up to {{ config('identity_vault.retention_days') }} days, then deleted. Withdrawing referral consent stops all future professional access.</span></p>
+                            <p class="flex gap-2"><span>Stored for up to {{ config('identity_vault.retention_days') }} days, then deleted. Withdrawing the referral stops all future professional access.</span></p>
                             <p class="flex gap-2"><span>If your safety is at risk, a restricted emergency procedure may still release information to protect life, and this is logged.</span></p>
                         </div>
                     </div>

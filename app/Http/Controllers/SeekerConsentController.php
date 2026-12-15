@@ -7,11 +7,21 @@ use Illuminate\Support\Facades\{DB, Gate};
 class SeekerConsentController extends Controller {
     public function index(Request $request) {
         Gate::authorize('seeker-workflow');
-        return view('seeker.privacy',['records'=>ConsentRecord::where('seeker_id',$request->user()->helpSeeker->id)->latest('id')->get()]);
+        return view('seeker.privacy',['records'=>ConsentRecord::where('seeker_id',$request->user()->helpSeeker->id)->latest('id')->get(),
+            'openReferral'=>$this->openReferral($request->user()->helpSeeker->id)]);
+    }
+    // Panel comment (Dec 15): general consent cannot be withdrawn while a referral is open; the Seeker withdraws the referral first.
+    private function openReferral(int $seekerId): ?Referral {
+        return Referral::whereHas('session',fn($q)=>$q->where('seeker_id',$seekerId))
+            ->whereIn('status',[Referral::STATUS_PENDING_ADVISER,Referral::STATUS_PENDING_ADVISER_ASSIGNMENT,Referral::STATUS_CONSENT_REQUESTED,Referral::STATUS_PENDING_CONSENT,Referral::STATUS_PENDING_PROFESSIONAL,Referral::STATUS_NO_PROFESSIONAL_AVAILABLE,Referral::STATUS_ACCEPTED,Referral::STATUS_IN_PROGRESS])
+            ->latest('id')->first();
     }
     public function decision(Request $request) {
         Gate::authorize('seeker-workflow');
         $data=$request->validate(['purpose'=>'required|in:privacy_policy,informed_consent,referral','decision'=>'required|in:declined,withdrawn','referral_id'=>'nullable|integer']);
+        if ($data['purpose']!=='referral' && $this->openReferral($request->user()->helpSeeker->id)) {
+            return redirect()->route('seeker.privacy')->withErrors(['purpose'=>'You have an open referral. Withdraw the referral first from Referrals and appointments; you can then withdraw this consent.']);
+        }
         DB::transaction(function () use($request,$data) {
             if ($data['purpose']==='referral') {
                 $referral=Referral::lockForUpdate()->findOrFail($data['referral_id'] ?? 0); Gate::authorize('update',$referral);

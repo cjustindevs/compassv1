@@ -616,6 +616,33 @@ class ConsentReferralEmergencyTest extends TestCase
             ->assertSeeInOrder(['Recommended', 'Approved', 'You agreed', 'With Professional', 'Completed'])->assertSee('Next: you agree or decline.');
     }
 
+    public function test_general_consent_cannot_be_withdrawn_while_a_referral_is_open(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $this->professional();
+        $seekerUser = $this->seekerUser();
+        $session = $this->activeSession($helper, $seekerUser);
+        $referral = $this->pendingAdviserReferral($session, $helper);
+        $this->approve($referral, $helper);
+        $this->actingAs($seekerUser)->post(route('referrals.consent', $referral), ['consent_given' => 1]);
+
+        $this->get(route('seeker.referrals'))->assertOk()->assertSee('>Withdraw referral</button>', false)->assertDontSee('Withdraw referral consent');
+        $this->get(route('seeker.privacy'))->assertOk()->assertSee('You have an open referral, so these consents cannot be withdrawn right now.')
+            ->assertSee('disabled aria-describedby="consentLockedNote"', false);
+        $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])
+            ->assertRedirect(route('seeker.privacy'))->assertSessionHasErrors('purpose');
+        $this->assertTrue(app(\App\Services\ConsentService::class)->valid($seekerUser->helpSeeker, 'informed_consent'));
+        $this->assertSame('active', $session->fresh()->session_status);
+
+        // Withdrawing the referral closes only the referral; general consent can then be withdrawn.
+        $this->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => 'withdrawn', 'referral_id' => $referral->id])->assertSessionHasNoErrors();
+        $this->assertSame('closed', $referral->fresh()->status);
+        $this->assertSame('active', $session->fresh()->session_status);
+        $this->get(route('seeker.privacy'))->assertDontSee('data-consent-locked', false);
+        $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])->assertSessionHasNoErrors();
+    }
+
     public function test_staff_never_get_the_seeker_referral_pop_up(): void
     {
         [, $helper] = $this->readyHelper();
