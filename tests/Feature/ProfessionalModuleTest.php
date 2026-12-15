@@ -393,18 +393,18 @@ class ProfessionalModuleTest extends TestCase
         ]);
     }
 
-    public function test_completion_submission_waits_for_adviser_confirmation(): void
+    public function test_completing_the_case_closes_the_referral_and_the_adviser_can_still_mark_it_read(): void
     {
         $this->pendingReferral->update(['status' => Referral::STATUS_IN_PROGRESS]);
         $this->actingAs($this->professionalUser)->post(route('professional.cases.status', $this->pendingReferral->id), [
             'status' => Referral::STATUS_COMPLETED, 'outcome' => 'Professional work completed for this test case.', 'follow_up_required' => false,
         ])->assertRedirect()->assertSessionHasNoErrors();
-        $this->assertSame(Referral::STATUS_IN_PROGRESS, $this->pendingReferral->fresh()->status);
-        $this->assertNull($this->pendingReferral->fresh()->closed_date);
-        $review = $this->pendingReferral->completionReviews()->sole();
-        $this->actingAs($this->adviserUser)->post(route('referrals.completion.review', $review), ['decision' => 'confirmed', 'review_notes' => 'Reviewed the professional completion report.'])->assertSessionHasNoErrors();
         $this->assertSame(Referral::STATUS_COMPLETED, $this->pendingReferral->fresh()->status);
         $this->assertNotNull($this->pendingReferral->fresh()->closed_date);
+        $review = $this->pendingReferral->completionReviews()->sole();
+        $this->actingAs($this->adviserUser)->post(route('referrals.completion.review', $review), ['decision' => 'confirmed'])->assertSessionHasNoErrors();
+        $this->assertSame('confirmed', $review->fresh()->review_status);
+        $this->assertSame(Referral::STATUS_COMPLETED, $this->pendingReferral->fresh()->status);
     }
 
     public function test_reports_page_renders_metrics(): void

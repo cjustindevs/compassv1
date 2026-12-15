@@ -491,7 +491,7 @@
 
                 <h3 class="text-xl font-bold text-gray-800">Update Case Status</h3>
             </div>
-            <p class="text-gray-500 text-sm mb-4">Change the status of case #{{ $case->id }}. Use Submit completion for Adviser review when the work is finished.</p>
+            <p class="text-gray-500 text-sm mb-4">Change the status of case #{{ $case->id }}. Use Complete referral when the work is finished; it closes the referral and the Adviser can reopen it within 7 days.</p>
 
             <form method="POST" action="{{ route('professional.cases.status', $case->case_reference) }}">
                 @csrf

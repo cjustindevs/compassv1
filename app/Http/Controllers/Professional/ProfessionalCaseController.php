@@ -139,8 +139,8 @@ class ProfessionalCaseController extends Controller
 
         $messages = [
             Referral::STATUS_IN_PROGRESS => 'Case marked as in progress.',
-            Referral::STATUS_COMPLETED => 'Completion report submitted. Awaiting Adviser resolution.',
-            Referral::STATUS_CLOSED => 'Completion report submitted. Awaiting Adviser resolution.',
+            Referral::STATUS_COMPLETED => 'Referral completed and closed. The Adviser was notified and can reopen it within 7 days.',
+            Referral::STATUS_CLOSED => 'Referral completed and closed. The Adviser was notified and can reopen it within 7 days.',
         ];
 
         return redirect()->route('professional.cases.show', $case->case_reference)

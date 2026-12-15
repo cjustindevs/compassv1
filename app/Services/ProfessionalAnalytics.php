@@ -11,7 +11,8 @@ use Illuminate\Validation\Rule;
 class ProfessionalAnalytics
 {
     public const RECEIVED_DATE = 'COALESCE(professional_notified_at, created_at)';
-    public const COMPLETED_DATE = "(SELECT MAX(reviewed_at) FROM referral_completion_reviews WHERE referral_completion_reviews.referral_id = referrals.id AND review_status = 'confirmed' AND reviewed_by IS NOT NULL)";
+    // completed_at is set when the referral completes (by the Professional since Dec 15, by the Adviser's confirmation before).
+    public const COMPLETED_DATE = "COALESCE(referrals.completed_at, (SELECT MAX(reviewed_at) FROM referral_completion_reviews WHERE referral_completion_reviews.referral_id = referrals.id AND review_status = 'confirmed' AND reviewed_by IS NOT NULL))";
     public const STATUSES = [Referral::STATUS_PENDING_PROFESSIONAL, Referral::STATUS_ACCEPTED, Referral::STATUS_IN_PROGRESS, Referral::STATUS_COMPLETED, Referral::STATUS_CLOSED];
 
     public function base(int $professionalId): Builder

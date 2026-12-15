@@ -30,8 +30,9 @@ class ModeratorReferralController extends Controller
             ->orderBy('user_account_id')
             ->get();
 
-        $completionAssignments = Referral::whereIn('status', Referral::ACTIVE_STATUSES)->where('help_seeker_consent', true)
-            ->whereHas('completionReviews', fn ($q) => $q->where('review_status', 'pending'))
+        $completionAssignments = Referral::where('help_seeker_consent', true)
+            ->where(fn ($q) => $q->where(fn ($q) => $q->whereIn('status', Referral::ACTIVE_STATUSES)->whereHas('completionReviews', fn ($q) => $q->where('review_status', 'pending')))
+                ->orWhere(fn ($q) => $q->where('status', Referral::STATUS_COMPLETED)->whereHas('completionReviews', fn ($q) => $q->where('review_status', \App\Services\ReferralCompletionService::CLOSED))))
             ->whereDoesntHave('adviser.user', fn ($q) => $q->where('is_active', true)->where('role', 'adviser'))
             ->latest('id')->get(['id', 'adviser_id', 'status', 'updated_at']);
 

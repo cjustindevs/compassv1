@@ -41,7 +41,13 @@ class AdviserReferralController extends Controller
     {
         $adviserId = app(AdviserScope::class)->actor()->id;
 
-        $completionPending = Referral::where('adviser_id', $adviserId)->whereIn('status', Referral::ACTIVE_STATUSES)->where('help_seeker_consent', true)->whereHas('completionReviews', fn ($q) => $q->where('review_status', 'pending'))->latest('id')->get();
+        // Completions to check: reports still waiting on the old confirm step, and referrals a Professional
+        // completed (closed) that the Adviser can still reopen.
+        $completionPending = Referral::where('adviser_id', $adviserId)->where('help_seeker_consent', true)
+            ->where(fn ($q) => $q->where(fn ($q) => $q->whereIn('status', Referral::ACTIVE_STATUSES)->whereHas('completionReviews', fn ($q) => $q->where('review_status', 'pending')))
+                ->orWhere(fn ($q) => $q->where('status', Referral::STATUS_COMPLETED)->where('completed_at', '>=', now()->subDays(\App\Services\ReferralCompletionService::REOPEN_DAYS))
+                    ->whereHas('completionReviews', fn ($q) => $q->where('review_status', \App\Services\ReferralCompletionService::CLOSED))))
+            ->latest('id')->get();
 
         // Get pending referrals (awaiting adviser review)
         $pendingReferrals = Referral::with(['session.seeker:id,id,generated_alias', 'helper:id,id,first_name,last_name', 'helper.user:id,id,name'])

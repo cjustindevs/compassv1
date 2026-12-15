@@ -26,10 +26,10 @@
     <x-ui.page-header title="Referral Queue" description="Review and manage referral recommendations from helpers" />
 
     @if($completionPending->isNotEmpty())
-        <x-ui.card title="Completion reviews pending" subtitle="Professional reports awaiting your final decision.">
+        <x-ui.card title="Completed referrals to check" subtitle="A Professional completed these. Read the report; reopen within {{ \App\Services\ReferralCompletionService::REOPEN_DAYS }} days if more support is needed.">
             <div class="rq-link-row">
                 @foreach($completionPending as $completionReferral)
-                    <a class="btn-outline" href="{{ route('adviser.referral.show',$completionReferral->case_reference) }}#completionReview">Review completion #{{ $completionReferral->id }}</a>
+                    <a class="btn-outline" href="{{ route('adviser.referral.show',$completionReferral->case_reference) }}#completionReview">Check completion #{{ $completionReferral->id }}</a>
                 @endforeach
             </div>
         </x-ui.card>

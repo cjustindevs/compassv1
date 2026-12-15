@@ -16,14 +16,14 @@ class ReferralCompletionController extends Controller
     {
         $this->transition(fn () => $service->submit($referral, $request->only(['outcome', 'follow_up_required', 'follow_up_notes'])));
 
-        return back()->with('success', 'Completion report submitted. Awaiting Adviser resolution; the referral and any emergency remain open.');
+        return back()->with('success', 'Referral completed and closed. The Adviser was notified and can reopen it within '.ReferralCompletionService::REOPEN_DAYS.' days if more support is needed. Any emergency is resolved separately.');
     }
 
     public function review(Request $request, ReferralCompletionReview $review, ReferralCompletionService $service)
     {
         $this->transition(fn () => $service->review($review, $request->only(['decision', 'review_notes', 'appointments_action', 'appointments_reason'])));
 
-        return back()->with('success', $request->input('decision') === 'confirmed' ? 'Referral completion confirmed. Any linked emergency is resolved separately.' : 'Follow-up requested. The Professional has been notified.');
+        return back()->with('success', $request->input('decision') === 'confirmed' ? 'Referral completion recorded. Any linked emergency is resolved separately.' : 'Sent back to the Professional for further support. They have been notified.');
     }
 
     public function assign(Request $request, Referral $referral, ReferralCompletionService $service)

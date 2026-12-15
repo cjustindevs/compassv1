@@ -3,7 +3,27 @@
 @if($reports->isNotEmpty())
 <section class="completion-card" id="completionReview"><h2>Professional completion review</h2>
 @php($currentReport=$reports->first())
-@if($currentReport->review_status==='pending' && in_array($referral->status,\App\Models\Referral::ACTIVE_STATUSES,true) && $referral->help_seeker_consent && $currentReport->professional_id===$referral->professional_id)
+@php($reopenBy = \App\Services\ReferralCompletionService::reopenDeadline($referral))
+@if($currentReport->review_status===\App\Services\ReferralCompletionService::CLOSED && $referral->status==='completed')
+{{-- Since Dec 15 the Professional's Complete closes the referral; the Adviser reads it and can reopen within the window. --}}
+<span class="completion-status">Completed by the Professional</span>
+<p>{{ $currentReport->professional?->full_name }} completed this referral on {{ $referral->completed_at?->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT. Past appointments were marked completed and future ones cancelled.</p>
+<h3>Outcome summary</h3><p class="completion-note">{{ $currentReport->summary }}</p><p>Further support needed: {{ $currentReport->follow_up_required ? 'Yes' : 'No' }}</p>@if($currentReport->follow_up_notes)<p class="completion-note">{{ $currentReport->follow_up_notes }}</p>@endif
+@if((int)$referral->adviser_id===(int)auth()->user()->adviser->id)
+@if($reopenBy?->isFuture())
+<form class="completion-form" method="POST" action="{{ route('referrals.completion.review',$currentReport) }}">@csrf
+<input type="hidden" name="decision" value="">
+<label>Note <span class="completion-muted">(required to reopen)</span><textarea name="review_notes" minlength="10" maxlength="2000" placeholder="To reopen, say what further support the Seeker needs.">{{ old('review_notes') }}</textarea></label>
+@error('review_notes')<p role="alert" class="completion-muted">{{ $message }}</p>@enderror @error('completion')<p role="alert" class="completion-muted">{{ $message }}</p>@enderror
+<p class="completion-muted">You can reopen this referral until {{ $reopenBy->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT.</p>
+<div class="completion-actions">
+    <button type="submit" class="completion-button primary" onclick="this.form.elements.decision.value='confirmed'">Mark as read</button>
+    <button type="submit" class="completion-button" onclick="this.form.elements.decision.value='follow_up_requested'">Reopen referral</button>
+</div>
+</form>
+@else<p class="completion-muted">The {{ \App\Services\ReferralCompletionService::REOPEN_DAYS }}-day reopen window ended. A new referral is needed for further support.</p>@endif
+@else<p>Only the assigned referral Adviser can reopen this referral. Coordinate with {{ $referral->adviser?->full_name ?? 'the assignment coordinator' }}.</p>@endif
+@elseif($currentReport->review_status==='pending' && in_array($referral->status,\App\Models\Referral::ACTIVE_STATUSES,true) && $referral->help_seeker_consent && $currentReport->professional_id===$referral->professional_id)
 <span class="completion-status pending">Completion review pending</span>
 <p>Submitted by {{ $currentReport->professional?->full_name }} &middot; {{ $currentReport->created_at->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT</p>
 <h3>Outcome summary</h3><p class="completion-note">{{ $currentReport->summary }}</p><p>Follow-up needed: {{ $currentReport->follow_up_required ? 'Yes' : 'No' }}</p><p class="completion-note">{{ $currentReport->follow_up_notes }}</p>

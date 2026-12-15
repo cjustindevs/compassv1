@@ -186,13 +186,14 @@ class EscalationWorkflowTest extends TestCase
         $referral = $service->acceptReferral($referral, $professional, ['starts_at' => now('Asia/Manila')->addDay()->format('Y-m-d\TH:i'), 'ends_at' => now('Asia/Manila')->addDay()->addHour()->format('Y-m-d\TH:i'), 'meeting_format' => 'video', 'meeting_details' => 'Open your secure appointment page.']);
         $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->status);
 
+        // The Professional's completion closes the referral; the future appointment is cancelled.
         $referral = $service->updateReferralOutcome($referral, ['status' => Referral::STATUS_COMPLETED, 'outcome' => 'Care transferred', 'follow_up_required' => false]);
-        $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->status);
-        $report = $referral->completionReviews()->sole();
-        $this->actingAs($adviser->user)->post(route('referrals.completion.review', $report), ['decision' => 'confirmed', 'review_notes' => 'Reviewed the documented outcome.', 'appointments_action' => 'cancelled', 'appointments_reason' => 'Test appointment no longer needed; outcome documented.'])->assertSessionHasNoErrors();
-        $referral->refresh();
         $this->assertSame(Referral::STATUS_COMPLETED, $referral->status);
         $this->assertNotNull($referral->completed_at);
+        $this->assertSame('cancelled', $referral->appointments()->sole()->status);
+        $report = $referral->completionReviews()->sole();
+        $this->actingAs($adviser->user)->post(route('referrals.completion.review', $report), ['decision' => 'confirmed'])->assertSessionHasNoErrors();
+        $this->assertSame(Referral::STATUS_COMPLETED, $referral->fresh()->status);
     }
 
     public function test_incident_reporting_review_escalation_and_resolution(): void
