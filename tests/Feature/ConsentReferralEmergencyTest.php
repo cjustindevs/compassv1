@@ -556,8 +556,9 @@ class ConsentReferralEmergencyTest extends TestCase
         $referral->refresh();
         $this->assertSame(Referral::STATUS_PENDING_CONSENT, $referral->status);
 
-        $seekerNotification = Notification::where('user_account_id', $seekerUser->id)->where('title', 'Referral consent requested')->latest('id')->first();
+        $seekerNotification = Notification::where('user_account_id', $seekerUser->id)->where('title', 'A referral is waiting for your decision')->latest('id')->first();
         $this->assertNotNull($seekerNotification);
+        $this->assertStringContainsString('Reason: Needs professional support.', $seekerNotification->message, 'The notice carries the Helper\'s reason.');
         $this->assertStringContainsString('/seeker/referrals', $seekerNotification->link, 'Post-approval consent must link to the decision page, not an inaccessible identity URL.');
     }
 
@@ -570,6 +571,37 @@ class ConsentReferralEmergencyTest extends TestCase
         $this->approve($referral, $helper);
         $this->actingAs($seekerUser)->post(route('referrals.consent', $referral), ['consent_given' => 1])->assertRedirect(route('seeker.referrals'))->assertSessionHas('identity_referral_id', $referral->id);
         $this->get(route('seeker.referrals'))->assertOk()->assertSee('identity-dialog-'.$referral->id, false);
+    }
+
+    public function test_seeker_pages_pop_up_the_referral_reason_then_ask_for_contact_details(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $this->professional();
+        $seekerUser = $this->seekerUser();
+        $session = $this->activeSession($helper, $seekerUser);
+        $referral = $this->pendingAdviserReferral($session, $helper);
+        $this->approve($referral, $helper);
+
+        $this->actingAs($seekerUser)->get(route('seeker.privacy'))->assertOk()
+            ->assertSee('id="seekerReferralPrompt"', false)
+            ->assertSee('Why your Helper recommends this')
+            ->assertSee('Needs professional support.')
+            ->assertSee('Agree and continue')
+            ->assertSee(route('referrals.consent', $referral), false);
+
+        $this->post(route('referrals.consent', $referral), ['consent_given' => 1])->assertRedirect(route('seeker.referrals'));
+        // Right after agreeing, the referrals page opens the contact form itself, so the pop-up stays away.
+        $this->get(route('seeker.referrals'))->assertOk()->assertDontSee('id="seekerReferralPrompt"', false);
+        // Anywhere else, the pop-up asks for the contact details until they are shared.
+        $this->get(route('seeker.privacy'))->assertOk()->assertSee('One more step: share your contact details')
+            ->assertSee(route('seeker.referrals', ['identity' => $referral->id]), false);
+    }
+
+    public function test_staff_never_get_the_seeker_referral_pop_up(): void
+    {
+        [, $helper] = $this->readyHelper();
+        $this->actingAs($helper->user)->get(route('helper.dashboard'))->assertDontSee('seekerReferralPrompt', false);
     }
 
     public function test_adviser_approve_then_seeker_consent_prompts_identity(): void

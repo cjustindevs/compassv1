@@ -727,7 +727,11 @@ class ReferralManagementService
     private function notifySeekerPostApprovalConsent(Referral $referral): void
     {
         $seekerUserId = $referral->session?->seeker?->user_account_id;
-        $this->notifyUser($seekerUserId, 'Referral consent requested', 'An adviser approved a referral recommendation. Please review your consent decision.', '/seeker/referrals', 'referral');
+        // Panel comment (Dec 15): the notice carries the Helper's reason, so the Seeker knows why before opening it.
+        $reason = trim((string) $referral->referral_reason);
+        $this->notifyUser($seekerUserId, 'A referral is waiting for your decision',
+            'A COMPASS Adviser approved a referral for you.'.($reason !== '' ? ' Reason: '.\Illuminate\Support\Str::limit($reason, 200) : '').' Open it to agree or decline.',
+            '/seeker/referrals', 'referral');
     }
 
     private function notifySeekerProvideIdentity(Referral $referral): void

@@ -220,3 +220,4 @@
 @vite(['resources/js/app.js'])
 
 @include('components.seeker-consent-modal')
+@include('components.seeker-referral-prompt')

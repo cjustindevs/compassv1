@@ -476,3 +476,28 @@
 .compass-ui .sidebar a.sidebar-user .user-role { color: #475569; }
 /* Links inside a sentence are underlined and dark enough to read (WCAG link-in-text-block, contrast). */
 .compass-ui a.hf-inline-link { color: #087341; text-decoration: underline; text-underline-offset: 2px; }
+/* Seeker referral pop-up (components/seeker-referral-prompt): the reason first, then one clear choice. */
+.referral-prompt { position: fixed; inset: 0; margin: auto; border: 0; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: 88dvh; border-radius: 20px; background: #fff; color: #163b2d; box-shadow: 0 24px 80px rgba(0, 0, 0, .28); font-family: Inter, sans-serif; overflow: hidden; }
+.referral-prompt[open] { display: flex; flex-direction: column; }
+.referral-prompt::backdrop { background: rgba(15, 35, 25, .5); backdrop-filter: blur(3px); }
+.referral-prompt__head { display: flex; gap: 14px; align-items: flex-start; padding: 20px 22px 16px; border-bottom: 1px solid #eef2ef; background: #f4fbf7; }
+.referral-prompt__icon { flex-shrink: 0; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #dcf3e5; color: #087341; }
+.referral-prompt h2 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.35; }
+.referral-prompt__head p { margin: 4px 0 0; font-size: 13px; line-height: 1.6; color: #475569; }
+.referral-prompt__body { padding: 16px 22px 18px; overflow-y: auto; flex: 1; min-height: 0; }
+.referral-prompt h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; }
+.referral-prompt section + section { margin-top: 16px; }
+.referral-prompt__reason { margin: 0; padding: 12px 14px; border-left: 3px solid #04a052; border-radius: 0 10px 10px 0; background: #f8fbf9; font-size: 15px; line-height: 1.65; white-space: pre-line; }
+.referral-prompt__meta { margin: 8px 0 0; font-size: 13px; color: #475569; }
+.referral-prompt__steps { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7; color: #334155; }
+.referral-prompt__terms { margin-top: 14px; font-size: 13px; color: #475569; }
+.referral-prompt__terms summary { cursor: pointer; font-weight: 600; color: #087341; }
+.referral-prompt__terms ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.7; }
+.referral-prompt__foot { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; padding: 14px 22px; border-top: 1px solid #eef2ef; background: #f8fbf9; }
+.referral-prompt__foot form { margin: 0; }
+.referral-prompt .rp-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 10px 16px; border: 1px solid #d1e5d9; border-radius: 10px; background: #fff; color: #027039; font: 600 14px/1.2 Inter, sans-serif; text-decoration: none; cursor: pointer; }
+.referral-prompt .rp-btn.primary { background: #04a052; border-color: #04a052; color: #fff; }
+.referral-prompt .rp-btn.primary:hover { background: #038a45; }
+.referral-prompt .rp-btn.danger { color: #b42332; border-color: #eabdc2; }
+.referral-prompt .rp-btn:focus-visible { outline: 3px solid #86efac; outline-offset: 2px; }
+@media (max-width: 480px) { .referral-prompt__foot > *, .referral-prompt__foot .rp-btn { flex: 1 1 auto; width: 100%; } }

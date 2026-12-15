@@ -155,7 +155,7 @@
                 <li>Professional release</li>
             </ol>
 
-            <p class="rv-hint">Details are encrypted in the Identity Vault. A COMPASS Adviser controls release to the assigned Professional. Helpers and Moderators cannot view them. Retention: up to {{ config('identity_vault.retention_days') }} days. Withdrawing referral consent stops future Professional access.</p>
+            <p class="rv-hint">Details are encrypted in the Identity Vault. {{ $referral->planned_professional_id && ! $referral->professional_id ? 'When you submit, they go securely to the Professional chosen for this referral.' : 'A COMPASS Adviser controls release to the assigned Professional.' }} Helpers and Moderators cannot view them. Retention: up to {{ config('identity_vault.retention_days') }} days. Withdrawing the referral stops future Professional access.</p>
             <section data-focus-panel data-focus-label="View referral consent">@include('partials.referral-consent-terms')</section>
             <label class="rv-consent rv-consent--gate">
                 <input type="checkbox" name="identity_disclosure" value="1" required @checked($identitySaved) @disabled($identitySaved)>
