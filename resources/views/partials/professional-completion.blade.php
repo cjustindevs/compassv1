@@ -33,10 +33,17 @@
 <div class="completion-body completion-form workflow-dialog__body">
 <p>Record the work completed and the next steps. Include only information necessary for the authorized review.</p>
 <label>Outcome summary<textarea name="outcome" required minlength="10" maxlength="2000">{{ old('outcome') }}</textarea></label>
-<label>Further support or follow-up needed?<select name="follow_up_required" required><option value="">Select</option><option value="0" @selected((string)old('follow_up_required')==='0')>No</option><option value="1" @selected((string)old('follow_up_required')==='1')>Yes</option></select></label>
-<label>Follow-up instructions (required when Yes)<textarea name="follow_up_notes" maxlength="2000">{{ old('follow_up_notes') }}</textarea></label>
+<fieldset class="completion-next" data-next-support>
+<legend>What support comes next for the Seeker?</legend>
+@foreach(\App\Services\ReferralCompletionService::NEXT_SUPPORT as $value => $label)
+<label class="completion-choice"><input type="radio" name="next_support" value="{{ $value }}" required @checked(old('next_support', 'none') === $value)> {{ $label }}</label>
+@endforeach
+<label data-next-service @if(old('next_support') !== 'other_service') hidden @endif>Which service?<input type="text" name="next_support_service" maxlength="200" value="{{ old('next_support_service') }}" placeholder="For example: university guidance office"></label>
+</fieldset>
+<label>Notes for the next support <span class="completion-muted">(optional)</span><textarea name="follow_up_notes" maxlength="2000">{{ old('follow_up_notes') }}</textarea></label>
 <p class="completion-muted">Appointments stay in the record: past times are marked completed and future times are cancelled.</p>
 </div><footer class="workflow-dialog__footer"><button type="button" class="completion-button" data-dialog-close>Cancel</button><button type="submit" class="completion-button primary">Complete and close referral</button></footer>
 </form></dialog>
-@if($errors->has('outcome') || $errors->has('follow_up_required') || $errors->has('follow_up_notes'))<script>document.addEventListener('DOMContentLoaded',()=>document.getElementById('completionReportDialog').showModal());</script>@endif
+<script>document.addEventListener('change',e=>{if(e.target.name!=='next_support')return;const f=e.target.closest('[data-next-support]');const box=f.querySelector('[data-next-service]');box.hidden=e.target.value!=='other_service';box.querySelector('input').required=!box.hidden;});</script>
+@if($errors->has('outcome') || $errors->has('follow_up_required') || $errors->has('follow_up_notes') || $errors->has('next_support') || $errors->has('next_support_service'))<script>document.addEventListener('DOMContentLoaded',()=>document.getElementById('completionReportDialog').showModal());</script>@endif
 @endif

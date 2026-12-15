@@ -45,6 +45,8 @@ class IdentityVaultController extends Controller
         app(\App\Services\ConsentService::class)->decide($request->user(),'identity_disclosure','accepted',$referral->session_id,$referral->id,
             $request->boolean('emergency_contact_authorized') ? 'Referral contact and authorized emergency contact' : 'Referral contact');
         $vault->storeForReferral($referral, $validator->validated());
+        // Earlier chat summaries reach the Professional only when the Seeker ticks this box; unticking it stops it.
+        $referral->forceFill(['seeker_history_shared_at' => $request->boolean('share_earlier_summaries') ? ($referral->seeker_history_shared_at ?? now()) : null])->save();
         // Vault commits first. If operational coordination fails, a retry remains safe;
         // no professional can be assigned without the committed vault submission.
         // When the Adviser chose the Professional at approval, the referral goes to them now.

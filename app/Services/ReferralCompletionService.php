@@ -23,6 +23,21 @@ class ReferralCompletionService
                 $data[$field] = trim($data[$field]);
             }
         }
+        // The completion dialog asks what support comes next. It sets "follow-up needed" and leads the
+        // follow-up notes, so the Adviser reads the next step first. Older forms send the fields directly.
+        if (($data['next_support'] ?? '') !== '') {
+            $next = Validator::make($data, [
+                'next_support' => 'required|in:'.implode(',', array_keys(self::NEXT_SUPPORT)),
+                'next_support_service' => 'nullable|required_if:next_support,other_service|string|max:200',
+            ], ['next_support_service.required_if' => 'Name the service the Seeker should go to next.'])->validate();
+            $data['follow_up_required'] = $next['next_support'] === 'none' ? 0 : 1;
+            $lead = match ($next['next_support']) {
+                'none' => null,
+                'peer_support' => 'Next support: peer support with a COMPASS Helper.',
+                'other_service' => 'Next support: '.trim((string) $next['next_support_service']).'.',
+            };
+            $data['follow_up_notes'] = $lead ? trim($lead.' '.($data['follow_up_notes'] ?? '')) : ($data['follow_up_notes'] ?? null);
+        }
         $data = Validator::make($data, [
             'outcome' => 'required|string|min:10|max:2000', 'follow_up_required' => 'required|boolean',
             'follow_up_notes' => 'nullable|required_if:follow_up_required,1,true|string|min:10|max:2000',
@@ -72,6 +87,13 @@ class ReferralCompletionService
     public const CLOSED = 'closed';
 
     /** Days the Adviser has to reopen a referral the Professional completed. */
+    /** What support the Seeker has after this referral closes, chosen when completing it. */
+    public const NEXT_SUPPORT = [
+        'none' => 'No further support needed',
+        'peer_support' => 'Peer support with a COMPASS Helper',
+        'other_service' => 'Another service',
+    ];
+
     public const REOPEN_DAYS = 7;
 
     public static function reopenDeadline(Referral $referral): ?\Illuminate\Support\Carbon

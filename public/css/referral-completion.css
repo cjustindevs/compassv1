@@ -6,3 +6,4 @@
 
 /* Keep the form body as the only scrolling area with shared screen styles loaded. */
 .compass-ui dialog.completion-dialog{max-width:calc(100vw - 24px);max-height:90dvh;overflow:hidden}
+.completion-next{border:1px solid #dce8df;border-radius:10px;padding:10px 12px;margin:0;display:grid;gap:6px;min-width:0}.completion-next legend{font-size:13px;font-weight:600;padding:0 4px;color:#163b2d}.completion-form .completion-choice{display:flex;grid-template-columns:none;gap:8px;align-items:center;font-weight:500}.completion-form input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #ccdcd2;border-radius:10px;font:inherit}.completion-dialog .completion-muted{color:#64748b;font-size:12px;font-weight:400}

@@ -39,19 +39,31 @@ class ProfessionalNote extends Model
         return $this->belongsTo(Session::class, 'session_id', 'id');
     }
 
+    /** Types a Professional chooses when writing a note; 'other' asks them to name it. */
+    public const NOTE_TYPES = [
+        'initial_assessment', 'individual_therapy', 'group_therapy', 'counseling_session', 'crisis_intervention',
+        'psychoeducation', 'family_therapy', 'telehealth_session', 'other',
+    ];
+
+    public const NOTE_LABELS = [
+        'initial_assessment' => 'Initial Assessment',
+        'individual_therapy' => 'Individual Therapy',
+        'group_therapy' => 'Group Therapy',
+        'counseling_session' => 'Counseling Session',
+        'crisis_intervention' => 'Crisis Intervention',
+        'psychoeducation' => 'Psychoeducation',
+        'family_therapy' => 'Family Therapy',
+        'telehealth_session' => 'Telehealth Session',
+        'safety_concern' => 'Safety concern',
+        'handoff_request' => 'Hand-off request',
+    ];
+
     public function getInterventionTypeLabelAttribute(): string
     {
-        $labels = [
-            'initial_assessment' => 'Initial Assessment',
-            'individual_therapy' => 'Individual Therapy',
-            'group_therapy' => 'Group Therapy',
-            'counseling_session' => 'Counseling Session',
-            'crisis_intervention' => 'Crisis Intervention',
-            'psychoeducation' => 'Psychoeducation',
-            'family_therapy' => 'Family Therapy',
-            'telehealth_session' => 'Telehealth Session',
-        ];
+        if ($this->intervention_type === 'other') {
+            return 'Other: '.($this->intervention_other ?: 'not named');
+        }
 
-        return $labels[$this->intervention_type] ?? ucfirst(str_replace('_', ' ', $this->intervention_type));
+        return self::NOTE_LABELS[$this->intervention_type] ?? ucfirst(str_replace('_', ' ', (string) $this->intervention_type));
     }
 }

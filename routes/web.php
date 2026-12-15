@@ -554,6 +554,8 @@ Route::middleware(['auth', 'role:professional'])->prefix('professional')->name('
     Route::get('/case/{id}', [ProfessionalCaseController::class, 'show'])->name('cases.show');
     Route::post('/case/{id}/status', [ProfessionalCaseController::class, 'updateStatus'])->name('cases.status');
     Route::post('/case/{id}/notes', [ProfessionalCaseController::class, 'addNotes'])->name('cases.notes');
+    Route::post('/case/{id}/concern', [ProfessionalCaseController::class, 'raiseConcern'])->name('cases.concern');
+    Route::post('/case/{id}/handoff', [ProfessionalCaseController::class, 'requestHandoff'])->name('cases.handoff');
 
     // Reports
     Route::get('/reports', [ProfessionalReportController::class, 'index'])->name('reports');

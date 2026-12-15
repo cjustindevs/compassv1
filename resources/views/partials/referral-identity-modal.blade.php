@@ -179,6 +179,7 @@
                     <div class="rv-field"><label for="identity-{{ $referral->id }}-{{ $field }}">{{ $label }}</label><input id="identity-{{ $referral->id }}-{{ $field }}" name="{{ $field }}" type="{{ $field==='emergency_contact_phone' ? 'tel' : 'text' }}" maxlength="200" data-emergency-contact-input disabled><p class="rv-error" data-error-for="{{ $field }}"></p></div>
                     @endforeach
                 </div></div>
+                <label class="rv-consent"><input type="checkbox" name="share_earlier_summaries" value="1" @checked($referral->seeker_history_shared_at)><span>Share the summaries of my earlier COMPASS chats with this Professional <span class="rv-opt">(optional)</span>. They see what you already talked about, so you do not have to repeat it.</span></label>
             </fieldset>
 
 

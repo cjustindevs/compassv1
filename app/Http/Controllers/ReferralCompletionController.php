@@ -14,7 +14,7 @@ class ReferralCompletionController extends Controller
 {
     public function submit(Request $request, Referral $referral, ReferralCompletionService $service)
     {
-        $this->transition(fn () => $service->submit($referral, $request->only(['outcome', 'follow_up_required', 'follow_up_notes'])));
+        $this->transition(fn () => $service->submit($referral, $request->only(['outcome', 'follow_up_required', 'follow_up_notes', 'next_support', 'next_support_service'])));
 
         return back()->with('success', 'Referral completed and closed. The Adviser was notified and can reopen it within '.ReferralCompletionService::REOPEN_DAYS.' days if more support is needed. Any emergency is resolved separately.');
     }

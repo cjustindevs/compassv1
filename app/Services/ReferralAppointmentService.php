@@ -76,7 +76,13 @@ class ReferralAppointmentService
                 throw ValidationException::withMessages(['ends_at' => 'Choose an end time after the start time.']);
             }
             $current = ReferralAppointment::where('referral_id', $referral->id)->where('status', 'scheduled')->lockForUpdate()->first();
-            abort_if($current && $current->starts_at->isPast(), 409, 'A started appointment cannot be rescheduled.');
+            // An appointment whose time is over took place: record it as completed so the next one can be set.
+            if ($current && $current->ends_at->isPast()) {
+                $current->update(['status' => 'completed']);
+                SupportAudit::record('appointment_completion_disposition', $current, ['disposition' => 'completed', 'by' => 'next_appointment_set']);
+                $current = null;
+            }
+            abort_if($current && $current->starts_at->isPast(), 409, 'This appointment is happening now. Set the next time after it ends.');
             if (ReferralAppointment::where('professional_id', $professionalId)->where('status', 'scheduled')
                 ->where('referral_id', '!=', $referral->id)->where('starts_at', '<', $end)->where('ends_at', '>', $start)->exists()) {
                 throw ValidationException::withMessages(['starts_at' => 'This time overlaps another of your appointments. Choose a different time.']);

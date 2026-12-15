@@ -92,6 +92,11 @@
                             </div>
                         </fieldset>
 
+                        <label class="flex items-start gap-3 mt-5 p-4 rounded-xl border border-gray-200 cursor-pointer">
+                            <input type="checkbox" name="share_earlier_summaries" value="1" class="mt-0.5 w-4 h-4 shrink-0" style="accent-color:#04A052" @checked($referral->seeker_history_shared_at ?? false)>
+                            <span class="text-sm leading-relaxed text-gray-800">Share the summaries of my earlier COMPASS chats with this Professional (optional). They see what you already talked about, so you do not have to repeat it.</span>
+                        </label>
+
                         <label class="flex items-start gap-3 mt-5 p-4 rounded-xl bg-green-50 border border-green-100 cursor-pointer">
                             <input type="checkbox" name="identity_disclosure" value="1" required class="mt-0.5 w-4 h-4 shrink-0" style="accent-color:#04A052">
                             <span class="text-sm leading-relaxed text-gray-800">

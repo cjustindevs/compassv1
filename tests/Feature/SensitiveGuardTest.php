@@ -65,7 +65,7 @@ class SensitiveGuardTest extends TestCase
             'helper/chat/show', 'helper/pre-session-assessment', 'helper/notes', 'helper/cases-show', 'helper/referral-status',
             'adviser/transcript-content', 'adviser/live-session', 'adviser/screening-conversation', 'adviser/evaluate',
             'adviser/referral-detail', 'adviser/session', 'adviser/emergency-detail', 'moderator/sessions',
-            'professional/referral-detail', 'professional/case-detail', 'session/chat', 'session/voice',
+            'professional/seeker', 'session/chat', 'session/voice',
         ] as $view) {
             $this->assertStringContainsString("@include('partials.sensitive-guard'", file_get_contents(resource_path("views/{$view}.blade.php")), $view);
         }

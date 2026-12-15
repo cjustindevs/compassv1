@@ -366,8 +366,10 @@ class ProfessionalModuleTest extends TestCase
             ->get(route('professional.cases.show', $this->pendingReferral->case_reference));
 
         $response->assertOk();
-        $response->assertSee('Add Intervention Note');
-        $response->assertSee('Intervention History');
+        $response->assertSee('Add a note');
+        $response->assertSee('Session notes');
+        $response->assertSee('Raise a safety concern');
+        $response->assertSee('Hand to another Professional');
     }
 
     public function test_case_detail_hidden_for_pending_referral(): void
@@ -520,5 +522,153 @@ class ProfessionalModuleTest extends TestCase
     public function test_unauthenticated_user_is_redirected_to_login(): void
     {
         $this->get(route('professional.dashboard'))->assertRedirect(route('login'));
+    }
+
+    /** An in-progress referral with current referral consent, ready for notes and appointments. */
+    private function activeReferralWithConsent(): Referral
+    {
+        $referral = $this->pendingReferral;
+        $seeker = $referral->session->seeker;
+        $this->actingAs($seeker->user);
+        app(ConsentService::class)->decide($seeker->user, 'referral', 'accepted', $referral->session_id, $referral->id);
+        $referral->update(['status' => Referral::STATUS_IN_PROGRESS, 'accepted_at' => now()->subDay(), 'professional_notified_at' => now()->subDays(2)]);
+
+        return $referral->fresh();
+    }
+
+    public function test_new_and_active_referrals_open_the_same_seeker_page_with_tabs(): void
+    {
+        $this->actingAs($this->professionalUser)->get(route('professional.referral.show', $this->pendingReferral->id))
+            ->assertOk()->assertViewIs('professional.seeker')->assertViewHas('tab', 'overview')
+            ->assertSee('Schedule and accept')->assertSee('Notes open once you accept this referral.')
+            ->assertSee('data-seeker-tab="safety"', false);
+
+        $referral = $this->activeReferralWithConsent();
+        $this->actingAs($this->professionalUser)->get(route('professional.cases.show', [$referral->case_reference, 'tab' => 'notes']))
+            ->assertOk()->assertViewIs('professional.seeker')->assertViewHas('tab', 'notes')
+            ->assertSee('id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" >', false)
+            ->assertDontSee('Schedule and accept');
+    }
+
+    public function test_a_note_can_name_another_intervention_and_set_the_next_appointment(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        $start = now('Asia/Manila')->addDays(3)->setTime(10, 0);
+
+        $this->actingAs($this->professionalUser)->post(route('professional.cases.notes', $referral->case_reference), [
+            'intervention_type' => 'other', 'notes' => 'Talked through coping steps.',
+        ])->assertSessionHasErrors('intervention_other');
+
+        $this->post(route('professional.cases.notes', $referral->case_reference), [
+            'intervention_type' => 'other', 'intervention_other' => 'Art therapy', 'notes' => 'Talked through coping steps.',
+            'schedule_next' => '1', 'next_starts_at' => now('Asia/Manila')->subDay()->format('Y-m-d\TH:i'),
+            'next_ends_at' => now('Asia/Manila')->subDay()->addHour()->format('Y-m-d\TH:i'), 'next_meeting_details' => 'Room 4',
+        ])->assertSessionHasErrors('next_starts_at');
+        $this->assertDatabaseMissing('professional_notes', ['referral_id' => $referral->id, 'intervention_other' => 'Art therapy']);
+
+        $this->post(route('professional.cases.notes', $referral->case_reference), [
+            'intervention_type' => 'other', 'intervention_other' => 'Art therapy', 'notes' => 'Talked through coping steps.',
+            'schedule_next' => '1', 'next_starts_at' => $start->format('Y-m-d\TH:i'),
+            'next_ends_at' => $start->copy()->addHour()->format('Y-m-d\TH:i'), 'next_meeting_format' => 'in_person', 'next_meeting_details' => 'Room 4',
+        ])->assertSessionHasNoErrors()->assertRedirectContains('tab=notes');
+
+        $this->assertDatabaseHas('professional_notes', ['referral_id' => $referral->id, 'intervention_type' => 'other', 'intervention_other' => 'Art therapy']);
+        $this->assertSame(1, \App\Models\ReferralAppointment::where('referral_id', $referral->id)->where('status', 'scheduled')->count());
+        $this->get(route('professional.cases.show', [$referral->case_reference, 'tab' => 'notes']))->assertSee('Other: Art therapy');
+    }
+
+    public function test_the_next_appointment_can_be_set_after_the_last_one_has_passed(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        $past = \App\Models\ReferralAppointment::create([
+            'referral_id' => $referral->id, 'professional_id' => $this->professional->id, 'created_by' => $this->professionalUser->id,
+            'starts_at' => now()->subDays(2), 'ends_at' => now()->subDays(2)->addHour(), 'meeting_details' => 'Room 1', 'status' => 'scheduled',
+        ]);
+        $start = now('Asia/Manila')->addDays(5)->setTime(14, 0);
+
+        $this->actingAs($this->professionalUser)->post(route('professional.referral.appointment', $referral), [
+            'starts_at' => $start->format('Y-m-d\TH:i'), 'ends_at' => $start->copy()->addHour()->format('Y-m-d\TH:i'),
+            'meeting_format' => 'video', 'meeting_details' => 'Secure link',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('completed', $past->fresh()->status);
+        $this->assertSame(1, \App\Models\ReferralAppointment::where('referral_id', $referral->id)->where('status', 'scheduled')->count());
+    }
+
+    public function test_an_urgent_safety_concern_opens_a_new_emergency_case_even_after_an_earlier_one_was_resolved(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        $old = \App\Models\EmergencyAlert::create([
+            'seeker_id' => $referral->session->seeker_id, 'session_id' => $referral->session_id, 'alert_type' => 'safety_threat',
+            'risk_level' => 'emergency', 'triggered_at' => now()->subMonth(), 'trigger_reason' => 'Earlier alert', 'status' => 'resolved',
+        ]);
+
+        $this->actingAs($this->professionalUser)->post(route('professional.cases.concern', $referral->case_reference), ['level' => 'urgent', 'details' => 'short'])
+            ->assertSessionHasErrors('details');
+
+        $this->post(route('professional.cases.concern', $referral->case_reference), [
+            'level' => 'urgent', 'details' => 'The Seeker described a plan to harm themselves tonight.',
+        ])->assertSessionHasNoErrors()->assertRedirectContains('tab=safety');
+
+        $alert = \App\Models\EmergencyAlert::where('session_id', $referral->session_id)->where('id', '!=', $old->id)->sole();
+        $this->assertNotContains($alert->status, ['resolved', 'closed']);
+        $this->assertSame($referral->id, (int) $alert->referral_id);
+        $this->assertStringContainsString('Raised by the Professional', $alert->trigger_reason);
+        $this->assertDatabaseHas('professional_notes', ['referral_id' => $referral->id, 'intervention_type' => 'safety_concern']);
+        $this->assertDatabaseMissing('notifications', ['user_account_id' => $this->professionalUser->id, 'title' => 'Emergency reported on your referral']);
+    }
+
+    public function test_a_safety_concern_and_a_hand_off_request_reach_the_adviser(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+
+        $this->actingAs($this->professionalUser)->post(route('professional.cases.concern', $referral->case_reference), [
+            'level' => 'concern', 'details' => 'Sleep has been getting worse over two weeks.',
+        ])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $this->adviserUser->id, 'title' => 'Safety concern from the Professional']);
+        $this->assertSame(0, \App\Models\EmergencyAlert::count());
+
+        $this->post(route('professional.cases.handoff', $referral->case_reference), ['reason' => 'Needs a specialist in eating disorders.'])
+            ->assertSessionHasNoErrors()->assertSessionHas('success');
+        $this->post(route('professional.cases.handoff', $referral->case_reference), ['reason' => 'Needs a specialist in eating disorders.'])
+            ->assertSessionHas('info');
+        $this->assertSame(1, \App\Models\Notification::where('user_account_id', $this->adviserUser->id)->where('title', 'Hand-off requested')->count());
+        $this->assertSame(1, ProfessionalNote::where('referral_id', $referral->id)->where('intervention_type', 'handoff_request')->count());
+        $this->get(route('professional.cases.show', [$referral->case_reference, 'tab' => 'safety']))
+            ->assertSee('Concerns and hand-off requests you sent')->assertSee('Needs a specialist in eating disorders.');
+    }
+
+    public function test_completing_a_referral_records_what_support_comes_next(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+
+        $this->actingAs($this->professionalUser)->post(route('referrals.completion.submit', $referral), [
+            'outcome' => 'Goals reached over six sessions.', 'next_support' => 'other_service',
+        ])->assertSessionHasErrors('next_support_service');
+
+        $this->post(route('referrals.completion.submit', $referral), [
+            'outcome' => 'Goals reached over six sessions.', 'next_support' => 'other_service', 'next_support_service' => 'University guidance office',
+        ])->assertSessionHasNoErrors();
+
+        $report = $referral->completionReviews()->sole();
+        $this->assertTrue((bool) $report->follow_up_required);
+        $this->assertSame('Next support: University guidance office.', $report->follow_up_notes);
+        $this->assertSame(Referral::STATUS_COMPLETED, $referral->fresh()->status);
+    }
+
+    public function test_earlier_chat_summaries_show_only_when_the_seeker_shared_them(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        $earlier = $referral->session->replicate();
+        $earlier->save();
+        \App\Models\SessionReport::create(['session_id' => $earlier->id, 'session_summary' => 'Earlier chat about exam stress.']);
+        \App\Models\SessionReport::query()->where('session_id', $earlier->id)->update(['created_at' => now()->subWeeks(2)]);
+
+        $this->actingAs($this->professionalUser)->get(route('professional.cases.show', [$referral->case_reference, 'tab' => 'history']))
+            ->assertSee('The Seeker has not shared summaries')->assertDontSee('Earlier chat about exam stress.');
+
+        $referral->forceFill(['seeker_history_shared_at' => now()])->save();
+        $this->get(route('professional.cases.show', [$referral->case_reference, 'tab' => 'history']))
+            ->assertSee('Earlier chat about exam stress.');
     }
 }

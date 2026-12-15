@@ -49,25 +49,12 @@ class ProfessionalReferralController extends Controller
             abort(403, 'No psychology professional profile found for this account.');
         }
 
-        $referral = Referral::with([
-            'session',
-            'session.seeker',
-            'session.helper',
-            'session.concern',
-            'helper',
-            'adviser',
-            'professional',
-            'professionalNotes',
-        ])
-            ->professionalAuthorized()->where('professional_id', $professional->id)
-            ->findOrFail($id);
+        $referral = Referral::professionalAuthorized()->where('professional_id', $professional->id)->findOrFail($id);
+        $page = app(\App\Services\ProfessionalSeekerPage::class);
 
-        // Session documentation from the helper flow
-        $sessionReports = SessionReport::where('session_id', $referral->session_id)
-            ->orderByDesc('created_at')
-            ->get();
-
-        return view('professional.referral-detail', compact('referral', 'sessionReports'));
+        return view('professional.seeker', $page->data($referral, $professional) + [
+            'tab' => in_array(request('tab'), \App\Services\ProfessionalSeekerPage::TABS, true) ? request('tab') : 'overview',
+        ]);
     }
 
     public function accept(Request $request, $id)

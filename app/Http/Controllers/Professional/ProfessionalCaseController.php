@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Professional;
 use App\Http\Controllers\Controller;
 use App\Models\ProfessionalNote;
 use App\Models\Referral;
+use App\Services\ProfessionalSeekerPage;
 use App\Services\ReferralManagementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -66,56 +67,9 @@ class ProfessionalCaseController extends Controller
             return redirect()->route('professional.cases.show', $case->case_reference);
         }
 
-        // Intervention history (chronological)
-        $notes = ProfessionalNote::where('referral_id', $case->id)
-            ->orderByDesc('created_at')
-            ->get();
-
-        // Next scheduled follow-up from the latest note with a future date
-        $nextFollowUp = ProfessionalNote::where('referral_id', $case->id)
-            ->whereNotNull('follow_up_date')
-            ->where('follow_up_date', '>=', now()->toDateString())
-            ->orderByDesc('follow_up_date')
-            ->value('follow_up_date');
-
-        // QA: one connected history per Seeker. Every referral this Professional has with the same
-        // Seeker (follow-ups included) is shown as one timeline instead of separate files.
-        $history = $this->seekerHistory($case, $professional->id);
-
-        return view('professional.case-detail', compact('case', 'notes', 'nextFollowUp', 'history'));
-    }
-
-    /**
-     * Referrals for the same Seeker assigned to this Professional, and a merged timeline of their
-     * key events and intervention notes (newest first). Uses the same authorization scope as show().
-     *
-     * @return array{referrals: \Illuminate\Support\Collection, events: \Illuminate\Support\Collection}
-     */
-    private function seekerHistory(Referral $case, int $professionalId): array
-    {
-        $seekerId = $case->session?->seeker_id;
-        $referrals = $seekerId === null ? collect([$case]) : Referral::with(['session.concern'])
-            ->professionalAuthorized()->where('professional_id', $professionalId)
-            ->whereIn('status', array_merge(Referral::ACTIVE_STATUSES, Referral::COMPLETED_STATUSES))
-            ->whereHas('session', fn ($q) => $q->where('seeker_id', $seekerId))
-            ->orderBy('referral_date')->orderBy('id')->get();
-        $notes = ProfessionalNote::whereIn('referral_id', $referrals->pluck('id'))->get();
-        $events = collect();
-        foreach ($referrals as $index => $referral) {
-            $label = 'Referral #'.$referral->id.($index > 0 ? ' (follow-up '.$index.')' : '');
-            if ($referral->referral_date) $events->push(['at' => $referral->referral_date, 'referral' => $label, 'title' => 'Referral received', 'detail' => $referral->session?->concern?->concern_name]);
-            if ($referral->accepted_at) $events->push(['at' => $referral->accepted_at, 'referral' => $label, 'title' => 'Accepted', 'detail' => null]);
-            if ($referral->completed_at) $events->push(['at' => $referral->completed_at, 'referral' => $label, 'title' => 'Completed', 'detail' => null]);
-            if ($referral->closed_date && $referral->status === Referral::STATUS_CLOSED) $events->push(['at' => $referral->closed_date, 'referral' => $label, 'title' => 'Closed', 'detail' => null]);
-        }
-        foreach ($notes as $note) {
-            $index = $referrals->search(fn ($r) => $r->id === $note->referral_id);
-            $label = 'Referral #'.$note->referral_id.($index > 0 ? ' (follow-up '.$index.')' : '');
-            $events->push(['at' => $note->created_at, 'referral' => $label, 'title' => ucwords(str_replace('_', ' ', $note->intervention_type)).' note',
-                'detail' => \Illuminate\Support\Str::limit((string) $note->notes, 180).($note->follow_up_date ? ' · Follow-up '.\Illuminate\Support\Carbon::parse($note->follow_up_date)->format('M d, Y') : '')]);
-        }
-
-        return ['referrals' => $referrals, 'events' => $events->filter(fn ($e) => $e['at'])->sortByDesc('at')->values()];
+        return view('professional.seeker', app(ProfessionalSeekerPage::class)->data($case, $professional) + [
+            'tab' => in_array(request('tab'), ProfessionalSeekerPage::TABS, true) ? request('tab') : 'overview',
+        ]);
     }
 
     public function updateStatus(Request $request, $id)
@@ -146,15 +100,42 @@ class ProfessionalCaseController extends Controller
     {
         $validated = $request->validate([
             'intervention_type' => 'required|string|max:50',
+            'intervention_other' => 'nullable|required_if:intervention_type,other|string|max:120',
             'notes' => 'required|string|max:5000',
             'follow_up_plan' => 'nullable|string|max:5000',
             'follow_up_date' => 'nullable|date|after_or_equal:today',
+            'schedule_next' => 'nullable|boolean',
+            'next_starts_at' => 'nullable|required_if_accepted:schedule_next|date_format:Y-m-d\\TH:i',
+            'next_ends_at' => 'nullable|required_if_accepted:schedule_next|date_format:Y-m-d\\TH:i',
+            'next_meeting_format' => 'nullable|in:in_person,video,phone',
+            'next_meeting_details' => 'nullable|required_if_accepted:schedule_next|string|max:2000',
+        ], [
+            'intervention_other.required_if' => 'Name the type of intervention.',
+            'next_starts_at.required_if_accepted' => 'Choose when the next appointment starts.',
+            'next_ends_at.required_if_accepted' => 'Choose when the next appointment ends.',
+            'next_meeting_details.required_if_accepted' => 'Say where or how to join the next appointment.',
         ]);
 
         $professional = Auth::user()->psychologyProfessional;
 
         $case = Referral::professionalAuthorized()->where('professional_id', $professional->id)
             ->findOrFail($this->caseId($id));
+
+        // The next appointment is saved first: if its time is not valid, nothing is saved and the
+        // form comes back with the reason. Both steps refuse a referral that is no longer active.
+        $scheduled = false;
+        if ($request->boolean('schedule_next')) {
+            try {
+                app(\App\Services\ReferralAppointmentService::class)->schedule($case, [
+                    'starts_at' => $validated['next_starts_at'], 'ends_at' => $validated['next_ends_at'],
+                    'meeting_format' => $validated['next_meeting_format'] ?? null, 'meeting_details' => $validated['next_meeting_details'],
+                ]);
+            } catch (\Illuminate\Validation\ValidationException $e) {
+                throw \Illuminate\Validation\ValidationException::withMessages(collect($e->errors())
+                    ->mapWithKeys(fn ($messages, $field) => ['next_'.$field => $messages])->all());
+            }
+            $scheduled = true;
+        }
 
         DB::transaction(function () use ($case, $professional, $validated) {
             // Serialize notes against completion submission and confirmation.
@@ -175,6 +156,7 @@ class ProfessionalCaseController extends Controller
                 'professional_id' => $professional->id,
                 'session_id' => $case->session_id,
                 'intervention_type' => $validated['intervention_type'],
+                'intervention_other' => $validated['intervention_type'] === 'other' ? trim((string) $validated['intervention_other']) : null,
                 'notes' => $validated['notes'],
                 'follow_up_plan' => $validated['follow_up_plan'] ?? null,
                 'follow_up_date' => $validated['follow_up_date'] ?? null,
@@ -187,7 +169,90 @@ class ProfessionalCaseController extends Controller
 
         }, 3);
 
-        return redirect()->route('professional.cases.show', $case->case_reference)
-            ->with('success', 'Intervention note recorded successfully.');
+        return redirect()->route('professional.cases.show', [$case->case_reference, 'tab' => 'notes'])
+            ->with('success', $scheduled ? 'Note saved and the next appointment set. The Seeker was told the new time.' : 'Note saved.');
+    }
+
+    /**
+     * Raise a safety concern about the Seeker. Urgent opens an emergency case for the
+     * emergency responders straight away; a concern tells the Adviser and is kept as a note.
+     */
+    public function raiseConcern(Request $request, $id)
+    {
+        $data = $request->validate([
+            'level' => 'required|in:urgent,concern',
+            'details' => 'required|string|min:10|max:2000',
+        ], ['details.min' => 'Describe the concern in at least 10 characters.']);
+        $professional = Auth::user()->psychologyProfessional;
+        $case = Referral::with(['session.seeker', 'adviser'])->professionalAuthorized()->where('professional_id', $professional->id)
+            ->whereIn('status', array_merge([Referral::STATUS_PENDING_PROFESSIONAL], Referral::ACTIVE_STATUSES))
+            ->findOrFail($this->caseId($id));
+        abort_unless($case->session && $case->session->seeker, 409, 'This referral has no Seeker record to report on.');
+
+        ProfessionalNote::create([
+            'referral_id' => $case->id, 'professional_id' => $professional->id, 'session_id' => $case->session_id,
+            'intervention_type' => 'safety_concern',
+            'notes' => ($data['level'] === 'urgent' ? 'Urgent safety concern: ' : 'Safety concern: ').trim($data['details']),
+        ]);
+
+        if ($data['level'] === 'urgent') {
+            $alert = app(\App\Services\EmergencyEscalationService::class)->escalateEmergency($case->session, $case->session->seeker, [
+                'reason' => 'Raised by the Professional on referral #'.$case->id.': '.trim($data['details']),
+                'rule_code' => 'professional_reported', 'preserve_classification' => true, 'fresh_report' => true, 'referral_id' => $case->id,
+            ]);
+            \App\Services\SupportAudit::record('professional_safety_concern', $case, ['level' => 'urgent', 'emergency_alert_id' => $alert->id]);
+
+            return redirect()->route('professional.cases.show', [$case->case_reference, 'tab' => 'safety'])
+                ->with('success', 'Emergency case #'.$alert->id.' opened. The emergency responders and the Adviser were alerted. If the Seeker is in immediate danger, call 911 now.');
+        }
+
+        $recipients = $case->adviser?->user_account_id ? [$case->adviser->user_account_id]
+            : \App\Models\User::where('role', 'moderator')->where('is_active', true)->pluck('id')->all();
+        foreach ($recipients as $recipient) {
+            \App\Models\Notification::create([
+                'user_account_id' => $recipient, 'title' => 'Safety concern from the Professional',
+                'message' => 'Referral #'.$case->id.': '.\Illuminate\Support\Str::limit(trim($data['details']), 200),
+                'notification_type' => 'referral', 'link' => '/adviser/referral/'.$case->id,
+            ]);
+        }
+        \App\Services\SupportAudit::record('professional_safety_concern', $case, ['level' => 'concern']);
+
+        return redirect()->route('professional.cases.show', [$case->case_reference, 'tab' => 'safety'])
+            ->with('success', 'Concern sent to the Adviser and saved in the notes.');
+    }
+
+    /** Ask the Adviser to hand the Seeker to another Professional. The Adviser chooses who. */
+    public function requestHandoff(Request $request, $id)
+    {
+        $data = $request->validate(['reason' => 'required|string|min:10|max:1000'], ['reason.min' => 'Give the reason in at least 10 characters.']);
+        $professional = Auth::user()->psychologyProfessional;
+        $case = Referral::with('adviser')->professionalAuthorized()->where('professional_id', $professional->id)
+            ->whereIn('status', Referral::ACTIVE_STATUSES)
+            ->findOrFail($this->caseId($id));
+
+        $recent = ProfessionalNote::where('referral_id', $case->id)->where('intervention_type', 'handoff_request')
+            ->where('created_at', '>=', now()->subDay())->exists();
+        if ($recent) {
+            return redirect()->route('professional.cases.show', [$case->case_reference, 'tab' => 'safety'])
+                ->with('info', 'You already asked the Adviser for a hand-off today. They will contact you.');
+        }
+
+        ProfessionalNote::create([
+            'referral_id' => $case->id, 'professional_id' => $professional->id, 'session_id' => $case->session_id,
+            'intervention_type' => 'handoff_request', 'notes' => trim($data['reason']),
+        ]);
+        $recipients = $case->adviser?->user_account_id ? [$case->adviser->user_account_id]
+            : \App\Models\User::where('role', 'moderator')->where('is_active', true)->pluck('id')->all();
+        foreach ($recipients as $recipient) {
+            \App\Models\Notification::create([
+                'user_account_id' => $recipient, 'title' => 'Hand-off requested',
+                'message' => 'Referral #'.$case->id.': the Professional asks to hand this Seeker to another Professional. Reason: '.\Illuminate\Support\Str::limit(trim($data['reason']), 200),
+                'notification_type' => 'referral', 'link' => '/adviser/referral/'.$case->id,
+            ]);
+        }
+        \App\Services\SupportAudit::record('professional_handoff_requested', $case);
+
+        return redirect()->route('professional.cases.show', [$case->case_reference, 'tab' => 'safety'])
+            ->with('success', 'Hand-off request sent to the Adviser. You stay responsible until another Professional accepts.');
     }
 }
