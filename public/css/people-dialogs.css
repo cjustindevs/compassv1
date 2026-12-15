@@ -51,3 +51,7 @@ dialog.people-dialog[open] { display: flex; flex-direction: column; }
     .people-dialog .workflow-dialog__footer { flex-wrap: wrap; justify-content: flex-end; }
     .people-dialog__status { flex-basis: 100%; width: 100%; margin: 0 0 4px; text-align: center; }
 }
+
+/* Moderator shift: start and end times side by side, with one hint underneath. */
+.people-shift { border: 0; margin: 0; padding: 0; min-width: 0; }
+.people-shift-help { display: block; margin: -4px 0 12px; font-size: 13px; line-height: 1.45; color: var(--compass-muted, #6b7280); }

@@ -137,7 +137,7 @@ class ModeratorRefinementTest extends TestCase
     {
         $user = $this->moderator();
         $this->actingAs($user)->get(route('moderator.settings'))->assertOk();
-        $this->put(route('moderator.settings.profile'), ['name' => 'Test Moderator', 'first_name' => 'Test', 'last_name' => 'Moderator', 'email' => $user->email])->assertRedirect()->assertSessionHasNoErrors();
+        $this->put(route('moderator.settings.profile'), ['name' => 'Test Moderator', 'first_name' => 'Test', 'last_name' => 'Moderator', 'email' => $user->email, 'shift_start' => '18:00', 'shift_end' => '23:00'])->assertRedirect()->assertSessionHasNoErrors();
         $this->assertSame('Test', $user->fresh()->moderator->first_name);
         $this->get(route('moderator.settings'))->assertOk();
     }

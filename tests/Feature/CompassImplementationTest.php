@@ -81,7 +81,7 @@ class CompassImplementationTest extends TestCase
         $this->actingAs($moderatorUser)->get(route('moderator.settings'))->assertOk();
         $this->actingAs($moderatorUser)->put(route('moderator.settings.profile'), [
             'name' => 'Herald 05', 'email' => 'herald@compass.test',
-            'first_name' => 'Mod', 'last_name' => 'Erator', 'assigned_shift' => 'Evening',
+            'first_name' => 'Mod', 'last_name' => 'Erator', 'shift_start' => '18:00', 'shift_end' => '23:00',
         ])->assertRedirect();
         $this->assertSame('herald@compass.test', $moderatorUser->fresh()->email);
 

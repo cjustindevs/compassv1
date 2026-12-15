@@ -9,6 +9,7 @@
         .settings-flash { border-radius: 12px; padding: 12px 16px; font-size: 14px; font-weight: 500; margin-bottom: 16px; background: #EAF8F0; color: #027039; border: 1px solid #D0F0D8; }
         .settings-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-bottom: 16px; }
         @media (min-width: 769px) { .settings-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        .settings-hint { grid-column: 1 / -1; margin: -8px 0 0; font-size: 13px; color: #6b7280; }
         .form-label { display: block; font-weight: 600; font-size: 14px; color: var(--compass-text, #374151); margin-bottom: 6px; }
         .form-input { width: 100%; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--compass-border, #E5E7EB); font-size: 15px; background: var(--bg-card, #fff); }
         .form-input:focus { outline: 2px solid var(--compass-green, #04A052); outline-offset: 1px; }
@@ -102,9 +103,16 @@
                         <input id="field-last-name" type="text" name="last_name" class="form-input" value="{{ old('last_name', $moderator->last_name) }}" required>
                     </div>
                     <div>
-                        <label for="field-assigned-shift" class="form-label">Assigned Shift</label>
-                        <input id="field-assigned-shift" type="text" name="assigned_shift" class="form-input" value="{{ old('assigned_shift', $moderator->assigned_shift) }}" placeholder="e.g. Morning Shift">
+                        <label for="field-shift-start" class="form-label">Shift starts</label>
+                        <input id="field-shift-start" type="time" name="shift_start" class="form-input" value="{{ old('shift_start', $moderator->shiftInput('shift_start')) }}" required aria-describedby="shiftHelp">
+                        @error('shift_start')<p class="error-text" role="alert">{{ $message }}</p>@enderror
                     </div>
+                    <div>
+                        <label for="field-shift-end" class="form-label">Shift ends</label>
+                        <input id="field-shift-end" type="time" name="shift_end" class="form-input" value="{{ old('shift_end', $moderator->shiftInput('shift_end')) }}" required aria-describedby="shiftHelp">
+                        @error('shift_end')<p class="error-text" role="alert">{{ $message }}</p>@enderror
+                    </div>
+                    <p id="shiftHelp" class="settings-hint">Philippine Time. An end time before the start time means an overnight shift.@if($moderator->assigned_shift && ! $moderator->shift_start) Your current shift is "{{ $moderator->assigned_shift }}"; set the times to keep it.@endif</p>
                 </div>
                 <div class="ui-save-bar{{ $errors->any() ? ' is-visible' : '' }}" data-save-bar><p class="ui-save-bar-text">You have unsaved changes.</p><button type="submit" class="btn-primary"><x-ui-icon name="save" class="mr-1" /> Save Profile</button></div>
             </form>

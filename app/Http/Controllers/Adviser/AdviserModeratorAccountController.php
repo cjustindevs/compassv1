@@ -40,13 +40,13 @@ class AdviserModeratorAccountController extends Controller
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
             'email' => 'required|email:rfc|max:255',
-            'assigned_shift' => 'nullable|string|max:100',
-        ]);
+        ] + Moderator::shiftRules(), Moderator::shiftMessages());
         $adviser = app(AdviserScope::class)->actor();
 
-        $shift = trim((string) ($data['assigned_shift'] ?? '')) ?: null;
+        $shift = Moderator::shiftLabel($data['shift_start'], $data['shift_end']);
         // Not Available until the Moderator sets their password through the emailed link.
-        $moderator = $accounts->create('moderator', Moderator::class, $data, ['assigned_shift' => $shift, 'status' => Moderator::AWAITING_ACTIVATION],
+        $moderator = $accounts->create('moderator', Moderator::class, \Illuminate\Support\Arr::only($data, ['first_name', 'last_name', 'email']),
+            ['assigned_shift' => $shift, 'shift_start' => $data['shift_start'], 'shift_end' => $data['shift_end'], 'status' => Moderator::AWAITING_ACTIVATION],
             'COMPASS - Your Moderator account',
             'Your Adviser '.$adviser->full_name.' created your COMPASS Moderator account.',
             function (User $user, Moderator $moderator) use ($adviser, $request) {

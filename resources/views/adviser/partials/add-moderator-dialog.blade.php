@@ -1,11 +1,10 @@
 {{-- Add a Moderator (Adviser): a dialog on Manage Moderators. Errors reopen it with the entries kept.
-     QA: the same layout as Add a Helper, a COMPASS dropdown for the shift (not the browser's black list),
+     QA: the same layout as Add a Helper, a required shift with start and end times,
      and a new Moderator shows as Awaiting activation until they set their password. --}}
 @php
     $mine = old('_form') === 'add-moderator';
     $err = fn (string $field) => $mine ? $errors->first($field) : '';
     $required = '<span class="people-required" aria-hidden="true">*</span>';
-    $shift = $mine ? old('assigned_shift') : '';
 @endphp
 <dialog id="addModeratorDialog" class="workflow-dialog people-dialog" aria-labelledby="addModeratorTitle" aria-describedby="addModeratorIntro" @if($mine && $errors->any()) data-open-on-load @endif>
     <header class="workflow-dialog__header">
@@ -24,11 +23,12 @@
                     <label class="people-field @if($err('last_name')) is-invalid @endif" for="mcLast"><span>Last name {!! $required !!}</span><input id="mcLast" name="last_name" value="{{ $mine ? old('last_name') : '' }}" required aria-required="true" maxlength="100" autocomplete="off" data-required-message="Enter the Moderator's last name."><span class="people-error" data-client-error role="alert">{{ $err('last_name') }}</span></label>
                 </div>
                 <label class="people-field @if($err('email')) is-invalid @endif" for="mcEmail"><span>Email {!! $required !!}</span><input id="mcEmail" type="email" name="email" value="{{ $mine ? old('email') : '' }}" required aria-required="true" maxlength="255" autocomplete="off" aria-describedby="mcEmailHelp" data-required-message="Enter the Moderator's email address."><small id="mcEmailHelp">Used to sign in. They receive a link here to set their own password.</small><span class="people-error" data-client-error role="alert">{{ $err('email') }}</span></label>
-                <label class="people-field @if($err('assigned_shift')) is-invalid @endif" for="mcShift"><span>Assigned shift <span class="people-optional">(optional)</span></span><select id="mcShift" name="assigned_shift" aria-describedby="mcShiftHelp">
-                        <option value="">Not set yet</option>
-                        @foreach(\App\Models\Moderator::SHIFTS as $option)<option value="{{ $option }}" @selected($shift === $option)>{{ $option }}</option>@endforeach
-                        @if($shift && ! in_array($shift, \App\Models\Moderator::SHIFTS, true))<option value="{{ $shift }}" selected>{{ $shift }}</option>@endif
-                    </select><small id="mcShiftHelp">When this Moderator usually works. They can change it later in Settings.</small><span class="people-error" data-client-error role="alert">{{ $err('assigned_shift') }}</span></label>
+                <fieldset class="people-row people-shift" aria-describedby="mcShiftHelp">
+                    <legend class="sr-only">Shift</legend>
+                    <label class="people-field @if($err('shift_start')) is-invalid @endif" for="mcShiftStart"><span>Shift starts {!! $required !!}</span><input id="mcShiftStart" type="time" name="shift_start" value="{{ $mine ? old('shift_start') : '' }}" required aria-required="true" data-required-message="Enter when the shift starts."><span class="people-error" data-client-error role="alert">{{ $err('shift_start') }}</span></label>
+                    <label class="people-field @if($err('shift_end')) is-invalid @endif" for="mcShiftEnd"><span>Shift ends {!! $required !!}</span><input id="mcShiftEnd" type="time" name="shift_end" value="{{ $mine ? old('shift_end') : '' }}" required aria-required="true" data-required-message="Enter when the shift ends."><span class="people-error" data-client-error role="alert">{{ $err('shift_end') }}</span></label>
+                </fieldset>
+                <small id="mcShiftHelp" class="people-shift-help">When this Moderator usually works, in Philippine Time. An end time before the start time means an overnight shift. They can change it later in Settings.</small>
             </section>
             <section class="people-section" aria-labelledby="mcAfterTitle">
                 <h3 id="mcAfterTitle">After you create the account</h3>
