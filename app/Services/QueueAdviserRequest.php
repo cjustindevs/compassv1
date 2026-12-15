@@ -27,11 +27,20 @@ class QueueAdviserRequest
         $risk = $session->matchingRiskLevel();
         $any = false;
         foreach ($helpers as $helper) {
+            // Only Helpers who could ever take requests count: an inactive or unverified account never can.
+            if (! $this->onRoster($helper)) continue;
             $any = true;
             if ($helper->canHandleRiskLevel($risk)) return null;
         }
 
         return $any ? 'No Helper is trained for this request\'s risk level. Moderators cannot override this safety rule.' : null;
+    }
+
+    private function onRoster(Helper $helper): bool
+    {
+        return $helper->user?->is_active && $helper->user->role === 'helper'
+            && $helper->verification_status === 'verified' && $helper->verified_at && $helper->verified_by && $helper->training_verified
+            && $helper->adviser?->user?->is_active;
     }
 
     /** Notify the responsible Adviser once per open request; returns the message for the Moderator. */
@@ -41,7 +50,7 @@ class QueueAdviserRequest
             $queue = QueueRequest::whereKey($queue->id)->lockForUpdate()->firstOrFail();
             $session = Session::where('queue_request_id', $queue->id)->latest('id')->first();
             abort_unless($queue->request_status === 'waiting' && $session, 409, 'This request is no longer waiting in the queue.');
-            $reason = $this->blockReason($session, Helper::all());
+            $reason = $this->blockReason($session, Helper::with(['user', 'adviser.user'])->get());
             abort_if($reason === null, 409, 'This request is not blocked by the risk rule, so no Adviser review is needed.');
             $adviser = $this->responsibleAdviser($session);
             abort_unless($adviser, 409, 'No active Adviser is available. Contact the Administrator.');

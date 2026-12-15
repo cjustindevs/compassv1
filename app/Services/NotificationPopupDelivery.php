@@ -25,7 +25,7 @@ class NotificationPopupDelivery
         if (preg_match('/^session-ending:(\d+)$/',$notice->popup_event_key ?? '',$match)) {
             $session = Session::find((int)$match[1]);
             $remaining = $session ? app(SessionDurationService::class)->state($session)['remaining_seconds'] : null;
-            return $session && $session->isActive() && $remaining !== null && $remaining > 0 && $remaining <= 300;
+            return $session && $session->isActive() && $remaining !== null && $remaining > 0 && $remaining <= SessionDurationService::ENDING_SOON_SECONDS;
         }
         if (preg_match('/^queue-wait:(\d+)$/', $notice->popup_event_key ?? '', $match)) {
             $queue = \App\Models\QueueRequest::find((int) $match[1]);

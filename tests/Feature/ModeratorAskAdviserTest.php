@@ -36,13 +36,18 @@ class ModeratorAskAdviserTest extends TestCase
         return Adviser::create(['user_account_id' => $user->id, 'first_name' => $first, 'last_name' => 'Cruz', 'email' => $user->email]);
     }
 
-    private function helper(int $level): Helper
+    /** A verified Helper supervised by the latest Adviser, so only the competency level differs between tests. */
+    private function helper(int $level, bool $active = true, bool $verified = true): Helper
     {
-        $user = User::factory()->create(['role' => 'helper', 'is_active' => true]);
-
-        return Helper::create(['user_account_id' => $user->id, 'first_name' => 'Helen', 'last_name' => 'Duty', 'email' => $user->email,
+        $user = User::factory()->create(['role' => 'helper', 'is_active' => $active]);
+        $helper = Helper::create(['user_account_id' => $user->id, 'first_name' => 'Helen', 'last_name' => 'Duty', 'email' => $user->email,
             'status' => 'available', 'availability' => 'available', 'competency_level' => $level, 'competency_risk_level' => $level,
-            'max_concurrent_sessions' => 2]);
+            'max_concurrent_sessions' => 2, 'adviser_id' => Adviser::query()->latest('id')->value('id')]);
+        if ($verified) {
+            $this->verifiedHelperFixture($helper);
+        }
+
+        return $helper->fresh();
     }
 
     private function waitingRequest(array $session = []): array
@@ -81,6 +86,21 @@ class ModeratorAskAdviserTest extends TestCase
         $this->actingAs($this->moderator())->get(route('moderator.queue'))->assertOk()
             ->assertSee('No Helper is trained for this request&#039;s risk level.', false)
             ->assertSee('action="'.route('moderator.queue.ask-adviser', $queue->id).'"', false);
+    }
+
+    public function test_an_inactive_or_unverified_trained_helper_does_not_hide_the_block(): void
+    {
+        $this->adviser();
+        $this->helper(1);
+        $this->helper(3, active: false);
+        $this->helper(3, verified: false);
+        [$queue] = $this->waitingRequest(['risk_level' => 'moderate']);
+        $moderator = $this->moderator();
+
+        $this->actingAs($moderator)->get(route('moderator.queue'))->assertOk()
+            ->assertSee('No Helper is trained for this request&#039;s risk level.', false)
+            ->assertSee('action="'.route('moderator.queue.ask-adviser', $queue->id).'"', false);
+        $this->post(route('moderator.queue.ask-adviser', $queue->id))->assertSessionHas('success', 'Asked Ada Cruz to review this request.');
     }
 
     public function test_an_ordinary_request_has_no_ask_adviser_button(): void

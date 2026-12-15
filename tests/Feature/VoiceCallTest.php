@@ -403,6 +403,16 @@ class VoiceCallTest extends TestCase
         $this->actingAs($seeker)->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',false);
     }
 
+    public function test_the_fifteen_minute_popup_stays_actionable_for_the_whole_last_fifteen_minutes(): void
+    {
+        [$seeker,,$session]=$this->room();
+        $limit=\App\Support\ProgramRules::sessionMinutes();
+        $session->update(['start_time'=>now()->subMinutes($limit-11),'helper_accepted_at'=>now()->subMinutes($limit-10)]);
+        $this->actingAs($seeker)->postJson(route('session.notices.claim',$session),['event'=>'ending_soon'])->assertOk()->assertJsonPath('show',true);
+        $notice=\App\Models\Notification::withoutGlobalScopes()->where('popup_event_key','session-ending:'.$session->id)->firstOrFail();
+        $this->assertTrue(app(\App\Services\NotificationPopupDelivery::class)->actionable($notice,$seeker), 'Ten minutes left is inside the fifteen-minute warning.');
+    }
+
     public function test_connected_audio_is_not_reported_as_a_missing_text_response(): void
     {
         [$seeker,$helper,$session]=$this->room();
