@@ -152,6 +152,8 @@ Route::get('/dashboard', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/staff-agreement', [\App\Http\Controllers\StaffAgreementController::class, 'show'])->name('staff-agreement.show');
     Route::post('/staff-agreement', [\App\Http\Controllers\StaffAgreementController::class, 'accept'])->middleware('throttle:20,1')->name('staff-agreement.accept');
+    Route::post('/staff-agreement/decline', [\App\Http\Controllers\StaffAgreementController::class, 'decline'])->middleware('throttle:20,1')->name('staff-agreement.decline');
+    Route::get('/staff-agreement/read', [\App\Http\Controllers\StaffAgreementController::class, 'view'])->name('staff-agreement.view');
 });
 
 // =============================================

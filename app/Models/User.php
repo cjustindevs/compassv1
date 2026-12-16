@@ -110,6 +110,7 @@ class User extends Authenticatable
             'reduced_motion' => 'boolean',
             'auto_archive_read_days' => 'integer',
             'approved_at' => 'datetime',
+            'staff_agreement_due_at' => 'datetime',
         ];
     }
 

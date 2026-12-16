@@ -63,7 +63,7 @@ class StaffAgreementTest extends TestCase
                 'version' => app(StaffAgreement::class)->version(), 'accepted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         });
 
-        $this->actingAs($helper)->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('dashboard'));
+        $this->actingAs($helper)->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('helper.dashboard'));
         $this->assertTrue($raced, 'The second click was simulated.');
         $this->assertSame(1, StaffAgreementAcceptance::count());
         $this->assertSame(0, AuditLog::where('action', 'staff_agreement_accepted')->count(), 'The request that saved the row records the audit entry.');
@@ -83,7 +83,7 @@ class StaffAgreementTest extends TestCase
         }
         $this->get(route('staff-agreement.show'))->assertOk()
             ->assertSee('Confidentiality agreement')
-            ->assertSee('Keep every Seeker&#039;s information private.', false)
+            ->assertSee("Keep every Seeker's information private.", false)
             ->assertSee('I have read and agree to this agreement.');
     }
 
@@ -109,9 +109,9 @@ class StaffAgreementTest extends TestCase
         $this->actingAs($helper)->post(route('staff-agreement.accept'), [])->assertSessionHasErrors('agree');
         $this->assertSame(0, StaffAgreementAcceptance::count());
 
-        $this->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('dashboard'));
+        $this->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('helper.dashboard'));
         $this->get('/dashboard')->assertRedirect(route('helper.dashboard'));
-        $this->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('dashboard'));
+        $this->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('helper.dashboard'));
 
         $acceptance = StaffAgreementAcceptance::sole();
         $this->assertSame($helper->id, $acceptance->user_account_id);

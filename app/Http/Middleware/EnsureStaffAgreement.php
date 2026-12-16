@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureStaffAgreement
 {
-    private const ALLOWED_ROUTES = ['staff-agreement.show', 'staff-agreement.accept', 'logout',
+    private const ALLOWED_ROUTES = ['staff-agreement.show', 'staff-agreement.accept', 'staff-agreement.decline', 'logout',
         'password.request', 'password.email', 'password.reset', 'password.store',
         'verification.notice', 'verification.verify', 'verification.send',
         'helper.email-confirm', 'helper.email-confirm.store', 'helper.email-confirm.send'];

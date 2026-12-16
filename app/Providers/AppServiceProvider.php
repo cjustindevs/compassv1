@@ -25,6 +25,9 @@ class AppServiceProvider extends ServiceProvider
         // One pagination look everywhere (the framework default switches to dark colours on devices in dark mode).
         \Illuminate\Pagination\Paginator::defaultView('vendor.pagination.compass');
         $this->registerViewComposers();
+        // A staff member whose password was reset accepts the confidentiality agreement again at their next sign-in.
+        \Illuminate\Support\Facades\Event::listen(\Illuminate\Auth\Events\PasswordReset::class,
+            fn (\Illuminate\Auth\Events\PasswordReset $event) => app(\App\Services\StaffAgreement::class)->requireAgain($event->user));
         // The per-request sidebar memo must not outlive a change to the data it summarises.
         foreach ([\App\Models\Helper::class, \App\Models\Session::class] as $model) {
             $model::saved(function () {

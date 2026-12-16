@@ -1363,6 +1363,19 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .config-agreement-body textarea { width: 100%; min-height: 200px; padding: 12px 14px; border: 1px solid var(--admin-border, #dbe3df); border-radius: 12px; font: inherit; font-size: 14px; line-height: 1.6; color: var(--admin-text); background: #fff; resize: vertical; }
 .admin-app .config-agreement-body textarea[aria-invalid="true"] { border-color: #c2334d; }
 .admin-app .config-agreement-body .settings-field-error { color: #b91c1c; font-size: 14px; font-weight: 600; }
+.admin-app .config-agreement-hint { color: var(--admin-muted); font-size: 13px; line-height: 1.5; }
+.admin-app .config-agreement-people { padding: 4px 22px 20px; border-top: 1px solid var(--admin-border, #dbe3df); }
+.admin-app .config-agreement-people h3 { margin: 16px 0 4px; font-size: 15px; font-weight: 700; color: var(--admin-text); }
+.admin-app .config-agreement-people > p { margin: 0 0 10px; color: var(--admin-muted); font-size: 14px; }
+.admin-app .config-agreement-table-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--admin-border, #dbe3df); border-radius: 12px; }
+.admin-app .config-agreement-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.admin-app .config-agreement-table :is(th, td) { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--admin-border, #dbe3df); }
+.admin-app .config-agreement-table th { position: sticky; top: 0; background: #f7faf8; font-weight: 700; color: var(--admin-text); }
+.admin-app .config-agreement-table tr:last-child td { border-bottom: 0; }
+.admin-app .config-agreement-badge { display: inline-flex; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.admin-app .config-agreement-badge.is-accepted { background: #dcfce7; color: #14532d; }
+.admin-app .config-agreement-badge.is-declined { background: #fee2e2; color: #991b1b; }
+.admin-app .config-agreement-badge.is-waiting { background: #fef3c7; color: #78350f; }
 @media (max-width: 1100px) { .admin-app .config-layout { grid-template-columns: 1fr; } }
 @media (max-width: 640px) {
     .admin-app .config-actions { flex-direction: column-reverse; align-items: stretch; }

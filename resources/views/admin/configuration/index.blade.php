@@ -105,6 +105,7 @@
                             aria-describedby="config-agreement-status @error('agreement_text', 'agreement') config-agreement-error @enderror"
                             @error('agreement_text', 'agreement') aria-invalid="true" @enderror>{{ old('agreement_text', $agreement) }}</textarea>
                         @error('agreement_text', 'agreement')<span class="settings-field-error" id="config-agreement-error" role="alert">{{ $message }}</span>@enderror
+                        <small class="config-agreement-hint">Start a line with # for a heading (## and ### for smaller ones) and wrap words in **two asterisks** for bold.</small>
                     </div>
                     <div class="config-actions">
                         <button class="admin-button admin-button-primary" type="submit">
@@ -112,6 +113,29 @@
                         </button>
                     </div>
                 </form>
+                @if ($agreement && $agreementStatus->isNotEmpty())
+                    @php($statusCounts = $agreementStatus->countBy('status'))
+                    <div class="config-agreement-people">
+                        <h3>Who has decided</h3>
+                        <p>{{ $statusCounts['accepted'] ?? 0 }} accepted, {{ $statusCounts['declined'] ?? 0 }} did not accept, {{ $statusCounts['waiting'] ?? 0 }} not yet decided.</p>
+                        <div class="config-agreement-table-wrap">
+                            <table class="config-agreement-table">
+                                <caption class="sr-only">Staff decisions on the current agreement</caption>
+                                <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Decision</th><th scope="col">Date</th></tr></thead>
+                                <tbody>
+                                    @foreach ($agreementStatus as $row)
+                                        <tr>
+                                            <td>{{ $row['name'] }}</td>
+                                            <td>{{ $row['role'] }}</td>
+                                            <td><span class="config-agreement-badge is-{{ $row['status'] }}">{{ ['accepted' => 'Accepted', 'declined' => 'Did not accept', 'waiting' => 'Not yet decided'][$row['status']] }}</span></td>
+                                            <td>{{ $row['date'] ? $row['date']->timezone('Asia/Manila')->format('M j, Y, g:i A') : '—' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
             </section>
         </div>
     </section>

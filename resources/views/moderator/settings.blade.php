@@ -176,4 +176,5 @@
             </form>
             <x-sound-settings />
     </x-ui.card>
+    @include('staff-agreement.card')
 @endsection

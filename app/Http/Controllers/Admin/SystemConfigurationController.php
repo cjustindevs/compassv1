@@ -29,6 +29,7 @@ class SystemConfigurationController extends Controller
             'deployment' => $this->deployment($mail),
             'agreement' => app(StaffAgreement::class)->text(),
             'agreementProgress' => app(StaffAgreement::class)->progress(),
+            'agreementStatus' => app(StaffAgreement::class)->statusList(),
         ]);
     }
 

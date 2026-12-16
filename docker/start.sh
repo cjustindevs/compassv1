@@ -72,6 +72,11 @@ migrate_with_retry() {
 migrate_with_retry "main database" migrate
 migrate_with_retry "identity vault" migrate --database=identity_vault --path=database/migrations/identity_vault || true
 
+# Staff confidentiality agreement: the P-DAF Volunteer Agreement is put in place only when no text is set,
+# so an Administrator's edits on System configuration are never replaced.
+php artisan compass:staff-agreement --load-default --no-interaction \
+    || echo "[start] Staff agreement not loaded; an Administrator can add it on System configuration."
+
 # --- Optional demo seeding (guarded: requested AND demo accounts missing) -----
 # A freshly provisioned database has NO accounts, so the documented demo logins
 # (admin@example.com / password, seeker|helper|adviser|professional@compass.edu.ph

@@ -22,6 +22,9 @@ class HelperEligibilityService
         if (! $helper->adviser_id || ! $helper->adviser?->user?->is_active) {
             $reasons[] = 'An active primary adviser is required.';
         }
+        if ($helper->user && app(StaffAgreement::class)->needsAcceptance($helper->user)) {
+            $reasons[] = 'The confidentiality agreement has not been accepted yet.';
+        }
         if ($helper->is_under_review) {
             $reasons[] = 'Session assignments are restricted pending adviser review.';
         }
