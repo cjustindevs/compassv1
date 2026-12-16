@@ -37,6 +37,7 @@ final class NotificationActionLabel
             $is('/helper/cases(/\d+)?') || $is('/helper/session/\d+') => 'Review the request',
             $is('/moderator/queue') => 'Open the queue',
             $is('/notifications') => 'Open notifications',
+            $is('/adviser/schedule') => 'View the schedule',
             $is('(/[a-z]+)?/dashboard') => 'Go to my dashboard',
             default => 'Open',
         };

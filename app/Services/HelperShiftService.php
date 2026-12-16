@@ -86,7 +86,7 @@ class HelperShiftService
     /**
      * @throws ValidationException
      */
-    public function removeDuty(Helper $helper, int $shiftId, bool $notify = true): void
+    public function removeDuty(Helper $helper, int $shiftId, bool $notify = true, ?\App\Models\User $actor = null): void
     {
         $shift = HelperSchedule::where('helper_id', $helper->id)->whereKey($shiftId)->first();
 
@@ -96,7 +96,7 @@ class HelperShiftService
             ]);
         }
 
-        DB::transaction(function () use ($helper, $shift, $notify) {
+        DB::transaction(function () use ($helper, $shift, $notify, $actor) {
             Helper::whereKey($helper->id)->lockForUpdate()->firstOrFail();
             $shift = HelperSchedule::lockForUpdate()->findOrFail($shift->id);
             if (! $shift->is_active) {
@@ -112,7 +112,7 @@ class HelperShiftService
             }
             CalendarEvent::where('helper_schedule_id', $shift->id)->delete();
             if ($notify) {
-                app(DutySchedulingService::class)->notify($helper, 'cancelled', $shift->date->format('M d, Y'));
+                app(DutySchedulingService::class)->notifyRemoved($helper, $actor, $shift);
             }
             SupportAudit::record('helper_duty_cancelled', $shift);
         });

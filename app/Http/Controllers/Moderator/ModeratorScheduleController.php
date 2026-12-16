@@ -162,11 +162,10 @@ class ModeratorScheduleController extends Controller
             $targets = $request->input('scope') === 'future' && $selected->series_id
                 ? HelperSchedule::where('helper_id', $helper->id)->where('is_active', true)->where('series_id', $selected->series_id)->whereDate('date', '>=', $selected->date->format('Y-m-d'))->get() : collect([$selected]);
             foreach ($targets as $target) {
-                app(HelperShiftService::class)->removeDuty($helper, $target->id, $targets->count() === 1);
+                app(HelperShiftService::class)->removeDuty($helper, $target->id, $targets->count() === 1, $request->user());
             }
             if ($targets->count() > 1) {
-                app(DutySchedulingService::class)->notify($helper, 'cancelled',
-                    $targets->count().' duty dates from '.$selected->date->format('M d, Y'));
+                app(DutySchedulingService::class)->notifyRemoved($helper, $request->user(), $selected, $targets->count());
             }
         });
 

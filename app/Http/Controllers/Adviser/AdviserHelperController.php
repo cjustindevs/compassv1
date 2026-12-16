@@ -284,7 +284,7 @@ class AdviserHelperController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['shift_id'=>'Restore this archived duty day before removing it.']);
         }
 
-        app(HelperShiftService::class)->removeDuty($helper, (int) $validated['shift_id']);
+        app(HelperShiftService::class)->removeDuty($helper, (int) $validated['shift_id'], true, Auth::user());
 
         app(\App\Services\HelperWorkflowMaintenance::class)->reconcileHelperAvailability($helper->fresh());
 

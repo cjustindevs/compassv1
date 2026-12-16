@@ -100,6 +100,35 @@ class DutySchedulingService
         }
     }
 
+    /**
+     * A removed duty: the Helper is told which duty and who removed it (role and name), and so is their Adviser,
+     * unless the Adviser removed it themselves. $count above 1 means this duty and the later ones in its series.
+     */
+    public function notifyRemoved(Helper $helper, ?\App\Models\User $actor, HelperSchedule $first, int $count = 1): void
+    {
+        $day = $first->date->format('D, M j, Y');
+        $who = $actor ? ($actor->role === 'admin' ? 'Administrator' : ucfirst((string) $actor->role)).' '.$actor->name : null;
+        $by = $who ? ' by '.$who : '';
+        $helperText = $count > 1 ? "Your {$count} duties from {$day} onward were removed{$by}"
+            : "Your duty on {$day} ({$first->shift_label} PHT) was removed{$by}";
+        $message = $helperText.'. Check your dashboard for your current schedule.';
+        $notice = Notification::create(['user_account_id' => $helper->user_account_id, 'title' => 'Duty removed', 'message' => $message,
+            'notification_type' => 'reminder', 'link' => '/helper/dashboard']);
+        if ($helper->user) {
+            app(StaffMailService::class)->enqueue($helper->user, 'duty-notice-'.$notice->id, 'COMPASS - Duty removed', $message);
+        }
+
+        $adviser = $helper->adviser;
+        if (! $adviser?->user?->is_active || ($actor && (int) $adviser->user_account_id === (int) $actor->id)) {
+            return;
+        }
+        $what = $count > 1 ? "{$count} of {$helper->full_name}'s duties from {$day} onward"
+            : "{$helper->full_name}'s duty on {$day} ({$first->shift_label} PHT)";
+        Notification::create(['user_account_id' => $adviser->user_account_id, 'title' => 'Helper duty removed',
+            'message' => $who ? "{$who} removed {$what}." : ucfirst($what).' was removed.',
+            'notification_type' => 'reminder', 'link' => '/adviser/schedule?date='.$first->date->format('Y-m-d')]);
+    }
+
     public function remind(): void
     {
         $today = now('Asia/Manila')->toDateString();
