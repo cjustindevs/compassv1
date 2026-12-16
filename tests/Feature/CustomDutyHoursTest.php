@@ -87,6 +87,19 @@ class CustomDutyHoursTest extends TestCase
         $this->assertSame(['18:00', '23:00'], [substr($default->shift_start, 0, 5), substr($default->shift_end, 0, 5)]);
     }
 
+    public function test_a_duty_the_adviser_schedules_for_today_puts_the_helper_on_duty_now(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-02 17:28', 'Asia/Manila')->utc());
+        $helper = $this->helper();
+        $this->actingAs($helper->adviser->user)->post(route('adviser.schedule.update'), ['helper_id' => $helper->id,
+            'date' => '2026-12-02', 'shift_start' => '17:00', 'shift_end' => '23:00'])->assertSessionHasNoErrors();
+
+        $this->assertNotNull(HelperSchedule::coveringShiftFor($helper->id));
+        $this->assertNotContains('You are not on an official duty shift.', app(HelperEligibilityService::class)->reasons($helper->fresh()));
+        $this->actingAs($helper->user)->get(route('helper.dashboard'))->assertOk()
+            ->assertSee('Duty today')->assertDontSee('You are not on an official duty shift.')->assertDontSee('No duty scheduled today');
+    }
+
     public function test_shift_must_end_after_it_starts_and_last_at_least_an_hour(): void
     {
         $helper = $this->helper();
