@@ -300,9 +300,11 @@ class Referral extends Model
      */
     protected static function booted(): void
     {
-        // Referral Aging: remember when the referral entered its current stage.
+        // Referral Aging: remember when the referral entered its current stage. Handing a waiting
+        // referral to a different Professional is a new stage too: the new Professional's clock starts now.
         static::saving(function (Referral $referral) {
-            if (! $referral->exists || $referral->isDirty('status')) {
+            $newProfessional = $referral->status === self::STATUS_PENDING_PROFESSIONAL && $referral->professional_id && $referral->isDirty('professional_id');
+            if (! $referral->exists || $referral->isDirty('status') || $newProfessional) {
                 $referral->stage_started_at = now();
             }
         });

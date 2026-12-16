@@ -95,6 +95,21 @@ class ReferralAgingTest extends TestCase
         $this->assertSame(0, app(ReferralAging::class)->run());
     }
 
+    public function test_a_referral_handed_to_another_professional_restarts_the_clock(): void
+    {
+        $first = PsychologyProfessional::create(['user_account_id' => User::factory()->create(['role' => 'professional'])->id, 'first_name' => 'Pia', 'last_name' => 'One', 'email' => 'one@gmail.com', 'is_available' => true]);
+        $second = PsychologyProfessional::create(['user_account_id' => User::factory()->create(['role' => 'professional'])->id, 'first_name' => 'Pat', 'last_name' => 'Two', 'email' => 'two@gmail.com', 'is_available' => true]);
+        $this->travelTo(now()->subDays(5));
+        $referral = $this->referral(Referral::STATUS_PENDING_PROFESSIONAL, ['professional_id' => $first->id]);
+        $this->travelBack();
+        $this->assertTrue(app(ReferralAging::class)->isOverdue($referral->fresh()));
+
+        $referral->update(['professional_id' => $second->id]);
+
+        $this->assertFalse(app(ReferralAging::class)->isOverdue($referral->fresh()), 'The new Professional is not told it is overdue on day one.');
+        $this->assertSame(0, app(ReferralAging::class)->run());
+    }
+
     public function test_waiting_on_the_professional_reminds_the_professional_and_the_adviser(): void
     {
         $proUser = User::factory()->create(['role' => 'professional']);
