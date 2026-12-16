@@ -27,6 +27,7 @@
         .queue-card button:disabled { opacity: .55; cursor: not-allowed; }
         .queue-risk-block { display: grid; gap: 8px; justify-items: start; max-width: 420px; padding: 12px 14px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; color: #78350f; font-size: 14px; line-height: 1.5; }
         .queue-risk-block p { margin: 0; }
+        .queue-risk-block[hidden] { display: none; }
         .queue-card + .queue-card { margin-top: 24px; }
         @media (max-width: 768px) { .queue-actions-cell { justify-content: flex-start; } .assign-select { width: 100%; min-width: 0; } }
     </style>
@@ -222,14 +223,14 @@
                                         <small data-helper-reason>{{ $item->helper_choices['reason'] }}</small>
                                         @include('partials.helper-unavailable', ['choices'=>$item->helper_choices])
                                         @if($item->helper_choices['risk_block'] ?? null)
-                                            <div class="queue-risk-block" role="note">
+                                            <div class="queue-risk-block" role="note" data-risk-block>
                                                 <p><strong>Why you cannot assign:</strong> {{ $item->helper_choices['risk_block'] }}</p>
                                                 <p>Ask the Adviser to review it. They decide the next step; the request stays in the queue.</p>
                                                 <button type="submit" form="ask-adviser-{{ $item->id }}" class="btn-secondary"><x-ui-icon name="user-check" /> Ask Adviser</button>
                                             </div>
                                         @endif
                                     </div>
-                                    <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn-primary whitespace-nowrap" @disabled(empty($item->helper_choices['helpers']))>
+                                    <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn-primary whitespace-nowrap" data-assign-submit @disabled(empty($item->helper_choices['helpers']))>
                                         <x-ui-icon name="user-check" /> Assign
                                     </button></footer>
                                 </form>
@@ -298,7 +299,7 @@
                                         <small data-helper-reason>{{ $item->helper_choices['reason'] }}</small>
                                         @include('partials.helper-unavailable', ['choices'=>$item->helper_choices])
                                     </div>
-                                    <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn-secondary whitespace-nowrap" @disabled(empty($item->helper_choices['helpers']))>
+                                    <footer class="workflow-dialog__footer"><button type="button" class="btn-secondary" data-dialog-close>Cancel</button><button type="submit" class="btn-secondary whitespace-nowrap" data-assign-submit @disabled(empty($item->helper_choices['helpers']))>
                                         <x-ui-icon name="refresh" /> Reassign
                                     </button></footer>
                                 </form>

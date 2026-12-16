@@ -206,7 +206,7 @@ dialog.workflow-dialog:not(.people-dialog):not(.duty-dialog):not(.completion-dia
 dialog.workflow-dialog.adviser-review-dialog { width: min(560px, calc(100vw - 32px)); }
 
 /* A pop-up never inherits the alignment of the table cell or toolbar it was placed in. */
-dialog:is(.workflow-dialog, .cm-dialog, .focus-panel-dialog, .admin-dialog, .chat-action-dialog) { text-align: left; }
+dialog:is(.workflow-dialog, .cm-dialog, .focus-panel-dialog, .admin-dialog, .chat-action-dialog) { text-align: left; white-space: normal; }
 
 /* Labels sit above their field inside form pop-ups. */
 .workflow-dialog__body > label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--cm-ink); }
