@@ -68,6 +68,29 @@ class ShowcaseData
         ['riza@compass.local', 'Riza', 'Mercado', 4, 'Grief, Wellbeing, Mindfulness'],
     ];
 
+    /** Recorded on its own, so a deployment that already has the batch still gets the report history once. */
+    public const REPORTS_ACTION = 'showcase_reports_imported';
+
+    /** Advisers who supervise no Helper get two, so their reports have data: adviser email => TEAM-style rows. Password Helper@123. */
+    public const REPORT_TEAMS = [
+        'camille@compass.local' => [
+            ['nico@compass.local', 'Nico', 'Villanueva', 3, 'Academic Stress, Time Management'],
+            ['ella@compass.local', 'Ella', 'Panganiban', 4, 'Anxiety, Family Concerns'],
+        ],
+        'miguel@compass.local' => [
+            ['paul@compass.local', 'Paul', 'Soriano', 3, 'Relationships, Self-Esteem'],
+            ['jade@compass.local', 'Jade', 'Robles', 4, 'Grief, Stress, Wellbeing'],
+        ],
+    ];
+
+    public const REPORT_TEAM_SESSIONS = 18;
+
+    /** Referrals every active Professional receives: [days ago the chat took place, status]. Three fall in the default 30-day view. */
+    public const PROFESSIONAL_CASES = [
+        [4, 'in_progress'], [9, 'completed'], [16, 'completed'], [22, 'in_progress'],
+        [27, 'completed'], [41, 'completed'], [58, 'completed'], [76, 'completed'],
+    ];
+
     /** Accounts added so every role has enough to try: [role, email, first, last, password]. */
     public const STAFF = [
         ['adviser', 'paolo@compass.local', 'Paolo', 'Reyes', 'Adviser@123'],
@@ -105,6 +128,12 @@ class ShowcaseData
     public function teamExisting(): ?AuditLog
     {
         return $this->current(self::TEAM_ACTION, 'showcase_team_removed');
+    }
+
+    /** The report history for every Professional and for Advisers without Helpers, when in place. */
+    public function reportsExisting(): ?AuditLog
+    {
+        return $this->current(self::REPORTS_ACTION, 'showcase_reports_removed');
     }
 
     private function current(string $imported, string $removed): ?AuditLog
@@ -167,6 +196,77 @@ class ShowcaseData
             $result['counts'] += $this->vault('showcase_vault_imported');
         }
         $result['team'] = $this->team();
+        $result['reports'] = $this->reportHistory();
+
+        return $result;
+    }
+
+    /**
+     * Report history, added once: every active Professional receives PROFESSIONAL_CASES referrals (in progress and
+     * completed), and each Adviser in REPORT_TEAMS who supervises no active Helper gets two Helpers with finished sessions.
+     */
+    public function reportHistory(): array
+    {
+        $this->now = CarbonImmutable::now();
+        $this->manifest = [];
+        $this->referred = [];
+        mt_srand(20261216);
+
+        $result = DB::transaction(function () {
+            if (DB::getDriverName() === 'pgsql') {
+                DB::select('SELECT pg_advisory_xact_lock(20261213, 3)');
+            }
+            if ($batch = $this->reportsExisting()) {
+                return ['created' => false, 'counts' => $batch->metadata['counts'] ?? []];
+            }
+
+            return Model::withoutEvents(function () {
+                $seekers = HelpSeeker::with('user')->whereHas('user', fn ($q) => $q->where('role', 'seeker')->where('is_active', true))->orderBy('id')->get();
+                $professionals = PsychologyProfessional::whereHas('user', fn ($q) => $q->where('is_active', true))->orderBy('id')->get();
+                $concerns = ConcernCategory::where('is_active', true)->orderBy('id')->get();
+                $moderators = User::where('role', 'moderator')->where('is_active', true)->pluck('id');
+                if ($seekers->isEmpty() || $professionals->isEmpty() || $concerns->isEmpty()) {
+                    return ['created' => false, 'counts' => []];
+                }
+                $base = 41101;
+                foreach (self::REPORT_TEAMS as $email => $members) {
+                    $adviser = Adviser::with('user')->whereHas('user', fn ($q) => $q->where('email', $email)->where('role', 'adviser')->where('is_active', true))->first();
+                    if (! $adviser || $adviser->helpers()->whereHas('user', fn ($q) => $q->where('is_active', true))->exists()) {
+                        continue;
+                    }
+                    $helpers = $this->teamAccounts($adviser, $members, $base);
+                    $base += count($members);
+                    if ($helpers->isNotEmpty()) {
+                        $this->sessions($helpers, $seekers, $professionals, $concerns, $moderators, self::REPORT_TEAM_SESSIONS);
+                    }
+                }
+                // Duty days only for the new Helpers' sessions; the referral sessions below reuse Helpers who already have them.
+                $this->dutyDays(Helper::whereIn('email', collect(self::REPORT_TEAMS)->flatten(1)->pluck(0))->get());
+                $helpers = Helper::with('adviser')->whereNotNull('adviser_id')->where('verification_status', 'verified')
+                    ->whereHas('user', fn ($q) => $q->where('role', 'helper')->where('is_active', true))
+                    ->whereHas('adviser.user', fn ($q) => $q->where('is_active', true))->orderBy('id')->get();
+                if ($helpers->isEmpty()) {
+                    return ['created' => false, 'counts' => []];
+                }
+                foreach ($professionals as $professional) {
+                    $this->sessions($helpers, $seekers, $professionals, $concerns, $moderators, count(self::PROFESSIONAL_CASES),
+                        ['professional' => $professional, 'cases' => self::PROFESSIONAL_CASES]);
+                }
+                foreach ($helpers as $helper) {
+                    $helper->syncSessionCounters();
+                }
+                $counts = array_map('count', $this->manifest);
+                AuditLog::create(['action' => self::REPORTS_ACTION, 'module' => 'demo_data', 'description' => self::BATCH, 'outcome' => 'success',
+                    'metadata' => ['batch' => self::BATCH, 'counts' => $counts, 'record_ids' => $this->manifest,
+                        'notifications_sent' => false, 'source' => 'fictional showcase history']]);
+
+                return ['created' => true, 'counts' => $counts];
+            });
+        }, 3);
+
+        if ($result['created']) {
+            $result['counts'] += $this->vault('showcase_reports_vault_imported');
+        }
 
         return $result;
     }
@@ -195,7 +295,7 @@ class ShowcaseData
             }
 
             return Model::withoutEvents(function () use ($adviser) {
-                $helpers = $this->teamAccounts($adviser);
+                $helpers = $this->teamAccounts($adviser, self::TEAM, 41001);
                 $seekers = HelpSeeker::with('user')->whereHas('user', fn ($q) => $q->where('role', 'seeker')->where('is_active', true))->orderBy('id')->get();
                 $professionals = PsychologyProfessional::whereHas('user', fn ($q) => $q->where('is_active', true))->orderBy('id')->get();
                 $concerns = ConcernCategory::where('is_active', true)->orderBy('id')->get();
@@ -225,10 +325,10 @@ class ShowcaseData
         return $result;
     }
 
-    /** The team's accounts: new ones are created verified and supervised by Paolo; ones an earlier load created are switched back on. */
-    private function teamAccounts(Adviser $adviser)
+    /** A team's accounts: new ones are created verified and supervised by the Adviser; ones an earlier load created are switched back on. */
+    private function teamAccounts(Adviser $adviser, array $members, int $studentBase)
     {
-        foreach (self::TEAM as $i => [$email, $first, $last, $level, $areas]) {
+        foreach ($members as $i => [$email, $first, $last, $level, $areas]) {
             if ($this->reuse($email, 'Helper@123')) {
                 continue;
             }
@@ -236,13 +336,13 @@ class ShowcaseData
             $user = $this->put(User::class, ['name' => "$first $last", 'email' => $email, 'password' => Hash::make('Helper@123'), 'role' => 'helper',
                 'is_active' => true, 'email_verified_at' => $joined, 'approval_status' => 'approved', 'approved_at' => $joined], $joined);
             $this->put(Helper::class, ['user_account_id' => $user->id, 'adviser_id' => $adviser->id, 'first_name' => $first, 'last_name' => $last, 'email' => $email,
-                'student_id' => '2023-'.sprintf('%05d', 41001 + $i), 'status' => 'offline', 'competency_level' => $level, 'max_concurrent_sessions' => 2,
+                'student_id' => '2023-'.sprintf('%05d', $studentBase + $i), 'status' => 'offline', 'competency_level' => $level, 'max_concurrent_sessions' => 2,
                 'specializations' => $areas, 'bio' => 'Peer helper dedicated to active listening, empathy, and compassionate support.', 'preferred_language' => 'English',
                 'verification_status' => 'verified', 'verified_at' => $joined, 'verified_by' => $adviser->user_account_id, 'training_verified' => true,
                 'qualification_evidence' => 'Completed the COMPASS peer helper training.'], $joined);
         }
 
-        return Helper::with('adviser')->where('adviser_id', $adviser->id)->whereIn('email', array_column(self::TEAM, 0))
+        return Helper::with('adviser')->where('adviser_id', $adviser->id)->whereIn('email', array_column($members, 0))
             ->whereHas('user', fn ($q) => $q->where('role', 'helper')->where('is_active', true))->orderBy('id')->get();
     }
 
@@ -250,7 +350,8 @@ class ShowcaseData
     public function remove(bool $deactivateAccounts = true): array
     {
         $removed = [];
-        foreach ([[$this->teamExisting(), 'showcase_team_vault_imported', 'showcase_team_removed'], [$this->existing(), 'showcase_vault_imported', 'showcase_data_removed']] as [$batch, $vault, $done]) {
+        foreach ([[$this->reportsExisting(), 'showcase_reports_vault_imported', 'showcase_reports_removed'],
+            [$this->teamExisting(), 'showcase_team_vault_imported', 'showcase_team_removed'], [$this->existing(), 'showcase_vault_imported', 'showcase_data_removed']] as [$batch, $vault, $done]) {
             if ($batch) {
                 foreach ($this->removeBatch($batch, $vault, $done, $deactivateAccounts) as $table => $count) {
                     $removed[$table] = ($removed[$table] ?? 0) + $count;
@@ -321,7 +422,7 @@ class ShowcaseData
         if (! $user) {
             return false;
         }
-        $this->earlierAccounts ??= AuditLog::whereIn('action', [self::ACTION, self::TEAM_ACTION])->where('description', self::BATCH)->get()
+        $this->earlierAccounts ??= AuditLog::whereIn('action', [self::ACTION, self::TEAM_ACTION, self::REPORTS_ACTION])->where('description', self::BATCH)->get()
             ->flatMap(fn ($log) => $log->metadata['record_ids']['users'] ?? [])->map(fn ($id) => (int) $id)->all();
         if (! $user->is_active && in_array((int) $user->id, $this->earlierAccounts, true)) {
             $user->forceFill(['is_active' => true, 'password' => Hash::make($password)])->save();
@@ -383,18 +484,19 @@ class ShowcaseData
         return (string) array_key_first($weights);
     }
 
-    private function sessions($helpers, $seekers, $professionals, $concerns, $moderators, int $count = self::SESSIONS): void
+    /** $force (report history): ['professional' => who receives every referral, 'cases' => PROFESSIONAL_CASES-style rows]. */
+    private function sessions($helpers, $seekers, $professionals, $concerns, $moderators, int $count = self::SESSIONS, array $force = []): void
     {
         $zone = 'Asia/Manila';
         for ($i = 0; $i < $count; $i++) {
             // More sessions in recent weeks than at the start, as a new service grows.
-            $daysAgo = max(1, (int) floor(self::DAYS * (1 - sqrt(($i + 0.5) / $count))) + mt_rand(0, 2));
+            $daysAgo = $force ? $force['cases'][$i][0] : max(1, (int) floor(self::DAYS * (1 - sqrt(($i + 0.5) / $count))) + mt_rand(0, 2));
             $start = CarbonImmutable::now($zone)->startOfDay()->subDays($daysAgo)->setTime(mt_rand(8, 20), mt_rand(0, 11) * 5)->utc();
             $helper = $helpers[mt_rand(0, $helpers->count() - 1)];
             $seeker = $seekers[($i * 7 + mt_rand(0, 3)) % $seekers->count()];
             $concern = $concerns[mt_rand(0, $concerns->count() - 1)];
             $voice = mt_rand(1, 100) <= 25;
-            $risk = $this->pick(['low' => 55, 'moderate' => 30, 'high' => 12, 'emergency' => 3]);
+            $risk = $force ? (mt_rand(1, 100) <= 60 ? 'moderate' : 'high') : $this->pick(['low' => 55, 'moderate' => 30, 'high' => 12, 'emergency' => 3]);
             $minutes = $voice ? mt_rand(15, 50) : mt_rand(22, 85);
             $reason = $this->pick(['participant_ended' => 88, 'duration_limit' => 8, 'seeker_disconnected' => 4]);
             if ($reason === 'duration_limit') {
@@ -403,9 +505,9 @@ class ShowcaseData
             $end = $start->addMinutes($minutes);
             $submitted = $start->subMinutes(mt_rand(2, 14));
             $evaluated = $daysAgo > 7 && mt_rand(1, 100) <= 80;
-            $documented = $daysAgo > 1 || mt_rand(1, 100) <= 60;
-            $result = $risk === 'emergency' || ($risk === 'high' && mt_rand(1, 100) <= 55) || mt_rand(1, 100) <= 4 ? 'needs_referral'
-                : ($risk === 'moderate' && mt_rand(1, 100) <= 45 ? 'needs_follow_up' : (mt_rand(1, 100) <= 15 ? 'needs_follow_up' : 'stable'));
+            $documented = $force || $daysAgo > 1 || mt_rand(1, 100) <= 60;
+            $result = $force ? 'needs_referral' : ($risk === 'emergency' || ($risk === 'high' && mt_rand(1, 100) <= 55) || mt_rand(1, 100) <= 4 ? 'needs_referral'
+                : ($risk === 'moderate' && mt_rand(1, 100) <= 45 ? 'needs_follow_up' : (mt_rand(1, 100) <= 15 ? 'needs_follow_up' : 'stable')));
             $moderator = $moderators->isEmpty() ? null : $moderators[mt_rand(0, $moderators->count() - 1)];
 
             $queue = $this->put(QueueRequest::class, ['seeker_id' => $seeker->id, 'request_date' => $submitted, 'request_status' => 'assigned',
@@ -453,7 +555,8 @@ class ShowcaseData
                     'resolved_at' => $end->addDays(1), 'resolution_notes' => 'Seeker confirmed safe with a support person present. Linked to a Professional for follow-up.'], $start->addMinutes(6));
             }
             if ($result === 'needs_referral') {
-                $this->referral($session, $seeker, $helper, $professionals[mt_rand(0, $professionals->count() - 1)], $risk, $start, $end, $daysAgo, $alert);
+                $this->referral($session, $seeker, $helper, $force['professional'] ?? $professionals[mt_rand(0, $professionals->count() - 1)], $risk, $start, $end, $daysAgo, $alert,
+                    $force ? $force['cases'][$i][1] : null);
             }
         }
     }
@@ -563,9 +666,9 @@ class ShowcaseData
 
     private array $referred = [];
 
-    private function referral(Session $session, HelpSeeker $seeker, Helper $helper, PsychologyProfessional $professional, string $risk, CarbonImmutable $start, CarbonImmutable $end, int $daysAgo, ?EmergencyAlert $alert): void
+    private function referral(Session $session, HelpSeeker $seeker, Helper $helper, PsychologyProfessional $professional, string $risk, CarbonImmutable $start, CarbonImmutable $end, int $daysAgo, ?EmergencyAlert $alert, ?string $status = null): void
     {
-        $done = $daysAgo > 21;
+        $done = $status === null ? $daysAgo > 21 : $status === Referral::STATUS_COMPLETED;
         $approved = $end->addHours(mt_rand(2, 20));
         $consent = $approved->addHours(mt_rand(1, 10));
         $accepted = $consent->addHours(mt_rand(2, 24));
@@ -573,13 +676,20 @@ class ShowcaseData
         if ($appointment->gte($this->now->subHours(2))) {
             $appointment = $this->now->subDays(1)->setTime(10, 0);
         }
+        // Completed a week after the first appointment, or sooner for a recent referral, never in the future.
+        $completed = $appointment->addDays(max(1, min(7, intdiv((int) $appointment->diffInHours($this->now), 24) - 1)));
+        if ($completed->gt($this->now->subHours(3))) {
+            $completed = $this->now->subHours(3);
+        }
+        // Since Dec 15 the Professional's Complete closes the referral and the Adviser marks the report as read.
+        $read = $status === null || $completed->lt($this->now->subDays(ReferralCompletionService::REOPEN_DAYS));
         $referral = $this->put(Referral::class, ['session_id' => $session->id, 'helper_id' => $helper->id, 'adviser_id' => $helper->adviser_id,
             'professional_id' => $professional->id, 'priority_level' => $risk === 'low' ? 'moderate' : $risk, 'help_seeker_consent' => true, 'identity_disclosed' => true,
             'referral_reason' => 'The Seeker\'s concern needs support beyond peer listening. They agreed to talk with a Professional.',
             'referral_date' => $end, 'reviewed_at' => $approved, 'approved_at' => $approved, 'review_notes' => 'Referral appropriate. Seeker consent to be requested.',
             'consent_requested_at' => $approved, 'consent_obtained_at' => $consent, 'professional_notified_at' => $consent, 'accepted_at' => $accepted,
-            'status' => $done ? Referral::STATUS_COMPLETED : Referral::STATUS_IN_PROGRESS, 'stage_started_at' => $done ? $appointment->addDays(7) : $accepted,
-            'completed_at' => $done ? $appointment->addDays(7) : null, 'closed_date' => $done ? $appointment->addDays(7) : null,
+            'status' => $done ? Referral::STATUS_COMPLETED : Referral::STATUS_IN_PROGRESS, 'stage_started_at' => $done ? $completed : $accepted,
+            'completed_at' => $done ? $completed : null, 'closed_date' => $done ? $completed : null,
             'outcome' => $done ? 'Seeker attended the sessions and reports feeling more able to cope.' : null], $end);
         $this->put(ConsentRecord::class, ['seeker_id' => $seeker->id, 'session_id' => $session->id, 'referral_id' => $referral->id, 'document_type' => 'informed_consent',
             'purpose' => 'referral', 'scope' => 'Referral to a Professional, sharing contact details', 'version' => ConsentService::VERSION, 'decision' => 'accepted',
@@ -592,8 +702,8 @@ class ShowcaseData
         if ($done) {
             $this->put(ReferralCompletionReview::class, ['referral_id' => $referral->id, 'professional_id' => $professional->id, 'submitted_by' => $professional->user_account_id,
                 'summary' => 'Completed three sessions. The Seeker is coping better and knows how to reach support again.', 'follow_up_required' => false,
-                'review_status' => 'confirmed', 'reviewed_by' => $helper->adviser?->user_account_id, 'review_notes' => 'Outcome confirmed. Referral closed.',
-                'reviewed_at' => $appointment->addDays(8)], $appointment->addDays(7));
+                'review_status' => $read ? 'confirmed' : ReferralCompletionService::CLOSED, 'reviewed_by' => $read ? $helper->adviser?->user_account_id : null,
+                'review_notes' => $read ? 'Outcome confirmed. Referral closed.' : null, 'reviewed_at' => $read ? $completed->addDay() : null], $completed);
         }
         if ($alert) {
             $alert->forceFill(['referral_id' => $referral->id])->save();

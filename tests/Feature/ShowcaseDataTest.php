@@ -80,7 +80,7 @@ class ShowcaseDataTest extends TestCase
         $this->assertTrue(Hash::check('Seeker@123', $bea->password));
         $this->assertSame(1, ConsentRecord::where('seeker_id', $bea->helpSeeker->id)->where('document_type', 'privacy_policy')->count());
         $this->assertTrue((bool) User::where('email', 'paolo@compass.local')->value('is_active'));
-        $this->assertSame(20, DB::connection('identity_vault')->table('idv_identities')->count(), '16 from the main history, 4 from Paolo\'s team.');
+        $this->assertSame(26, DB::connection('identity_vault')->table('idv_identities')->count(), '16 from the main history, 4 from Paolo\'s team, 6 from the report history.');
 
         // A pre-existing inactive account that only shares an email is never switched on.
         $outsider = User::where('email', 'seeker1@compass.edu.ph')->first();
@@ -98,7 +98,9 @@ class ShowcaseDataTest extends TestCase
         $team = Helper::where('adviser_id', $paolo->adviser->id)->get();
         $this->assertCount(count(ShowcaseData::TEAM), $team);
         $this->assertTrue(Hash::check('Helper@123', User::where('email', 'lea@compass.local')->value('password')));
-        $sessions = Session::whereIn('helper_id', $team->pluck('id'));
+        // The team's own history; the report history may also give these Helpers a few referral sessions.
+        $teamIds = app(ShowcaseData::class)->teamExisting()->metadata['record_ids']['counseling_sessions'];
+        $sessions = Session::whereIn('id', $teamIds);
         $this->assertSame(ShowcaseData::TEAM_SESSIONS, (clone $sessions)->count());
         $this->assertSame(0, (clone $sessions)->whereNotIn('session_status', ['completed', 'evaluated'])->count(), 'Nothing is left open.');
         $this->assertSame(ShowcaseData::TEAM_SESSIONS, (clone $sessions)->where('review_adviser_id', $paolo->adviser->id)->count());
@@ -112,7 +114,7 @@ class ShowcaseDataTest extends TestCase
         $first = app(ShowcaseData::class)->teamExisting()->id;
         $this->artisan('compass:showcase', ['action' => 'apply'])->assertSuccessful();
         $this->assertSame($first, app(ShowcaseData::class)->teamExisting()->id, 'Applying twice adds nothing.');
-        $this->assertSame(ShowcaseData::TEAM_SESSIONS, Session::whereIn('helper_id', $team->pluck('id'))->count());
+        $this->assertSame(ShowcaseData::TEAM_SESSIONS, Session::whereIn('id', $teamIds)->count());
 
         $this->artisan('compass:showcase', ['action' => 'remove'])->assertSuccessful();
         $this->assertSame(0, Session::whereIn('helper_id', $team->pluck('id'))->count());
@@ -123,7 +125,43 @@ class ShowcaseDataTest extends TestCase
         $this->assertTrue(app(ShowcaseData::class)->import()['team']['created']);
         $this->assertTrue((bool) User::where('email', 'lea@compass.local')->value('is_active'));
         $this->assertSame(count(ShowcaseData::TEAM), Helper::where('adviser_id', $paolo->adviser->id)->count());
-        $this->assertSame(ShowcaseData::TEAM_SESSIONS, Session::whereIn('helper_id', $team->pluck('id'))->count());
+        $this->assertSame(ShowcaseData::TEAM_SESSIONS, Session::whereIn('id', app(ShowcaseData::class)->teamExisting()->metadata['record_ids']['counseling_sessions'])->count());
+    }
+
+    public function test_every_professional_and_each_adviser_without_helpers_gets_report_history_once(): void
+    {
+        $notifications = Notification::count();
+        $this->artisan('compass:showcase', ['action' => 'apply'])->expectsOutputToContain('Report history added')->assertSuccessful();
+        $batch = app(ShowcaseData::class)->reportsExisting();
+        $this->assertNotNull($batch);
+        $this->assertSame($notifications, Notification::count(), 'No notifications are sent.');
+
+        foreach (\App\Models\PsychologyProfessional::whereHas('user', fn ($q) => $q->where('is_active', true))->with('user')->get() as $professional) {
+            $added = Referral::whereIn('id', $batch->metadata['record_ids']['referrals'])->where('professional_id', $professional->id);
+            $this->assertGreaterThanOrEqual(count(ShowcaseData::PROFESSIONAL_CASES), (clone $added)->count(), $professional->user->email);
+            $this->assertSame(0, (clone $added)->where('completed_at', '>', now())->count(), 'Nothing is dated in the future.');
+            $this->actingAs($professional->user)->get(route('professional.reports'))->assertOk()
+                ->assertViewHas('analytics', fn ($data) => $data['received']['total'] >= 3 && $data['completed']['total'] >= 2 && $data['accepted'] >= 3)
+                ->assertViewHas('records', fn ($records) => $records->total() >= 3);
+        }
+
+        foreach (ShowcaseData::REPORT_TEAMS as $email => $members) {
+            $adviser = User::where('email', $email)->first()->adviser;
+            $team = Helper::where('adviser_id', $adviser->id)->whereIn('email', array_column($members, 0))->get();
+            $this->assertCount(count($members), $team, $email);
+            $this->assertGreaterThanOrEqual(ShowcaseData::REPORT_TEAM_SESSIONS, Session::whereIn('helper_id', $team->pluck('id'))->count());
+            $this->assertTrue(Hash::check('Helper@123', User::where('email', $members[0][0])->value('password')));
+            $this->actingAs($adviser->user)->get(route('adviser.reports'))->assertOk()->assertDontSee('No records match these filters.');
+        }
+
+        $this->artisan('compass:showcase', ['action' => 'apply'])->expectsOutputToContain('Report history already present')->assertSuccessful();
+        $this->assertSame($batch->id, app(ShowcaseData::class)->reportsExisting()->id, 'Applying twice adds nothing.');
+
+        $ids = $batch->metadata['record_ids']['counseling_sessions'];
+        $this->artisan('compass:showcase', ['action' => 'remove'])->assertSuccessful();
+        $this->assertSame(0, Session::whereIn('id', $ids)->count());
+        $this->assertFalse((bool) User::where('email', 'nico@compass.local')->value('is_active'));
+        $this->assertNull(app(ShowcaseData::class)->reportsExisting());
     }
 
     public function test_a_deployment_that_already_has_the_history_gets_paolos_team_on_the_next_apply(): void
