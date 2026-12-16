@@ -15,7 +15,7 @@
             for (const helper of data.helpers) {
                 const row = element('tr', ''); row.dataset.helperId = helper.id;
                 const labels = ['Helper','Current status','Sessions in duty','Current assignment','Remaining'];
-                [helper.name,helper.status,`${helper.used} / ${helper.limit}`,`${helper.assignments ? 'Assigned / reserved' : 'None'} (${helper.assignments} / 1)`,helper.remaining].forEach((value, index) => { const cell = element('td', value); cell.dataset.label = labels[index]; row.append(cell); });
+                [helper.name,helper.status,`${helper.used} / ${helper.limit}`,helper.assignment_label || `${helper.assignments ? 'Assigned / reserved' : 'None'} (${helper.assignments} / 1)`,helper.remaining].forEach((value, index) => { const cell = element('td', value); cell.dataset.label = labels[index]; row.append(cell); });
                 row.children[1].title = helper.reason || '';
                 const status = String(helper.status || ''), tone = status === 'Available' ? 'green' : (/^(In session|At capacity)/.test(status) ? 'amber' : 'neutral');
                 const badge = element('span', status); badge.className = 'ui-badge ui-badge--' + tone; row.children[1].replaceChildren(badge);

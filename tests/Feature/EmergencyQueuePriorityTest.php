@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Tests\Concerns\SeekerWorkflowFixtures;
 use Tests\TestCase;
 
-/** Emergencies come first: every way of matching follows the line, and an emergency can take over an offer not yet accepted. */
+/** Emergencies come first: every way of matching follows the line, and an emergency and another request can wait for the same Helper, who chooses one. */
 class EmergencyQueuePriorityTest extends TestCase
 {
     use RefreshDatabase, SeekerWorkflowFixtures;
@@ -63,18 +63,23 @@ class EmergencyQueuePriorityTest extends TestCase
         return app(HelperMatchingService::class);
     }
 
-    public function test_matching_one_normal_request_gives_the_only_helper_to_the_waiting_emergency(): void
+    private function accept(Helper $helper, Session $session): void
+    {
+        app(\App\Services\SeekerWorkflowService::class)->accept($helper->user, $session->fresh());
+    }
+
+    public function test_one_helper_gets_both_a_waiting_normal_request_and_a_waiting_emergency(): void
     {
         $helper = $this->readyHelper();
         $normal = $this->normal();
         $emergency = $this->emergency();
 
-        // A trigger for the normal request alone (for example after a Helper declined) still follows the line.
+        // A trigger for the normal request alone still follows the line: the emergency is offered first, then the normal one beside it.
         $this->matcher()->processQueueRequest($normal->queue);
 
         $this->assertSame($helper->id, $emergency->fresh()->helper_id);
-        $this->assertNull($normal->fresh()->helper_id);
-        $this->assertSame('waiting', $normal->queue->fresh()->request_status);
+        $this->assertSame($helper->id, $normal->fresh()->helper_id);
+        $this->assertSame('assigned', $normal->queue->fresh()->request_status);
     }
 
     public function test_an_emergency_waiting_for_an_adviser_holds_nobody_and_the_moderator_sees_why(): void
@@ -92,18 +97,61 @@ class EmergencyQueuePriorityTest extends TestCase
         $this->actingAs($moderator)->get(route('moderator.queue'))->assertOk()->assertSee('Needs Adviser review');
     }
 
-    public function test_an_emergency_takes_over_an_offer_the_helper_has_not_accepted_and_the_other_seeker_stays_first(): void
+    public function test_an_emergency_joins_a_normal_offer_and_the_helper_sees_both_emergency_first(): void
     {
         $helper = $this->readyHelper();
         $normal = $this->normal();
         $this->matcher()->processQueueRequest($normal->queue);
-        $this->assertSame($helper->id, $normal->fresh()->helper_id);
-        $laterNormal = $this->normal();
-
         $emergency = $this->emergency();
+
         $this->matcher()->processQueueRequest($emergency->queue);
 
         $this->assertSame($helper->id, $emergency->fresh()->helper_id);
+        $this->assertSame($helper->id, $normal->fresh()->helper_id, 'The normal request stays with the Helper until they choose.');
+        $this->assertNull($normal->queue->fresh()->bumped_for_emergency_at);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->user_account_id, 'title' => 'You have two requests']);
+
+        $page = $this->actingAs($helper->user)->get(route('helper.cases'))->assertOk()
+            ->assertSee('You have two requests')
+            ->assertSee("Accept the one you'll take; the other goes back to the queue.", false)
+            ->assertSee('data-emergency-tag', false);
+        $html = $page->getContent();
+        $this->assertLessThan(strpos($html, $normal->fresh()->reference_number), strpos($html, $emergency->fresh()->reference_number), 'The emergency is listed first.');
+
+        $this->get(route('helper.session.pre-assessment', $normal->id))->assertOk()
+            ->assertSee('An emergency request is also waiting for you.')->assertSee('If you accept this one, the other goes back to the queue.');
+
+        $capacity = \Illuminate\Support\Facades\Blade::render('<x-helper-capacity :helper="$helper" />', ['helper' => $helper->fresh()]);
+        $this->assertStringContainsString('0/1 live session', $capacity);
+        $this->assertStringContainsString('Requests waiting: 2', $capacity);
+        $this->assertStringContainsString('<strong>0/', $capacity, 'Requests waiting for an answer do not use duty sessions.');
+    }
+
+    public function test_a_normal_request_joins_an_emergency_offer(): void
+    {
+        $helper = $this->readyHelper();
+        $emergency = $this->emergency();
+        $this->matcher()->processQueueRequest($emergency->queue);
+        $normal = $this->normal();
+
+        $this->matcher()->processQueueRequest($normal->queue);
+
+        $this->assertSame($helper->id, $emergency->fresh()->helper_id);
+        $this->assertSame($helper->id, $normal->fresh()->helper_id);
+    }
+
+    public function test_accepting_the_emergency_returns_the_normal_request_first_in_line(): void
+    {
+        $helper = $this->readyHelper();
+        $normal = $this->normal();
+        $this->matcher()->processQueueRequest($normal->queue);
+        $laterNormal = $this->normal();
+        $emergency = $this->emergency();
+        $this->matcher()->processQueueRequest($emergency->queue);
+
+        $this->accept($helper, $emergency);
+
+        $this->assertNotNull($emergency->fresh()->helper_accepted_at);
         $moved = $normal->fresh();
         $this->assertNull($moved->helper_id);
         $this->assertSame('waiting', $moved->session_status);
@@ -113,29 +161,94 @@ class EmergencyQueuePriorityTest extends TestCase
         $this->assertSame(1, $this->app->make(\App\Services\QueueManagementService::class)->position($moved->queue));
         $this->assertSame(2, $this->app->make(\App\Services\QueueManagementService::class)->position($laterNormal->queue));
 
-        $seekerNotice = Notification::where('user_account_id', $moved->seeker->user_account_id)->where('title', "We're still finding your Helper")->firstOrFail();
-        $this->assertSame("You're first in line and will be connected as soon as one is free.", $seekerNotice->message);
-        $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->user_account_id,
-            'message' => 'This offer was withdrawn so you can take an emergency request. Please review the new request.']);
+        $seekerNotice = Notification::where('user_account_id', $moved->seeker->user_account_id)->where('title', 'Your Helper was needed for an urgent case')->firstOrFail();
+        $this->assertSame("You're first in line and will be connected as soon as a Helper is free.", $seekerNotice->message);
         $this->assertDatabaseHas('queue_assignment_attempts', ['session_id' => $moved->id, 'outcome' => 'moved_to_emergency']);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'offer_released_for_other_request', 'target_id' => $moved->id]);
 
         $this->actingAs($moved->seeker->user)->get(route('request.matching'))->assertOk()
-            ->assertSee("We're still finding your Helper", false)
-            ->assertSee("You're first in line and will be connected as soon as one is free.", false)
+            ->assertSee('Your Helper was needed for an urgent case')
+            ->assertSee("You're first in line and will be connected as soon as a Helper is free.", false)
             ->assertSee('Self-help while I wait')->assertSee('Stay in line');
+
+        $capacity = \Illuminate\Support\Facades\Blade::render('<x-helper-capacity :helper="$helper" />', ['helper' => $helper->fresh()]);
+        $this->assertStringContainsString('1/1 live session', $capacity);
+        $this->assertStringNotContainsString('Requests waiting', $capacity);
     }
 
-    public function test_an_accepted_offer_a_scheduled_one_or_a_seeker_moved_before_is_never_taken(): void
+    public function test_accepting_the_normal_request_sends_the_emergency_to_the_next_free_helper_and_tells_the_moderators(): void
     {
-        foreach (['accepted', 'scheduled', 'moved before'] as $case) {
+        $helper = $this->readyHelper();
+        $normal = $this->normal();
+        $this->matcher()->processQueueRequest($normal->queue);
+        $emergency = $this->emergency();
+        $this->matcher()->processQueueRequest($emergency->queue);
+        $moderator = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
+        $other = $this->readyHelper('Other');
+
+        $this->accept($helper, $normal);
+
+        $this->assertSame($helper->id, $normal->fresh()->helper_id);
+        $this->assertNotNull($normal->fresh()->helper_accepted_at);
+        $this->assertSame($other->id, $emergency->fresh()->helper_id, 'The emergency went straight to the next free Helper.');
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $moderator->id, 'title' => 'Emergency support needs another Helper']);
+        $this->assertDatabaseHas('queue_assignment_attempts', ['session_id' => $emergency->id, 'helper_id' => $helper->id, 'outcome' => 'helper_chose_other']);
+    }
+
+    public function test_declining_one_request_keeps_the_other(): void
+    {
+        $helper = $this->readyHelper();
+        $normal = $this->normal();
+        $this->matcher()->processQueueRequest($normal->queue);
+        $emergency = $this->emergency();
+        $this->matcher()->processQueueRequest($emergency->queue);
+
+        $this->actingAs($helper->user)->post(route('helper.cases.decline', $emergency->id), ['reason' => 'fatigue'])->assertRedirect();
+
+        $this->assertNotSame($helper->id, $emergency->fresh()->helper_id);
+        $this->assertSame($helper->id, $normal->fresh()->helper_id);
+        $this->assertSame('helper_assigned', $normal->fresh()->session_status);
+    }
+
+    public function test_the_maintenance_pass_keeps_both_offers(): void
+    {
+        $helper = $this->readyHelper();
+        $normal = $this->normal();
+        $emergency = $this->emergency();
+        $this->matcher()->processQueueRequest($normal->queue);
+
+        app(\App\Services\HelperWorkflowMaintenance::class)->releaseUnavailableRecommendations();
+
+        $this->assertSame($helper->id, $normal->fresh()->helper_id);
+        $this->assertSame($helper->id, $emergency->fresh()->helper_id);
+    }
+
+    public function test_two_normal_requests_or_two_emergencies_never_wait_together(): void
+    {
+        $helper = $this->readyHelper();
+        $first = $this->normal();
+        $second = $this->normal();
+        $this->matcher()->matchWaitingRequests();
+        $this->assertSame($helper->id, $first->fresh()->helper_id);
+        $this->assertNull($second->fresh()->helper_id);
+
+        $first->fresh()->update(['session_status' => 'cancelled', 'helper_id' => null]);
+        $first->queue->update(['request_status' => 'cancelled']);
+        $second->queue->update(['request_status' => 'cancelled']);
+        $one = $this->emergency();
+        $two = $this->emergency();
+        $this->matcher()->matchWaitingRequests();
+        $this->assertSame($helper->id, $one->fresh()->helper_id);
+        $this->assertNull($two->fresh()->helper_id);
+    }
+
+    public function test_an_accepted_offer_or_a_scheduled_one_never_gets_a_second_request(): void
+    {
+        foreach (['accepted', 'scheduled'] as $case) {
             Session::query()->update(['helper_id' => null]);
             QueueRequest::query()->update(['request_status' => 'cancelled']);
-            $helper = $this->readyHelper(ucfirst(str_replace(' ', '', $case)));
-            $normal = $this->normal(match ($case) {
-                'scheduled' => ['scheduled_date' => now()->addHour()],
-                'moved before' => ['bumped_for_emergency_at' => now()->subMinutes(10)],
-                default => [],
-            });
+            $helper = $this->readyHelper(ucfirst($case));
+            $normal = $this->normal($case === 'scheduled' ? ['scheduled_date' => now()->addHour()] : []);
             $this->matcher()->manualAssign($normal->queue, $helper->id, false, false, 'automatic');
             if ($case === 'accepted') $normal->fresh()->update(['helper_accepted_at' => now()]);
             if ($case === 'scheduled') $normal->queue->update(['scheduled_date' => now()->addHour()]);
@@ -149,7 +262,7 @@ class EmergencyQueuePriorityTest extends TestCase
         }
     }
 
-    public function test_no_offer_is_taken_when_another_qualified_helper_is_free(): void
+    public function test_a_free_helper_takes_the_emergency_before_any_helper_gets_two(): void
     {
         $first = $this->readyHelper('First');
         $normal = $this->normal();
@@ -161,10 +274,10 @@ class EmergencyQueuePriorityTest extends TestCase
 
         $this->assertSame($second->id, $emergency->fresh()->helper_id);
         $this->assertSame($first->id, $normal->fresh()->helper_id);
-        $this->assertNull($normal->queue->fresh()->bumped_for_emergency_at);
+        $this->assertSame(1, Session::where('helper_id', $first->id)->count());
     }
 
-    public function test_a_helper_not_trained_for_emergencies_keeps_their_offer(): void
+    public function test_a_helper_not_trained_for_emergencies_gets_only_their_normal_request(): void
     {
         $helper = $this->readyHelper();
         $helper->update(['competency_level' => 2, 'competency_risk_level' => 2]);

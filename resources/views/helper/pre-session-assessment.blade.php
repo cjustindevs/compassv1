@@ -90,6 +90,13 @@
             </div>
         @endif
 
+        @if($otherWaiting ?? null)
+            <div class="brief-note brief-note--alert" role="status" data-other-request>
+                <x-ui-icon name="circle-info" />
+                <div><strong>You have two requests</strong>{{ \App\Services\PairedOffers::isEmergency($otherWaiting) ? 'An emergency request is also waiting for you.' : 'Another request is also waiting for you.' }} If you accept this one, the other goes back to the queue. <a href="{{ route('helper.session.pre-assessment', $otherWaiting->id) }}">Review the other request</a></div>
+            </div>
+        @endif
+
         @if($history['same_helper'] === 'you')
             <div class="brief-note">
                 <x-ui-icon name="user-check" />

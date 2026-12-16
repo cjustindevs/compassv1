@@ -70,7 +70,8 @@ class HelperEligibilityService
         if (! $activating && $helper->availability !== 'available') {
             $reasons[] = 'Availability is not set to Available.';
         }
-        if ($helper->assignmentBlockers()->when($session, fn ($q) => $q->where('id', '!=', $session->id))->exists()) {
+        // One request at a time, except an emergency and another request can wait for the Helper together.
+        if (app(PairedOffers::class)->blocks($helper, $session)) {
             $reasons[] = 'You already have a session in progress or waiting for you.';
         }
         if ($helper->getRemainingCapacity() === 0) {

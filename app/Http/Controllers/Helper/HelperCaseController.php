@@ -57,7 +57,9 @@ class HelperCaseController extends Controller
         if ($mode = $filters['mode'] ?? null) {
             $mode === 'voice' ? $query->where('session_type', 'voice') : $query->where('session_type', '!=', 'voice');
         }
-        $sessions = $query->orderByDesc('created_date')->orderByDesc('id')->paginate(10)->withQueryString();
+        // An emergency waiting for an answer is listed first.
+        $sessions = $query->orderByRaw("CASE WHEN session_status = 'helper_assigned' AND helper_accepted_at IS NULL AND risk_level = 'emergency' THEN 0 ELSE 1 END")
+            ->orderByDesc('created_date')->orderByDesc('id')->paginate(10)->withQueryString();
 
         $earlier = app(\App\Services\SeekerHistoryService::class)->earlierCounts($sessions->getCollection()->pluck('seeker_id')->all());
         $cases = $sessions->through(function (Session $session) use ($earlier) {
@@ -87,6 +89,7 @@ class HelperCaseController extends Controller
                 'active' => $session->session_status === 'active',
                 'expired' => $expired,
                 'pending' => $session->session_status === 'helper_assigned' && ! $expired,
+                'emergency' => $session->session_status === 'helper_assigned' && ! $session->helper_accepted_at && ! $expired && \App\Services\PairedOffers::isEmergency($session),
                 'completed' => in_array($session->session_status, ['completed', 'evaluated', 'cancelled', 'no_show']),
             ];
         });
@@ -99,7 +102,11 @@ class HelperCaseController extends Controller
             'completed' => $owned()->whereIn('session_status', ['completed', 'evaluated', 'cancelled', 'no_show'])->count(),
         ];
 
-        return view('helper.cases', compact('cases', 'stats', 'filters'));
+        // An emergency and another request waiting together: the Helper chooses one.
+        $choosing = app(\App\Services\PairedOffers::class)->waiting($helper)
+            ->reject(fn (Session $offer) => $offer->pre_session_brief_expires_at?->isPast())->count() > 1;
+
+        return view('helper.cases', compact('cases', 'stats', 'filters', 'choosing'));
     }
 
     /**

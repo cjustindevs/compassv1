@@ -63,7 +63,12 @@ class HelperSessionController extends Controller
             ? (int) max(0, now()->diffInSeconds($session->pre_session_brief_expires_at, false))
             : null;
 
-        return view('helper.pre-session-assessment', compact('session', 'screeningSummary', 'history', 'timeRemaining'));
+        // An emergency and another request waiting together: accepting this one returns the other to the queue.
+        $otherWaiting = ! $session->helper_accepted_at && $session->session_status === Session::STATUS_HELPER_ASSIGNED
+            ? app(\App\Services\PairedOffers::class)->waiting($session->helper)->first(fn (Session $offer) => $offer->id !== $session->id && ! $offer->pre_session_brief_expires_at?->isPast())
+            : null;
+
+        return view('helper.pre-session-assessment', compact('session', 'screeningSummary', 'history', 'timeRemaining', 'otherWaiting'));
     }
 
     /** The brief's one button: accept the recommendation (if not yet) and start the session. */

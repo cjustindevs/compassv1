@@ -405,14 +405,14 @@
             <div id="matchingLiveState" class="hidden"></div>
 
             @if($session->match_status === 'withdrawn_for_emergency' && $session->session_status === 'waiting')
-            {{-- The Helper who was about to accept was needed elsewhere; the Seeker keeps first place either way. --}}
+            {{-- The Helper chose an emergency request instead; the Seeker keeps first place either way. --}}
             <dialog id="stillFindingHelper" class="cm-dialog" data-tone="primary" aria-labelledby="stillFindingHelperTitle" data-key="compass-still-finding:{{ $session->id }}:{{ $session->queue?->bumped_for_emergency_at?->timestamp }}">
                 <div class="cm-scroll">
                     <div class="cm-head">
                         <span class="cm-icon" aria-hidden="true"><x-ui-icon name="clock" /></span>
                         <div>
-                            <h2 id="stillFindingHelperTitle" class="cm-title">We're still finding your Helper</h2>
-                            <p class="cm-text">You're first in line and will be connected as soon as one is free.</p>
+                            <h2 id="stillFindingHelperTitle" class="cm-title">Your Helper was needed for an urgent case</h2>
+                            <p class="cm-text">You're first in line and will be connected as soon as a Helper is free.</p>
                         </div>
                     </div>
                 </div>

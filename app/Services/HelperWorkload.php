@@ -20,9 +20,12 @@ class HelperWorkload
         $row = function (Helper $helper) {
             $state = app(HelperEligibilityService::class)->status($helper);
             $assignments = $helper->assignmentBlockers()->count();
+            // Only an accepted or started session uses the live slot; requests still waiting for an answer are listed apart.
+            $live = $helper->assignmentBlockers()->where(fn ($q) => $q->where('session_status', 'active')->orWhereNotNull('helper_accepted_at'))->count();
+            $waiting = $assignments - $live;
             return ['id'=>$helper->id, 'name'=>$helper->full_name, 'status'=>$state['label'], 'reason'=>$state['reason'],
                 'status_key'=>$state['assignable'] ? 'available' : ($assignments ? 'busy' : 'unavailable'),
-                'assignments'=>$assignments, 'used'=>$helper->currentAssignedSessionsCount(), 'limit'=>\App\Support\ProgramRules::sessionsPerDuty(),
+                'assignments'=>$assignments, 'assignment_label'=>$live ? 'Live session ('.$live.' / 1)' : ($waiting ? 'Requests waiting: '.$waiting.' (0 / 1)' : 'None (0 / 1)'), 'used'=>$helper->currentAssignedSessionsCount(), 'limit'=>\App\Support\ProgramRules::sessionsPerDuty(),
                 'remaining'=>$helper->getRemainingCapacity()];
         };
         $status = $data['workload_status'] ?? 'all';

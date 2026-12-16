@@ -27,6 +27,13 @@
         </div>
     </div>
 
+    @if($choosing ?? false)
+        <div class="rounded-xl border border-red-200 bg-red-50 p-4 mb-4" role="status" data-two-requests>
+            <h2 class="font-semibold">You have two requests</h2>
+            <p>An emergency request and another request are both waiting for you. Accept the one you'll take; the other goes back to the queue.</p>
+        </div>
+    @endif
+
     <div class="card">
         <div class="card-header">
             <h3>All Cases</h3>
@@ -68,7 +75,7 @@
                             </td>
                             <td class="text-sm text-gray-500">{{ Illuminate\Support\Str::limit($case['concern'], 24) }}</td>
                             <td>{{ $case['mode'] }}</td>
-                            <td><span class="status-badge {{ str_replace('_', '-', $case['status']) }}">{{ $case['status_label'] }}</span></td>
+                            <td><span class="status-badge {{ str_replace('_', '-', $case['status']) }}">{{ $case['status_label'] }}</span>@if($case['emergency'] ?? false) <span class="case-emergency-tag" data-emergency-tag>Emergency</span>@endif</td>
                             <td class="text-sm text-gray-500">
                                 {{ $case['created'] }}
                                 <div class="text-xs text-gray-400">{{ $case['waiting'] }}</div>
@@ -145,6 +152,10 @@
     </div>
 
 </div>
+@endsection
+
+@section('styles')
+<style>.case-emergency-tag{display:inline-block;margin-left:4px;padding:2px 8px;border-radius:999px;background:#fef2f2;color:#b91c1c;font-size:11px;font-weight:600}</style>
 @endsection
 
 @section('scripts')
