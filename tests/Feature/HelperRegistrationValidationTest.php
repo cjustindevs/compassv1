@@ -47,7 +47,8 @@ class HelperRegistrationValidationTest extends TestCase
 
         $this->post(route('adviser.helpers.store'), $this->helperForm(['email' => 'second@gmail.com', 'student_id' => '2021-00123']))
             ->assertSessionHasErrors(['student_id' => 'This Student ID already has a Helper account.']);
-        $this->post(route('adviser.helpers.store'), $this->helperForm(['email' => 'third@gmail.com', 'student_id' => '2021-00124']))->assertSessionHasNoErrors();
+        // A different person (same-name Helpers are refused separately) with a new Student ID is accepted.
+        $this->post(route('adviser.helpers.store'), $this->helperForm(['first_name' => 'Hana', 'email' => 'third@gmail.com', 'student_id' => '2021-00124']))->assertSessionHasNoErrors();
         $this->assertSame(2, Helper::count());
     }
 
