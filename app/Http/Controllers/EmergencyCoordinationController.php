@@ -154,7 +154,7 @@ class EmergencyCoordinationController extends Controller
         ], ['note.required_if' => 'Write your message.', 'note.max' => 'Keep the message to 300 characters.']);
         $recipients = $this->coordinators($case);
         if ($recipients->isEmpty()) {
-            throw ValidationException::withMessages(['kind' => 'No coordinator is assigned yet. Use Request Adviser Escalation instead.']);
+            throw ValidationException::withMessages(['kind' => 'No coordinator is assigned yet. Use Ask an Adviser to step in instead.']);
         }
         $sender = $request->user();
         $name = $sender->role === 'adviser' ? ($sender->adviser?->full_name ?? $sender->name) : ($sender->moderator?->full_name ?? $sender->name);

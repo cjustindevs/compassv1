@@ -65,7 +65,7 @@ class EscalationOperationsTest extends TestCase
     {
         [$mod, $helper, $queue, $session, $alert] = $this->setupCase();
         $route = ['emergency_alerts', $alert->id];
-        $this->actingAs($mod)->get(route('moderator.emergency.coordinate', $route))->assertOk()->assertSee('Request Adviser Escalation');
+        $this->actingAs($mod)->get(route('moderator.emergency.coordinate', $route))->assertOk()->assertSee('Ask an Adviser to step in')->assertSee('Temporary peer support')->assertSee('No Helper is free and trained for emergencies right now')->assertDontSee('Request Adviser Escalation');
         $this->post(route('moderator.emergency.escalation', $route))->assertSessionHasNoErrors();
         $count = Notification::count();
         $this->post(route('moderator.emergency.escalation', $route))->assertSessionHasNoErrors();
