@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use App\Services\LoginSessionService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -21,7 +23,25 @@ class NewPasswordController extends Controller
      */
     public function create(Request $request): View
     {
-        return view('auth.reset-password', ['request' => $request]);
+        $user = $request->user();
+
+        return view('auth.reset-password', ['request' => $request, 'signedIn' => $user ? [
+            'name' => $user->role === 'seeker' ? ($user->helpSeeker?->generated_alias ?: Str::before($user->email, '@')) : $user->name,
+            'role' => User::ROLE_LABELS[$user->role] ?? Str::headline($user->role),
+        ] : null]);
+    }
+
+    /** Signs out whoever is signed in on this browser, then reopens the same reset link. */
+    public function signOut(Request $request, string $token): RedirectResponse
+    {
+        if ($user = $request->user()) {
+            app(LoginSessionService::class)->revoke($user, $request->session()->getId());
+        }
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('password.reset', array_filter(['token' => $token, 'email' => $request->string('email')->toString() ?: null]));
     }
 
     /**
@@ -31,6 +51,10 @@ class NewPasswordController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        if ($request->user()) {
+            // Someone is signed in on this browser: they sign out first (the reset page offers it).
+            return redirect()->route('password.reset', array_filter(['token' => (string) $request->input('token'), 'email' => $request->string('email')->toString() ?: null]));
+        }
         $request->validate([
             'token' => ['required'],
             'email' => ['required', 'email'],

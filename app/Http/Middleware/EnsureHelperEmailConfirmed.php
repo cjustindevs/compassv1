@@ -15,7 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureHelperEmailConfirmed
 {
     private const ALLOWED_ROUTES = ['helper.email-confirm', 'helper.email-confirm.store', 'helper.email-confirm.send',
-        'logout', 'password.request', 'password.email', 'password.reset', 'password.store',
+        'logout', 'password.request', 'password.email', 'password.reset', 'password.reset.signout', 'password.store',
         // Laravel's own email verification pages also confirm the address.
         'verification.notice', 'verification.verify', 'verification.send'];
 

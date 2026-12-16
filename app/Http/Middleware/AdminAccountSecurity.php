@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class AdminAccountSecurity
 {
-    private const SETUP_ROUTES = ['admin.two-factor', 'admin.two-factor.confirm', 'logout'];
+    private const SETUP_ROUTES = ['admin.two-factor', 'admin.two-factor.confirm', 'logout', 'password.reset', 'password.reset.signout'];
 
     public function handle(Request $request, Closure $next): Response
     {

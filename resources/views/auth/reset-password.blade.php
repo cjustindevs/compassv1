@@ -1,5 +1,15 @@
 <x-guest-layout>
     <h1 class="auth-title">Choose a new password</h1>
+    @if($signedIn)
+    <div class="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-sm" role="status">
+        You're signed in as {{ $signedIn['name'] }} ({{ $signedIn['role'] }}) in this browser. Sign out to set the new password for this reset link.
+    </div>
+    <form method="POST" action="{{ route('password.reset.signout', ['token' => $request->route('token')]) }}">
+        @csrf
+        <input type="hidden" name="email" value="{{ $request->email }}">
+        <x-primary-button>Sign out and continue</x-primary-button>
+    </form>
+    @else
     <p class="auth-intro">Enter and confirm your new password below.</p>
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
@@ -39,4 +49,5 @@
             </x-primary-button>
         </div>
     </form>
+    @endif
 </x-guest-layout>
