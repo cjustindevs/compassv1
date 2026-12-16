@@ -100,6 +100,10 @@ class HelperReadinessController extends Controller
         $readiness = app(HelperReadinessService::class)->submit($request->user(), $validated);
         $helper = $request->user()->helper->fresh();
         $reasons = app(HelperEligibilityService::class)->reasons($helper);
+        if ($readiness->isReady() && ($start = app(HelperEligibilityService::class)->readyWhenDutyStarts($helper))) {
+            return redirect()->route('helper.dashboard')
+                ->with('success', 'Readiness passed. You\'ll be available for sessions when your duty starts at '.$start->format('g:i A').' PHT.');
+        }
 
         return redirect()->route('helper.dashboard')->with($readiness->isReady() ? 'success' : 'warning',
             $readiness->isReady() ? ($reasons ? 'Readiness saved. '.implode(' ', $reasons) : 'Readiness saved. You are available for matching.') : 'You are not ready to take sessions. Self-care, profile, schedule and training remain available.');

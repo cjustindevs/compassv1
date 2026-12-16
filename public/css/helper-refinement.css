@@ -539,3 +539,10 @@ html.dark .hf-blockers-list li { background: #1f1a10; border-color: #4a3818; }
 
 /* Pills with long text (e.g. "Assigned peer support") wrap as one rounded box, not ragged line pieces. */
 .compass-ui:not(.compass-ui-admin) span.pill { display: inline-block; max-width: 100%; }
+/* Readiness passed before the duty starts: a calm note, not the orange blockers box. */
+.hf-blockers.hf-ready-soon, .compass-ui:not(.compass-ui-admin) .card.hf-blockers.hf-ready-soon { border-color: #bfe8cf; border-left-color: #04a052; background: #f0fbf4; }
+.hf-ready-soon .hf-blockers-icon { background: #d7f3e2; color: #027039; }
+.hf-ready-soon h3 { color: #05502b; }
+.hf-ready-soon .hf-blockers-head p { color: #2f5a41; }
+html.dark .hf-blockers.hf-ready-soon, html.compass-ui.dark:not(.compass-ui-admin) .card.hf-blockers.hf-ready-soon { background: #10261a; border-color: #1f5136; border-left-color: #22c55e; }
+html.dark .hf-ready-soon h3, html.dark .hf-ready-soon .hf-blockers-head p { color: #c9f0d8; }

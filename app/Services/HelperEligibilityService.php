@@ -8,6 +8,28 @@ use Illuminate\Support\Facades\DB;
 
 class HelperEligibilityService
 {
+    /** Reasons that only mean the Helper's duty has not started yet. */
+    private const BEFORE_DUTY = ['Service is closed for new assignments.', 'You are not on an official duty shift.'];
+
+    /**
+     * When the Helper passed readiness early (it opens 30 minutes before a duty) and the only thing left is the duty
+     * starting, the time it starts (Philippine Time). Otherwise null.
+     */
+    public function readyWhenDutyStarts(Helper $helper): ?\Illuminate\Support\Carbon
+    {
+        $shift = \App\Models\HelperSchedule::readinessDutyFor($helper->id);
+        if (! $shift) {
+            return null;
+        }
+        [$start] = $shift->window();
+        if ($start->lte(now())) {
+            return null;
+        }
+        $reasons = $this->reasons($helper);
+
+        return $reasons !== [] && array_diff($reasons, self::BEFORE_DUTY) === [] ? $start : null;
+    }
+
     public function reasons(Helper $helper, ?Session $session = null, bool $activating = false): array
     {
         $reasons = [];

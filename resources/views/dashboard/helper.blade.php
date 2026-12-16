@@ -36,8 +36,21 @@
 </section>
 @endif
 @if($helper)
-@php $helperBlockers = app(\App\Services\HelperEligibilityService::class)->reasons($helper); @endphp
-@if($helperBlockers !== [])
+@php
+    $helperBlockers = app(\App\Services\HelperEligibilityService::class)->reasons($helper);
+    $dutyStartsAt = $helperBlockers !== [] ? app(\App\Services\HelperEligibilityService::class)->readyWhenDutyStarts($helper) : null;
+@endphp
+@if($dutyStartsAt)
+<section class="card hf-blockers hf-ready-soon" role="status">
+    <header class="hf-blockers-head">
+        <span class="hf-blockers-icon" aria-hidden="true"><x-ui-icon name="check-circle" /></span>
+        <div>
+            <h3>You're ready</h3>
+            <p>You're ready. Sessions can reach you when your duty starts at {{ $dutyStartsAt->format('g:i A') }} PHT.</p>
+        </div>
+    </header>
+</section>
+@elseif($helperBlockers !== [])
 @php
     // What the Helper can do about each reason themselves (the rest are for their Adviser or Moderator).
     $blockerActions = [
