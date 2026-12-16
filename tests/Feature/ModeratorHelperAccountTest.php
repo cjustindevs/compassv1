@@ -128,4 +128,17 @@ class ModeratorHelperAccountTest extends TestCase
         $this->actingAs($inactive)->post(route('moderator.helpers.store'), $this->details($adviser, 'inactive.h@gmail.com'))->assertForbidden();
         $this->assertDatabaseCount('helpers', 0);
     }
+
+    public function test_a_helper_with_the_same_name_is_refused(): void
+    {
+        $adviser = $this->adviser();
+        $moderator = $this->moderator();
+        $this->actingAs($moderator)->post(route('moderator.helpers.store'), $this->details($adviser, 'first@gmail.com'))->assertSessionHas('success');
+
+        // Same name with different spacing and capital letters, new email and Student ID.
+        $this->actingAs($moderator)->post(route('moderator.helpers.store'), ['first_name' => '  nina ', 'last_name' => 'REYES',
+            'email' => 'second@gmail.com', 'student_id' => 'S-OTHER-2', 'adviser_id' => $adviser->id])
+            ->assertSessionHasErrors(['first_name' => 'A Helper named Nina Reyes already exists. Check Manage Team before adding them again.']);
+        $this->assertDatabaseCount('helpers', 1);
+    }
 }

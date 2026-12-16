@@ -52,6 +52,15 @@ class Helper extends Model
         return strtoupper(preg_replace('/\s+/', '', trim($value)));
     }
 
+    /** The existing Helper with this first and last name (spacing and capital letters ignored), if any. */
+    public static function withSameName(string $firstName, string $lastName): ?self
+    {
+        $clean = fn (string $value) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($value)));
+
+        return static::query()->whereRaw('LOWER(TRIM(first_name)) = ?', [$clean($firstName)])
+            ->whereRaw('LOWER(TRIM(last_name)) = ?', [$clean($lastName)])->first();
+    }
+
     public static function studentIdTaken(string $studentId, ?int $exceptHelperId = null): bool
     {
         return static::query()->whereRaw('UPPER(student_id) = ?', [static::normalizeStudentId($studentId)])

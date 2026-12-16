@@ -45,6 +45,9 @@ class ModeratorHelperAccountController extends Controller
         if (Helper::studentIdTaken($data['student_id'])) {
             throw ValidationException::withMessages(['student_id' => 'This Student ID already has a Helper account.']);
         }
+        if ($same = Helper::withSameName($data['first_name'], $data['last_name'])) {
+            throw ValidationException::withMessages(['first_name' => 'A Helper named '.$same->full_name.' already exists. Check Manage Team before adding them again.']);
+        }
 
         $adviser = $this->advisers()->firstWhere('id', (int) $data['adviser_id']);
         if (! $adviser) {

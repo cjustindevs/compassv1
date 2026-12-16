@@ -91,4 +91,14 @@ class AdviserHelperAccountTest extends TestCase
         $helperUser = User::factory()->create(['role' => 'helper', 'is_active' => true]);
         $this->actingAs($helperUser)->get(route('adviser.helpers.create'))->assertRoleBlocked();
     }
+
+    public function test_a_helper_with_the_same_name_is_refused(): void
+    {
+        $adviser = $this->adviser();
+        $this->actingAs($adviser)->post(route('adviser.helpers.store'), $this->payload())->assertSessionHasNoErrors();
+        $this->actingAs($adviser)->post(route('adviser.helpers.store'), $this->payload(['first_name' => 'new', 'last_name' => ' Helper ',
+            'email' => 'other.helper@school.edu', 'student_id' => '2023-0002', 'verification_document' => \Illuminate\Http\UploadedFile::fake()->image('c2.png')]))
+            ->assertSessionHasErrors(['first_name' => 'A Helper named New Helper already exists. Check your Helpers before adding them again.']);
+        $this->assertSame(1, \App\Models\Helper::count());
+    }
 }

@@ -58,6 +58,9 @@ class AdviserHelperAccountController extends Controller
         if (Helper::studentIdTaken($data['student_id'])) {
             throw ValidationException::withMessages(['student_id' => 'This Student ID already has a Helper account.']);
         }
+        if ($same = Helper::withSameName($data['first_name'], $data['last_name'])) {
+            throw ValidationException::withMessages(['first_name' => 'A Helper named '.$same->full_name.' already exists. Check your Helpers before adding them again.']);
+        }
         $email = Str::lower(trim($data['email']));
         if (User::whereRaw('LOWER(email) = ?', [$email])->exists() || Helper::whereRaw('LOWER(email) = ?', [$email])->exists()) {
             throw ValidationException::withMessages(['email' => 'This email already belongs to an account. Ask the administrator to link it instead.']);

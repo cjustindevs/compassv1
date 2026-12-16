@@ -21,8 +21,7 @@
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 mt-4">
-            <a class="text-sm text-gray-600 underline" href="{{ route('login') }}">Back to sign in</a>
+        <div class="flex items-center justify-end mt-4">
             <x-primary-button>Email my nickname</x-primary-button>
         </div>
     </form>
