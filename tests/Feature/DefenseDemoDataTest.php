@@ -80,8 +80,7 @@ class DefenseDemoDataTest extends TestCase
         $this->assertStringNotContainsString(DefenseDemoData::LABEL, ReferralAppointment::first()->getRawOriginal('meeting_details'));
         $this->assertTrue(Referral::latest('completed_at')->first()->completed_at->isPast());
         foreach (HelpSeekerEvaluation::all() as $evaluation) {
-            $scores = EvaluationInstrument::scores($evaluation->answers);
-            $this->assertEquals(round(array_sum($scores) / count($scores), 1), $evaluation->overall_score);
+            $this->assertEquals(EvaluationInstrument::overall($evaluation->answers), $evaluation->overall_score);
         }
         $this->actingAs($p)->get(route('professional.dashboard'))->assertOk();
         $this->actingAs($a)->get(route('adviser.referrals'))->assertOk();

@@ -31,7 +31,7 @@
         </div>
     </div>
     <x-ui.explainer title="How {{ $audience === 'helper' ? 'your' : 'the' }} ratings work">
-        <p>All ratings use the same 1–5 scale (5 is best). Seekers rate each session after it ends; older 1–10 ratings are converted to 1–5. {{ $audience === 'helper' ? 'Your' : 'The' }} Adviser scores five skills from session documentation. Only finalized evaluations are counted.</p>
+        <p>All ratings use the same 1–5 scale (5 is best). Seekers answer five questions after each session; each answer is worth 5 points for the best choice down to 1 for the last, and the session's rating is the average of the five. {{ $audience === 'helper' ? 'Your' : 'The' }} Adviser scores five skills from session documentation. Only finalized evaluations are counted.</p>
         <p><strong>Combined rating:</strong> the average of the Seeker and Adviser averages above, or the one that exists.</p>
         <p><strong>Used for matching:</strong> only the latest Adviser evaluation ({{ \App\Support\ScoreFormat::number($summary['latest']) }}) counts, as 30% of {{ $you }} matching score. Workload, specialty, language, availability and experience make up the rest. Seeker feedback is not used for matching.</p>
         <p><strong>Used for growth:</strong> Adviser evaluations set {{ $you }} competency level and training recommendations. Seeker feedback is reviewed by the Adviser during supervision.</p>

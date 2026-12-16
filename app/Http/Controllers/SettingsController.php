@@ -247,7 +247,7 @@ class SettingsController extends Controller
                     'created_at' => $session->created_date?->toDateTimeString(),
 
                     'evaluation' => $session->evaluation ? [
-                        'overall_rating' => $session->evaluation->overall_score,
+                        'overall_rating' => \App\Services\AdviserAnalytics::rating($session->evaluation->overall_score),
                         'comments' => $session->evaluation->comments,
                     ] : null,
                 ];

@@ -931,7 +931,8 @@
                                     <td class="hidden sm:table-cell">{{ $session->start_time ? $session->start_time->diff($session->end_time ?? now())->format('%Hh %Im') : '—' }}</td>
                                     <td>
                                         @if($session->evaluation)
-                                            <span class="stars">@for ($star = 0; $star < (min(5, max(0, (int) round($session->evaluation->overall_score)))); $star++)@endfor<span class="text-gray-300">@for ($star = 0; $star < (5 - min(5, max(0, (int) round($session->evaluation->overall_score)))); $star++)@endfor</span></span>
+                                            @php $seekerRating = \App\Services\AdviserAnalytics::rating($session->evaluation->overall_score); @endphp
+                                            @if($seekerRating !== null)<span>{{ number_format($seekerRating, 1) }} / 5</span>@else<span class="text-gray-400">—</span>@endif
                                         @else
                                             <span class="text-gray-400">—</span>
                                         @endif

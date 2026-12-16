@@ -295,7 +295,7 @@ class SessionController extends Controller
             HelpSeekerEvaluation::create($scores + [
                 'answers'=>$answers,'instrument_version'=>\App\Services\EvaluationInstrument::VERSION,'submitted_at'=>now(),
                 'session_id' => $session->id,
-                'overall_score' => round(array_sum($scores) / count($scores), 1),
+                'overall_score' => \App\Services\EvaluationInstrument::overall($answers),
                 'comments' => $validated['comments'] ?? null,
             ]);
             \App\Services\SupportAudit::record('evaluation_submitted',$session);

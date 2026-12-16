@@ -185,8 +185,9 @@ class ProfileController extends Controller
         $totalMinutes = (int) $completed->sum('duration');
 
         $ratings = $sessions
-            ->map(fn ($s) => $s->evaluation?->overall_score)
-            ->filter(fn ($r) => $r !== null && $r > 0);
+            // Each session's rating on the 1-5 scale (the average of its five answers' points).
+            ->map(fn ($s) => \App\Services\AdviserAnalytics::rating($s->evaluation?->overall_score))
+            ->filter(fn ($r) => $r !== null);
 
         $averageRating = $ratings->count() > 0
             ? round($ratings->sum() / $ratings->count(), 1)

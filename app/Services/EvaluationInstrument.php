@@ -33,6 +33,20 @@ class EvaluationInstrument {
         if (!$values || $answer === null || ($index = array_search($answer, $values, true)) === false) return null;
         return round(5 - 4 * $index / (count($values) - 1), 2);
     }
+    /**
+     * The session's rating: the plain average of the five answers' points (5 for the best choice,
+     * 1 for the last), saved on the 1-10 storage scale so AdviserAnalytics::rating() shows exactly
+     * that average. Null when any answer is not one of the choices.
+     */
+    public static function overall(array $answers): ?float {
+        $points = [];
+        foreach (array_keys(self::OPTIONS) as $key) {
+            $point = self::points($key, is_string($answers[$key] ?? null) ? $answers[$key] : null);
+            if ($point === null) return null;
+            $points[] = $point;
+        }
+        return round(1 + (array_sum($points) / count($points) - 1) * 9 / 4, 2);
+    }
     public static function scores(array $answers): array {
         $scores=[]; foreach(self::OPTIONS as $key=>$values) $scores[$key]=(int)round(10 - 9 * array_search($answers[$key],$values,true)/(count($values)-1)); return $scores;
     }
