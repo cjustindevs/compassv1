@@ -311,6 +311,27 @@ class ProfessionalModuleTest extends TestCase
         ]);
     }
 
+    public function test_reports_count_a_referral_the_professional_completed_in_plain_words(): void
+    {
+        $referral = $this->activeReferralWithConsent();
+        $this->actingAs($this->professionalUser)->post(route('referrals.completion.submit', $referral), [
+            'outcome' => 'Goals reached over six sessions.', 'next_support' => 'none',
+        ])->assertSessionHasNoErrors();
+        $completedAt = $referral->fresh()->completed_at->timezone('Asia/Manila')->format('M d, Y g:i A');
+
+        $page = $this->get(route('professional.reports', ['activity' => 'completed']))->assertOk()
+            ->assertViewHas('analytics', fn ($data) => $data['completed']['total'] === 1)
+            ->assertSee($completedAt)
+            ->assertSee('Counted on the day you completed them')
+            ->getContent();
+        foreach (['Adviser confirmation', 'legacy', 'Legacy', 'Unrecorded'] as $jargon) {
+            $this->assertStringNotContainsString($jargon, $page);
+        }
+        $csv = $this->get(route('professional.reports.export', ['activity' => 'completed']))->streamedContent();
+        $this->assertStringContainsString('Completed', $csv);
+        $this->assertStringNotContainsString('Adviser-confirmed', $csv);
+    }
+
     public function test_professional_reports_are_tables_and_charts_stay_on_the_dashboard(): void
     {
         $reports = $this->actingAs($this->professionalUser)->get(route('professional.reports'))->assertOk()->getContent();
@@ -469,8 +490,8 @@ class ProfessionalModuleTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('Performance Reports');
-        $response->assertSee('Total Referrals');
-        $response->assertSee('Acceptance Rate');
+        $response->assertSee('Referrals received');
+        $response->assertSee('Referrals accepted');
     }
 
     public function test_report_export_returns_csv(): void

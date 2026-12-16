@@ -25,7 +25,7 @@
     <script src="{{ asset('js/sidebar-rail.js') }}?v={{ filemtime(public_path('js/sidebar-rail.js')) }}" defer></script>
     @auth
         @unless(($embeddedScreen ?? false) || request()->routeIs('home', 'login', 'register', 'seeker.register', 'seeker.consent', 'password.*', 'verification.*'))
-        <meta name="compass-notices" content="{{ json_encode(['user'=>auth()->id(),'feed'=>route('notifications.feed'),'interval'=>in_array(auth()->user()->role,['adviser','moderator','professional']) ? 2000 : 5000,'center'=>route('notifications')]) }}">
+        <meta name="compass-notices" content="{{ json_encode(['user'=>auth()->id(),'feed'=>route('notifications.feed'),'center'=>route('notifications')]) }}">
         <script>window.CompassNoticesEnabled = true;</script>
         <link rel="stylesheet" href="{{ asset('css/live-notifications.css') }}?v={{ filemtime(public_path('css/live-notifications.css')) }}">
         <script src="{{ asset('js/notification-presentation.js') }}?v={{ filemtime(public_path('js/notification-presentation.js')) }}" defer></script>
@@ -64,4 +64,6 @@
         @endif
         @endunless
     @endauth
+    {{-- Last, so printing and Save as PDF show only the page's content (see the file's notes). --}}
+    <link rel="stylesheet" media="print" href="{{ asset('css/compass-print.css') }}?v={{ filemtime(public_path('css/compass-print.css')) }}">
 @endonce

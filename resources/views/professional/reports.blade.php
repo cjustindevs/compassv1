@@ -198,7 +198,7 @@
                 <div>
                     <h1 class="text-xl md:text-2xl font-bold text-gray-800">Performance Reports</h1>
                     <p class="text-sm text-gray-500 hidden sm:block">
-                        Review authorized referral records and recorded outcomes
+                        Referrals you received, completed and closed
                     </p>
                 </div>
             </div>
@@ -223,24 +223,24 @@
                 <a class="analytics-button" href="{{ route('professional.dashboard', $dates) }}">View dashboard charts</a>
             </form>
             @if($errors->any())<div class="analytics-feedback" role="alert">@foreach($errors->all() as $error)<p>{{ $error }}</p>@endforeach</div>@endif
-            <p class="analytics-period-caption">{{ $dates['from'] }} – {{ $dates['to'] }} · Philippine Time. The status filter applies to all measures and records. Each measure uses its named event date; the table uses your selected date basis.</p>
+            <p class="analytics-period-caption">{{ \Illuminate\Support\Carbon::parse($dates['from'])->format('M j, Y') }} to {{ \Illuminate\Support\Carbon::parse($dates['to'])->format('M j, Y') }} (Philippine Time). The status filter applies to the figures and the table.</p>
             <dl class="analytics-measures">
-                <div><dt>Total Referrals Received</dt><dd>{{ number_format($analytics['received']['total']) }}<small>Notification date; legacy creation fallback</small></dd></div>
-                <div><dt>Completed Referrals</dt><dd>{{ number_format($analytics['completed']['total']) }}<small>Adviser confirmation date; may have been received earlier</small></dd></div>
-                <div><dt>Closed Referrals</dt><dd>{{ number_format($analytics['closed']) }}<small>Closed status and recorded closure date</small></dd></div>
-                <div><dt>Average Acceptance Time</dt><dd>{{ $analytics['response_hours'] === null ? 'No data' : ($analytics['response_hours'] < 1 ? round($analytics['response_hours'] * 60, 1).' min' : round($analytics['response_hours'], 1).' h') }}<small>{{ $analytics['response_samples'] }} valid acceptances in period</small></dd></div>
+                <div><dt>Referrals received</dt><dd>{{ number_format($analytics['received']['total']) }}<small>Counted on the day they reached you</small></dd></div>
+                <div><dt>Referrals completed</dt><dd>{{ number_format($analytics['completed']['total']) }}<small>Counted on the day you completed them</small></dd></div>
+                <div><dt>Referrals accepted</dt><dd>{{ number_format($analytics['accepted']) }}<small>{{ $analytics['acceptance_rate'] === null ? 'No referrals received in this period' : $analytics['acceptance_rate'].'% of the referrals you received' }}</small></dd></div>
+                <div><dt>Average time to accept</dt><dd>{{ $analytics['response_hours'] === null ? 'No data' : ($analytics['response_hours'] < 1 ? round($analytics['response_hours'] * 60, 1).' min' : round($analytics['response_hours'], 1).' h') }}<small>From {{ $analytics['response_samples'] }} {{ \Illuminate\Support\Str::plural('referral', $analytics['response_samples']) }} you accepted</small></dd></div>
             </dl>
-            <details class="analytics-definitions"><summary>Calculations and data coverage</summary>
-                <p>Received uses professional notification dates. {{ $analytics['legacy_received'] }} records in this period use legacy creation dates because no notification timestamp exists. Completion uses the recorded Adviser confirmation time. {{ $analytics['legacy_completions_without_confirmation'] }} legacy finished records have no confirmation evidence and are excluded from confirmed totals. Closed-only records remain separate.</p>
-                <p>Acceptance Rate: {{ $analytics['acceptance_rate'] === null ? 'No data' : $analytics['acceptance_rate'].'%' }}. {{ $analytics['accepted'] }} of {{ $analytics['received']['total'] }} referrals received in this period have a recorded acceptance. This is a received-referral cohort, not a rate of decisions made in this period.</p>
-                <p>Acceptance time measures professional notification to recorded acceptance; missing, negative, and future intervals are excluded. {{ $analytics['missing_completion_dates'] }} historical finished records lack usable completion dates and are excluded from completion totals. Archived cases remain in authorized history.</p>
-                <p>Charts and Reports use the same sources. CSV includes all matching table records and the same filters. Printing includes only the current page; use CSV for the full filtered dataset.</p>
+            <details class="analytics-definitions"><summary>How these figures are counted</summary>
+                <p>Received counts referrals by the day they were sent to you.@if($analytics['legacy_received']) For {{ $analytics['legacy_received'] }} older {{ \Illuminate\Support\Str::plural('referral', $analytics['legacy_received']) }} with no record of that day, the day the referral was made is used instead.@endif</p>
+                <p>Completed counts referrals by the day you completed them. Referrals that ended without being completed are listed when you show referrals closed in this period.@if($analytics['missing_completion_dates']) {{ $analytics['missing_completion_dates'] }} older completed {{ \Illuminate\Support\Str::plural('referral', $analytics['missing_completion_dates']) }} have no completion date and are not counted.@endif</p>
+                <p>Accepted counts referrals received in this period that you have accepted. Time to accept runs from when a referral reached you to when you accepted it.</p>
+                <p>Printing includes only the page you are on. Export CSV includes every matching record.</p>
             </details>
             {{-- QA: Reports are tables; the same charts are on the Dashboard. --}}
             <p class="analytics-period-caption">Charts for referrals received, acceptance, status and outcomes are on your <a class="link hf-inline-link" href="{{ route('professional.dashboard') }}">Dashboard</a>.</p>
             <div class="card analytics-report-table">
                 <div class="card-header"><h3>Referral records</h3><span class="text-sm text-gray-500">{{ number_format($records->total()) }} matching records</span></div>
-                <p class="analytics-period-caption">Date basis: {{ ucfirst($filters['activity']) }} · Status: {{ isset($filters['status']) && $filters['status'] ? Str::headline($filters['status']) : 'All authorized statuses' }}</p>
+                <p class="analytics-period-caption">Showing referrals {{ ['received' => 'received', 'completed' => 'completed', 'closed' => 'closed'][$filters['activity']] }} in this period. Status: {{ isset($filters['status']) && $filters['status'] ? Str::headline($filters['status']) : 'all' }}.</p>
                 <div class="analytics-table-scroll" role="region" aria-label="Filtered referral records" tabindex="0">
                     <table><thead><tr><th scope="col">Reference</th><th scope="col">Seeker alias</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col">Received</th><th scope="col">Completed</th><th scope="col">Closed</th><th scope="col" class="no-print">Action</th></tr></thead><tbody>
                         @forelse($records as $referral)
@@ -249,7 +249,7 @@
                                 $completedAt = $referral->confirmed_completion_at;
                                 $closedAt = $referral->status === 'closed' ? $referral->closed_date : null;
                             @endphp
-                            <tr><td>#{{ $referral->id }}</td><td>{{ $referral->session?->seeker?->generated_alias ?? 'Anonymous' }}</td><td>{{ ucfirst($referral->priority_level) }}</td><td>{{ Str::headline($referral->status) }}</td><td>{{ $receivedAt?->timezone('Asia/Manila')->format('M d, Y g:i A') ?? 'Unrecorded' }}@if(!$referral->professional_notified_at)<br><small>Legacy creation date</small>@endif</td><td>{{ $completedAt?->timezone('Asia/Manila')->format('M d, Y g:i A') ?? 'Unrecorded' }}</td><td>{{ $closedAt?->timezone('Asia/Manila')->format('M d, Y g:i A') ?? 'Unrecorded' }}</td><td class="no-print"><a class="analytics-button" href="{{ route('professional.referral.show', $referral->id) }}">View</a></td></tr>
+                            <tr><td>#{{ $referral->id }}</td><td>{{ $referral->session?->seeker?->generated_alias ?? 'Anonymous' }}</td><td>{{ ucfirst($referral->priority_level) }}</td><td>{{ Str::headline($referral->status) }}</td><td>{{ $receivedAt?->timezone('Asia/Manila')->format('M d, Y g:i A') ?? 'Not recorded' }}@if(!$referral->professional_notified_at)<br><small>Day the referral was made</small>@endif</td><td>{!! $completedAt ? e($completedAt->timezone('Asia/Manila')->format('M d, Y g:i A')) : '<span aria-label="Not yet">—</span>' !!}</td><td>{!! $closedAt ? e($closedAt->timezone('Asia/Manila')->format('M d, Y g:i A')) : '<span aria-label="Not closed">—</span>' !!}</td><td class="no-print"><a class="analytics-button" href="{{ route('professional.referral.show', $referral->id) }}">View</a></td></tr>
                         @empty
                             <tr><td colspan="8">No referrals match these filters. Try a different date range or status.</td></tr>
                         @endforelse

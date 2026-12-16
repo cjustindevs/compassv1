@@ -1,0 +1,59 @@
+/*
+ * Printing and "Save as PDF" for every signed-in page, loaded last so it wins over screen and phone rules.
+ * Paper is narrower than a tablet, so without this the phone layout applies: tables turn into cards and
+ * the menu, bell, filters and buttons print. Here the page keeps only its content, and tables stay tables
+ * that fit the page width.
+ */
+@media print {
+    @page { margin: 12mm 10mm; }
+
+    html, body { background: #fff !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+    /* Controls that do nothing on paper. */
+    .sidebar, aside#sidebar, .admin-sidebar, .sidebar-overlay, .mobile-appbar, .hamburger, #hamburgerBtn,
+    .ui-bellbar, .ui-bell, [data-notification-slot], .compass-notice-root, .ui-skip-link, .no-print,
+    .ui-page-actions, .ui-dropdown, .ui-pagination-size, .ui-pagination-pills, .pagination, nav[aria-label="Pagination"] ul,
+    main form[method="GET"], main form[method="get"], .analytics-period-form, [role="tablist"], .ui-tabs,
+    th.ui-actions, td.ui-actions, .pwa-banner, #pwaInstallBanner, .compass-toast, .toast-container,
+    .ui-emergency-strip, .admin-header, .admin-search, .admin-report-navigation, .admin-button,
+    main button, main .btn, main .btn-primary, main .btn-secondary, main .btn-outline, main .analytics-button {
+        display: none !important;
+    }
+
+    /* The content uses the whole page. */
+    .main-content, #compass-main-content, .workspace-content, .admin-main, .admin-content {
+        margin: 0 !important; padding: 0 !important; width: auto !important; max-width: none !important; min-height: 0 !important;
+    }
+    .card, .ui-card, .stat-card, .analytics-measures > div { box-shadow: none !important; transform: none !important; }
+    .stat-card, .analytics-measures > div, .ui-card > header { break-inside: avoid; }
+
+    /* Tables stay tables, fit the page and never scroll or clip. */
+    :is(.ui-table, .ui-table-scroll, .analytics-table-scroll, .table-container, .table-wrap, .table-wrapper, .table-responsive, .overflow-x-auto) {
+        overflow: visible !important; max-width: 100% !important;
+    }
+    main table, .main-content table {
+        display: table !important; width: 100% !important; min-width: 0 !important; table-layout: auto !important;
+        border-collapse: collapse !important; font-size: 11px !important;
+    }
+    main table thead, .main-content table thead {
+        display: table-header-group !important; position: static !important; width: auto !important; height: auto !important;
+        overflow: visible !important; clip: auto !important; white-space: normal !important;
+    }
+    main table tbody, .main-content table tbody { display: table-row-group !important; }
+    main table tr, .main-content table tr {
+        display: table-row !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; break-inside: avoid;
+    }
+    main table :is(th, td), .main-content table :is(th, td) {
+        display: table-cell !important; height: auto !important; padding: 5px 6px !important; border: 0 !important;
+        border-bottom: 1px solid #d1d5db !important; white-space: normal !important; overflow-wrap: break-word !important; word-break: normal !important; vertical-align: top; text-align: left !important;
+    }
+    main table td[data-label]::before, .main-content table td[data-label]::before { display: none !important; content: none !important; }
+
+    /* Row actions (View, Edit) and their column heading; a box that only held the filters. */
+    :is(main, .main-content) table :is(th, td):is(.ui-actions, .no-print),
+    :is(main, .main-content) table:has(td.ui-actions:last-child) thead th:last-child,
+    :is(main, .main-content) :has(> form[method="GET"]:only-child) { display: none !important; }
+
+    a { color: inherit !important; text-decoration: none !important; }
+}
