@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class StaffInvitation extends Model
 {
     /** Roles that join COMPASS by invitation. Helpers and Moderators are added by staff inside the system. */
+    // Advisers may invite Psychology Professionals only; an Administrator approves those accounts.
     public const ROLES = ['adviser', 'professional', 'admin'];
 
     /** Hours => label, shown in the Invite staff form. */
@@ -28,6 +29,7 @@ class StaffInvitation extends Model
         'sent_at' => 'datetime',
         'accepted_at' => 'datetime',
         'revoked_at' => 'datetime',
+        'requires_approval' => 'boolean',
     ];
 
     public static function hashToken(string $token): string

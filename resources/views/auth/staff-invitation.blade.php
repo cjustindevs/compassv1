@@ -44,7 +44,11 @@
         </form>
     @else
         <h1 class="auth-title">Complete your registration</h1>
-        <p class="auth-intro">You were invited to COMPASS. Add your name and choose a password. Your account is ready as soon as you finish.</p>
+        @if ($invitation->requires_approval)
+            <p class="auth-intro">{{ $invitation->inviter?->name ? 'Adviser '.$invitation->inviter->name : 'An Adviser' }} invited you to COMPASS. Add your name, your license number and a password. An Administrator checks your license, then approves your account.</p>
+        @else
+            <p class="auth-intro">You were invited to COMPASS. Add your name and choose a password. Your account is ready as soon as you finish.</p>
+        @endif
 
         @error('invitation')<div class="invite-notice" role="alert">{{ $message }}</div>@enderror
 
@@ -62,6 +66,11 @@
             </div>
             @error('first_name')<span class="invite-error" role="alert">{{ $message }}</span>@enderror
             @error('last_name')<span class="invite-error" role="alert">{{ $message }}</span>@enderror
+
+            @if ($invitation->requires_approval)
+                <label class="invite-field" for="inviteLicense">Professional license number<input id="inviteLicense" name="license_number" value="{{ old('license_number') }}" maxlength="60" autocomplete="off" required aria-describedby="inviteLicenseHelp"><small id="inviteLicenseHelp">For example, your PRC license number. Only Administrators and Advisers see it.</small></label>
+                @error('license_number')<span class="invite-error" role="alert">{{ $message }}</span>@enderror
+            @endif
 
             <input type="hidden" name="username" value="{{ $invitation->email }}" autocomplete="username">
             <label class="invite-field" for="invitePassword">Password<input id="invitePassword" type="password" name="password" autocomplete="new-password" required><small>At least 8 characters with upper and lower case letters, a number and a symbol.</small></label>

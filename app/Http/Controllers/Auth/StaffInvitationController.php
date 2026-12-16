@@ -42,12 +42,15 @@ class StaffInvitationController extends Controller
         $data = $request->validate([
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
+            'license_number' => [$invitation->requires_approval ? 'required' : 'nullable', 'string', 'max:60'],
             'password' => ['required', 'confirmed', Password::defaults()],
-        ]);
+        ], ['license_number.required' => 'Enter your professional license number. An Administrator checks it before your account is approved.']);
         $this->invitations->accept($invitation, $data, $request);
 
         return redirect()->route('login')->withInput(['email' => $invitation->email])
-            ->with('status', 'Your account is ready. Sign in with your email and the password you just set.');
+            ->with('status', $invitation->requires_approval
+                ? 'Your account request is waiting for an Administrator to approve it. We will email you once it is approved.'
+                : 'Your account is ready. Sign in with your email and the password you just set.');
     }
 
     private function page(array $data, int $status = 200): Response

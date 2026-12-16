@@ -464,6 +464,11 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::get('/moderators', [\App\Http\Controllers\Adviser\AdviserModeratorAccountController::class, 'index'])->name('moderators');
     Route::get('/moderators/create', [\App\Http\Controllers\Adviser\AdviserModeratorAccountController::class, 'create'])->name('moderators.create');
     Route::post('/moderators', [\App\Http\Controllers\Adviser\AdviserModeratorAccountController::class, 'store'])->middleware('throttle:10,1')->name('moderators.store');
+    // Advisers invite Psychology Professionals; an Administrator approves each account.
+    Route::get('/professionals', [\App\Http\Controllers\Adviser\AdviserProfessionalController::class, 'index'])->name('professionals');
+    Route::post('/professionals/invitations', [\App\Http\Controllers\Adviser\AdviserProfessionalController::class, 'invite'])->middleware('throttle:10,60')->name('professionals.invite');
+    Route::post('/professionals/invitations/{invitation}/resend', [\App\Http\Controllers\Adviser\AdviserProfessionalController::class, 'resend'])->whereNumber('invitation')->middleware('throttle:10,60')->name('professionals.resend');
+    Route::post('/professionals/invitations/{invitation}/revoke', [\App\Http\Controllers\Adviser\AdviserProfessionalController::class, 'revoke'])->whereNumber('invitation')->middleware('throttle:30,1')->name('professionals.revoke');
     Route::get('/helpers/export', [AdviserHelperController::class, 'export'])->name('helpers.export');
     Route::post('/helpers/reassign', [AdviserHelperController::class, 'reassignHelpers'])->name('helpers.reassign');
     Route::get('/helpers/availability', [AdviserHelperController::class, 'availability'])->name('helpers.availability');

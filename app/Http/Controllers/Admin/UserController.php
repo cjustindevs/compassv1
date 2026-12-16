@@ -58,7 +58,10 @@ class UserController extends Controller
             // Choices for "who takes over" when an Adviser is deactivated.
             'activeAdvisers' => Adviser::whereHas('user', fn ($q) => $q->where('role', 'adviser')->where('is_active', true))->withCount('helpers')->orderBy('first_name')->get(),
             // Requests sent through the old public sign-up page, kept until each is decided.
-            'pendingRequests' => User::where('approval_status', 'pending')->oldest()->oldest('id')->get(),
+            'pendingRequests' => $pending = User::where('approval_status', 'pending')->oldest()->oldest('id')->get(),
+            // Professionals invited by an Adviser: who invited them and the license to check.
+            'pendingInvitations' => StaffInvitation::whereIn('user_id', $pending->pluck('id'))->where('requires_approval', true)->with('inviter:id,name')->get()->keyBy('user_id'),
+            'pendingLicenses' => \App\Models\PsychologyProfessional::whereIn('user_account_id', $pending->pluck('id'))->pluck('license_number', 'user_account_id'),
             'tab' => ($filters['tab'] ?? null) === 'invitations' ? 'invitations' : 'directory',
             // Not yet used or revoked. Expired ones stay listed so they can be resent.
             'invitations' => StaffInvitation::open()->with('inviter:id,name')->orderBy('expires_at')->get(),
@@ -190,12 +193,23 @@ class UserController extends Controller
                         'link' => '/admin/users?role=admin']);
                 }
             }
+            $this->tellInvitingAdviser($user, 'Professional approved', $actor->name.' approved '.$user->name.'\'s '.$role.' account. They can sign in now.');
             $auditLogger->record($actor, 'account_request_approved', 'users', 'Account request approved: '.$role, $request, $user);
 
             return true;
         });
 
         return back()->with($approved ? 'success' : 'error', $approved ? 'Request approved. '.$user->name.' can sign in now.' : 'This request was already handled.');
+    }
+
+    /** An Adviser who invited this person is told what the Administrator decided. */
+    private function tellInvitingAdviser(User $user, string $title, string $message): void
+    {
+        $invitation = StaffInvitation::where('user_id', $user->id)->where('requires_approval', true)->with('inviter')->latest('id')->first();
+        if ($invitation?->inviter && $invitation->inviter->role === 'adviser') {
+            Notification::create(['user_account_id' => $invitation->inviter->id, 'notification_type' => 'system', 'title' => $title,
+                'message' => $message, 'link' => '/adviser/professionals']);
+        }
     }
 
     public function reject(Request $request, User $user, AuditLogger $auditLogger): RedirectResponse
@@ -214,6 +228,7 @@ class UserController extends Controller
             $role = User::ROLE_LABELS[$user->role] ?? Str::headline($user->role);
             app(StaffMailService::class)->enqueue($user, 'staff-rejected-'.$user->id, 'COMPASS - Account request',
                 'Your request for a '.$role.' account was not approved.'.($note ? ' Note from the Administrator: '.$note : '').' Contact the COMPASS Administrator if you think this is a mistake.');
+            $this->tellInvitingAdviser($user, 'Professional not approved', $actor->name.' did not approve '.$user->name.'\'s '.$role.' account.'.($note ? ' Note: '.$note : ''));
             $auditLogger->record($actor, 'account_request_rejected', 'users', 'Account request rejected: '.$role, $request, $user);
 
             return true;

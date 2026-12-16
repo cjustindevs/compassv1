@@ -19,7 +19,9 @@ use Illuminate\Validation\ValidationException;
 /**
  * Staff invitation workflow: an Administrator invites an Adviser, Psychology Professional or
  * Administrator by email; the person opens the single-use link, sets their name and password,
- * and the account is active right away. Every step is written to the audit log.
+ * and the account is active right away. An Adviser may invite Psychology Professionals: they
+ * also give their license number, and the account waits for an Administrator to approve it.
+ * Every step is written to the audit log.
  */
 class StaffInvitationService
 {
@@ -38,7 +40,7 @@ class StaffInvitationService
     {
         $email = Str::lower(trim($email));
         [$invitation, $token] = DB::transaction(function () use ($admin, $email, $role, $hours) {
-            $this->assertActiveAdmin($admin);
+            $actor = $this->assertCanInvite($admin, $role);
             if ($this->emailHasAccount($email)) {
                 throw ValidationException::withMessages(['email' => 'This email already has a COMPASS account. Find it in the User directory.']);
             }
@@ -54,6 +56,7 @@ class StaffInvitationService
             $invitation = StaffInvitation::create([
                 'email' => $email, 'role' => $role, 'token_hash' => StaffInvitation::hashToken($token),
                 'valid_hours' => $hours, 'expires_at' => now()->addHours($hours), 'invited_by' => $admin->id,
+                'requires_approval' => $actor->role !== 'admin',
             ]);
 
             return [$invitation, $token];
@@ -79,8 +82,8 @@ class StaffInvitationService
     public function resend(User $admin, StaffInvitation $invitation, ?Request $request = null): array
     {
         [$invitation, $token] = DB::transaction(function () use ($admin, $invitation) {
-            $this->assertActiveAdmin($admin);
             $invitation = StaffInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
+            $this->assertCanManage($admin, $invitation);
             if ($invitation->accepted_at || $invitation->revoked_at) {
                 throw ValidationException::withMessages(['invitation' => 'This invitation was already '.($invitation->accepted_at ? 'used' : 'revoked').'.']);
             }
@@ -88,8 +91,9 @@ class StaffInvitationService
                 throw ValidationException::withMessages(['invitation' => 'This email already has a COMPASS account.']);
             }
             $token = Str::random(64);
+            // An Adviser's invitation keeps its Adviser when an Administrator resends it, so it still needs approval and shows who asked.
             $invitation->update(['token_hash' => StaffInvitation::hashToken($token), 'expires_at' => now()->addHours($invitation->valid_hours),
-                'invited_by' => $admin->id, 'sent_at' => null, 'delivery_failure' => null]);
+                'invited_by' => $invitation->requires_approval ? $invitation->invited_by : $admin->id, 'sent_at' => null, 'delivery_failure' => null]);
 
             return [$invitation, $token];
         });
@@ -105,8 +109,8 @@ class StaffInvitationService
     public function revoke(User $admin, StaffInvitation $invitation, ?Request $request = null): bool
     {
         return DB::transaction(function () use ($admin, $invitation, $request) {
-            $this->assertActiveAdmin($admin);
             $invitation = StaffInvitation::whereKey($invitation->id)->lockForUpdate()->firstOrFail();
+            $this->assertCanManage($admin, $invitation);
             if ($invitation->accepted_at || $invitation->revoked_at) {
                 return false;
             }
@@ -120,7 +124,7 @@ class StaffInvitationService
 
     /**
      * Why a link cannot be used, or null when it can. Links stop working when the Administrator
-     * who sent them is deactivated, so a removed Administrator cannot leave working invitations.
+     * or Adviser who sent them is deactivated, so a removed staff member cannot leave working invitations.
      */
     public function problem(?StaffInvitation $invitation): ?string
     {
@@ -133,11 +137,11 @@ class StaffInvitationService
         }
         $inviter = $invitation->inviter;
 
-        return $inviter && $inviter->is_active && $inviter->role === 'admin' ? null : 'inviter_inactive';
+        return $inviter && $inviter->is_active && $this->mayInvite($inviter, $invitation->role) ? null : 'inviter_inactive';
     }
 
     /**
-     * @param  array{first_name: string, last_name: string, password: string}  $data
+     * @param  array{first_name: string, last_name: string, password: string, license_number?: ?string}  $data
      */
     public function accept(StaffInvitation $invitation, array $data, ?Request $request = null): User
     {
@@ -153,16 +157,36 @@ class StaffInvitationService
                 }
                 $first = trim($data['first_name']);
                 $last = trim($data['last_name']);
+                $pending = (bool) $invitation->requires_approval;
                 $user = User::create([
                     'name' => $first.' '.$last, 'email' => $email, 'password' => $data['password'], 'role' => $invitation->role,
                     // The link went to this address, so opening it confirms the email.
-                    'is_active' => true, 'email_verified_at' => now(),
-                    'approval_status' => 'approved', 'approved_by' => $invitation->invited_by, 'approved_at' => now(),
+                    'is_active' => ! $pending, 'email_verified_at' => now(),
+                    'approval_status' => $pending ? 'pending' : 'approved',
+                    'approved_by' => $pending ? null : $invitation->invited_by, 'approved_at' => $pending ? null : now(),
                 ]);
-                (self::PROFILE_MODELS[$invitation->role])::create(['user_account_id' => $user->id, 'first_name' => $first, 'last_name' => $last, 'email' => $email]);
+                $license = trim((string) ($data['license_number'] ?? '')) ?: null;
+                (self::PROFILE_MODELS[$invitation->role])::create(['user_account_id' => $user->id, 'first_name' => $first, 'last_name' => $last, 'email' => $email]
+                    + ($invitation->role === 'professional' && $license ? ['license_number' => $license] : []));
                 $invitation->update(['accepted_at' => now(), 'user_id' => $user->id]);
 
                 $role = $invitation->roleLabel();
+                if ($pending) {
+                    $adviser = $invitation->inviter;
+                    if ($adviser) {
+                        Notification::create(['user_account_id' => $adviser->id, 'notification_type' => 'system', 'title' => 'Invitation accepted',
+                            'message' => $user->name.' finished registering as '.$role.'. An Administrator checks their license before they can sign in.',
+                            'link' => '/adviser/professionals']);
+                    }
+                    foreach (User::where('role', 'admin')->where('is_active', true)->pluck('id') as $adminId) {
+                        Notification::create(['user_account_id' => $adminId, 'notification_type' => 'system', 'title' => 'Professional waiting for approval',
+                            'message' => 'Adviser '.($adviser?->name ?? 'unknown').' invited a Professional. Check their license and approve.',
+                            'link' => '/admin/users?status=pending']);
+                    }
+                    $this->audit->record($user, 'staff_invitation_accepted', 'users', 'Invitation accepted: '.$role.' ('.$email.'), waiting for Administrator approval', $request, $invitation);
+
+                    return $user;
+                }
                 Notification::create(['user_account_id' => $user->id, 'notification_type' => 'system', 'title' => 'Welcome to COMPASS',
                     'message' => 'Your '.$role.' account is ready.', 'link' => '/dashboard']);
                 $recipients = $invitation->role === 'admin'
@@ -237,10 +261,25 @@ class StaffInvitationService
         return $reason;
     }
 
-    private function assertActiveAdmin(User $admin): void
+    /** Administrators invite any staff role; Advisers invite Psychology Professionals only. */
+    public function mayInvite(User $actor, string $role): bool
     {
-        $actor = User::whereKey($admin->id)->lockForUpdate()->first();
-        abort_unless($actor && $actor->is_active && $actor->role === 'admin', 403);
+        return $actor->role === 'admin' || ($actor->role === 'adviser' && $role === 'professional');
+    }
+
+    private function assertCanInvite(User $actor, string $role): User
+    {
+        $fresh = User::whereKey($actor->id)->lockForUpdate()->first();
+        abort_unless($fresh && $fresh->is_active && $this->mayInvite($fresh, $role), 403);
+
+        return $fresh;
+    }
+
+    /** Administrators manage every invitation; an Adviser only the Professional invitations they sent. */
+    private function assertCanManage(User $actor, StaffInvitation $invitation): void
+    {
+        $fresh = $this->assertCanInvite($actor, $invitation->role);
+        abort_unless($fresh->role === 'admin' || (int) $invitation->invited_by === (int) $fresh->id, 403);
     }
 
     private function tellOtherAdmins(User $admin, string $title, string $message): void

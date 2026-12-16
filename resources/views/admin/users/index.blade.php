@@ -87,8 +87,15 @@
                 <li class="account-request" data-account-request>
                     <div class="account-request-who">
                         <strong>{{ $pending->name }} @if ($pending->role === 'admin')<span class="account-request-flag">Administrator access</span>@endif</strong>
-                        <small>{{ $pending->email }} (confirmed with a code)</small>
+                        @php $invitedBy = $pendingInvitations[$pending->id] ?? null; @endphp
+                        <small>{{ $pending->email }} ({{ $invitedBy ? 'confirmed through the invitation email' : 'confirmed with a code' }})</small>
                         <small>{{ \App\Models\User::ROLE_LABELS[$pending->role] ?? $pending->role }} · requested {{ $pending->created_at?->timezone('Asia/Manila')->format('M j, Y g:i A') }}</small>
+                        @if ($invitedBy)
+                            <small>Invited by Adviser {{ $invitedBy->inviter?->name ?? '(account removed)' }}</small>
+                        @endif
+                        @if ($pending->role === 'professional')
+                            <small>License number: <strong>{{ $pendingLicenses[$pending->id] ?? 'Not given' }}</strong></small>
+                        @endif
                     </div>
                     <div class="account-request-actions">
                         <form method="POST" action="{{ route('admin.users.approve', $pending) }}" data-single-submit>@csrf<button class="admin-button admin-button-primary" type="submit" aria-label="Approve {{ $pending->name }}">Approve</button></form>
