@@ -391,6 +391,12 @@
         <!-- Step Indicator -->
         @include('request.partials.progress', ['currentStep'=>3])
 
+        @foreach(['success', 'info'] as $flashKey)
+            @if(session($flashKey))
+                <div role="status" style="padding:14px 16px;background:#eaf8f0;border:1px solid #d4eee0;border-radius:12px;margin-bottom:16px;color:#163B2D;">{{ session($flashKey) }}</div>
+            @endif
+        @endforeach
+
         <!-- ─── MATCHING CARD ─── -->
         <div class="form-card">
             @include('request.partials.queue-review')

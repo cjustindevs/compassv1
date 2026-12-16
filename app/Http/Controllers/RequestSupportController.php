@@ -300,10 +300,20 @@ class RequestSupportController extends Controller
         if (! $session) {
             return redirect()->route('request.screening');
         }
+        // The Seeker's page can still show Decline after the Helper accepted or started; say so
+        // instead of reporting a decline that did not happen.
+        if ($session->isActive()) {
+            return redirect()->route('request.matching')->with('info', 'Your Helper already started the session, so it can no longer be declined.');
+        }
         if (! $session->isHelperAssigned()) {
             return redirect()->route('request.matching');
         }
-        app(HelperWorkflowMaintenance::class)->releaseRecommendation($session, 'declined_by_seeker');
+        if (! $session->helper_accepted_at) {
+            app(HelperWorkflowMaintenance::class)->releaseRecommendation($session, 'declined_by_seeker');
+        }
+        if ($session->fresh()->isHelperAssigned()) {
+            return redirect()->route('request.matching')->with('info', 'Your Helper already accepted your request, so it can no longer be declined. Chat opens when they start the session.');
+        }
 
         return redirect()->route('request.matching')->with('success', 'Helper declined. You stay in the queue and another available helper will be matched.');
     }

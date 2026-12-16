@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.Echo.private(`moderator.${userId}`)
-        .listen('ModeratorAlert', (event) => {
+        .listen('.ModeratorAlert', (event) => {
             showToast(event.title || 'New alert', event.message || '', event.link || null, 'Open');
 
             if (event.type === 'emergency') {
@@ -33,7 +33,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 refreshModeratorStats();
             }
         })
-        .listen('QueueUpdated', (event) => {
+        .listen('.QueueUpdated', (event) => {
             const el = (id) => document.getElementById(id);
             if (el('statWaiting') && event.waiting !== undefined) el('statWaiting').textContent = event.waiting;
             if (el('statAssigned') && event.assigned !== undefined) el('statAssigned').textContent = event.assigned;

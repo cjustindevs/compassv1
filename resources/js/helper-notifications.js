@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.Echo.private(`helper.${userId}`)
-        .listen('NewCaseAssigned', (event) => {
+        .listen('.NewCaseAssigned', (event) => {
             incrementBadge('caseBadge');
             incrementBadge('notifBadge');
 
@@ -28,7 +28,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 event.link || '/helper/cases'
             );
         })
-        .listen('SessionEnded', (event) => {
+        .listen('.SessionEnded', (event) => {
             // The room controller alone handles completion for its own session.
             if (document.getElementById('sessionId')) return;
             showToast(
@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
         })
-        .listen('ReferralApproved', (event) => {
+        .listen('.ReferralApproved', (event) => {
             incrementBadge('notifBadge');
 
             showToast(
@@ -48,7 +48,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 event.link || '/helper/cases'
             );
         })
-        .listen('EvaluationCompleted', (event) => {
+        .listen('.EvaluationCompleted', (event) => {
             incrementBadge('notifBadge');
 
             showToast(

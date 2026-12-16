@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.Echo.private(`seeker.${userId}`)
-        .listen('CaseAccepted', (event) => {
+        .listen('.CaseAccepted', (event) => {
             showToast(
                 ' Session Accepted!',
                 event.message || 'A helper accepted your request. You can now start chatting.',
@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 2500);
             }
         })
-        .listen('CaseDeclined', (event) => {
+        .listen('.CaseDeclined', (event) => {
             showToast(
                 'Helper Unavailable',
                 event.message || 'A helper was unable to take your request. We are looking for another helper.',
@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 2500);
             }
         })
-        .listen('NewHelperAssigned', (event) => {
+        .listen('.NewHelperAssigned', (event) => {
             showToast(
                 'New Helper Assigned',
                 `${event.helper_name || 'A new helper'} has been assigned to your request.`,
@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 }, 3000);
             }
         })
-        .listen('SessionEnded', (event) => {
+        .listen('.SessionEnded', (event) => {
             // The room controller alone handles completion for its own session.
             if (document.getElementById('sessionId')) return;
             showToast(

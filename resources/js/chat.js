@@ -143,19 +143,19 @@ class ChatApp {
         this.channel
             .subscribed(() => { this.channelReady = true; this.loadMessages(false); })
             .error(() => { this.channelReady = false; this.loadMessages(false); })
-            .listen('MessageSent', (event) => {
+            .listen('.MessageSent', (event) => {
                 this.appendMessage(event);
             })
-            .listen('MessageReactionsUpdated', (event) => {
+            .listen('.MessageReactionsUpdated', (event) => {
                 this.reactions.update(event.message_id, event.reactions);
             })
             .listenForWhisper('typing', (event) => {
                 this.showTyping(!!event.typing);
             })
-            .listen('SessionEnded', (event) => {
+            .listen('.SessionEnded', (event) => {
                 this.handleSessionEnded(event);
             })
-            .listen('SessionUpdated', (event) => {
+            .listen('.SessionUpdated', (event) => {
                 if (window.showToast) {
                     window.showToast(event.message || 'Session updated', 'info');
                 }

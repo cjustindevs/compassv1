@@ -15,9 +15,9 @@ test('queue updates announce safely without inserting a competing queue card', (
         setInterval() {}, setTimeout: fn => timers.push(fn),
     };
     vm.runInNewContext(fs.readFileSync('resources/js/seeker-notifications.js', 'utf8').replace(/^import .*;\r?\n/gm, ''), context);
-    handlers.NewHelperAssigned({helper_name: '<unsafe name>'});
+    handlers['.NewHelperAssigned']({helper_name: '<unsafe name>'});
     assert.equal(notice.textContent, '<unsafe name> was invited. Waiting for acceptance...');
-    handlers.CaseDeclined({});
+    handlers['.CaseDeclined']({});
     assert.match(notice.textContent, /Finding another eligible Helper/);
     assert.equal(timers.length, 2);
 });
@@ -35,7 +35,7 @@ for (const role of ['seeker', 'helper']) {
                 setInterval() {}, setTimeout: fn => timers.push(fn),
             };
             vm.runInNewContext(fs.readFileSync(`resources/js/${role}-notifications.js`, 'utf8').replace(/^import .*;\r?\n/gm, ''), context);
-            handlers.SessionEnded({session_id: 11, seeker_redirect: '/session/evaluation?session_id=11', helper_redirect: '/helper/session/11/notes'});
+            handlers['.SessionEnded']({session_id: 11, seeker_redirect: '/session/evaluation?session_id=11', helper_redirect: '/helper/session/11/notes'});
             assert.equal(timers.length, 0);
             assert.equal(location.href, 'unchanged');
         });

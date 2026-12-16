@@ -141,7 +141,7 @@ export class VoiceCallClient {
         }
         if (echo) {
             this.subscribe();
-            echo.private(`session.${this.config.sessionId}`).listen('SessionEnded', () => this.endLocally());
+            echo.private(`session.${this.config.sessionId}`).listen('.SessionEnded', () => this.endLocally());
             const connection = echo.connector.pusher.connection;
             connection.bind('disconnected', () => {
                 if (this.ended) return;

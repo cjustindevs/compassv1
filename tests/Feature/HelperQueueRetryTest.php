@@ -83,6 +83,38 @@ class HelperQueueRetryTest extends TestCase
         $this->assertSame($other->id, $session->fresh()->helper_id);
     }
 
+    public function test_a_seeker_cannot_decline_a_helper_who_already_accepted(): void
+    {
+        $helper = $this->helper();
+        $session = $this->waiting();
+        app(HelperMatchingService::class)->processQueueRequest($session->queue);
+        // The Seeker's page still shows Decline when the Helper accepts.
+        app(\App\Services\SeekerWorkflowService::class)->accept($helper->user, $session->fresh(), false);
+
+        $this->actingAs($session->seeker->user)->post(route('request.matching.decline'))
+            ->assertRedirect(route('request.matching'))
+            ->assertSessionHas('info', 'Your Helper already accepted your request, so it can no longer be declined. Chat opens when they start the session.')
+            ->assertSessionMissing('success');
+        $this->assertSame($helper->id, $session->fresh()->helper_id);
+        $this->followingRedirects()->post(route('request.matching.decline'))
+            ->assertSee('Your Helper already accepted your request, so it can no longer be declined.');
+    }
+
+    public function test_a_seeker_who_declines_after_the_session_started_is_told_and_sent_to_chat(): void
+    {
+        $helper = $this->helper();
+        $session = $this->waiting();
+        app(HelperMatchingService::class)->processQueueRequest($session->queue);
+        $workflow = app(\App\Services\SeekerWorkflowService::class);
+        $workflow->start($helper->user, $workflow->accept($helper->user, $session->fresh(), false)->fresh());
+
+        $this->actingAs($session->seeker->user)->post(route('request.matching.decline'))
+            ->assertRedirect(route('request.matching'))
+            ->assertSessionHas('info', 'Your Helper already started the session, so it can no longer be declined.')
+            ->assertSessionMissing('success');
+        $this->assertSame('active', $session->fresh()->session_status);
+    }
+
     public function test_a_helper_who_declined_a_request_is_not_offered_it_again(): void
     {
         $helper = $this->helper();

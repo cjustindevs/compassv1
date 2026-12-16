@@ -14,13 +14,13 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     window.Echo?.private(`adviser.${userId}`)
-        .listen('EmergencyTriggered', (event) => {
+        .listen('.EmergencyTriggered', (event) => {
             incrementBadge('emergencyBadge');
             incrementBadge('notifBadge');
 
             // The existing staffEmergencyNotice dialog owns emergency popups.
         })
-        .listen('ReferralRecommended', (event) => {
+        .listen('.ReferralRecommended', (event) => {
             incrementBadge('referralBadge');
             incrementBadge('notifBadge');
 
