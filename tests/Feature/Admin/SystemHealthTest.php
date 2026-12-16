@@ -24,7 +24,7 @@ class SystemHealthTest extends TestCase
 
         $this->actingAs($helper)
             ->get(route('admin.system-health'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_administrator_sees_live_checks_instead_of_preview_numbers(): void

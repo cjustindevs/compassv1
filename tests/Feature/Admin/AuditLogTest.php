@@ -24,7 +24,7 @@ class AuditLogTest extends TestCase
 
         $this->actingAs($helper)
             ->get(route('admin.audit-logs'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_empty_audit_table_shows_the_true_empty_state_without_preview_records(): void

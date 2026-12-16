@@ -55,7 +55,7 @@ class IdentityVaultAdminTest extends TestCase
     {
         foreach (['adviser', 'moderator', 'helper', 'professional', 'seeker'] as $role) {
             $user = User::factory()->create(['role' => $role]);
-            $this->actingAs($user)->get(route('admin.identity-vault'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.identity-vault'))->assertRoleBlocked();
             $this->actingAs($user)->post(route('admin.identity-vault.verify'))->assertForbidden();
             $this->actingAs($user)->post(route('admin.identity-vault.purge'))->assertForbidden();
         }

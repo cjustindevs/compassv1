@@ -58,7 +58,7 @@ class EscalationOperationsTest extends TestCase
         $this->assertSame('assigned', $queue->fresh()->request_status);
         $this->post(route('moderator.emergency.assign', $route), ['helper_id' => $helper->id])->assertSessionHasErrors('helper_id');
         $this->assertSame(1, $helper->activeSessions()->count());
-        $this->actingAs($helper->user)->get(route('moderator.emergency.coordinate', $route))->assertForbidden();
+        $this->actingAs($helper->user)->get(route('moderator.emergency.coordinate', $route))->assertRoleBlocked();
     }
 
     public function test_no_helper_escalation_and_fifteen_minute_reminder_are_idempotent_and_completed_tab_is_separate(): void

@@ -76,7 +76,7 @@ class ReportExportTest extends TestCase
     public function test_only_administrators_can_export_and_unknown_reports_are_not_found(): void
     {
         foreach (['seeker', 'helper', 'moderator', 'adviser', 'professional'] as $role) {
-            $this->actingAs(User::factory()->create(['role' => $role]))->get(route('admin.reports.export', 'monthly-session'))->assertForbidden();
+            $this->actingAs(User::factory()->create(['role' => $role]))->get(route('admin.reports.export', 'monthly-session'))->assertRoleBlocked();
         }
         $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('admin.reports.export', 'all-the-data'))->assertNotFound();
         $this->get(route('admin.reports.print', 'all-the-data'))->assertNotFound();

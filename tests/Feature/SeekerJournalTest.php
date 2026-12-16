@@ -103,7 +103,7 @@ class SeekerJournalTest extends TestCase
         $entry = $this->entry($this->seeker());
         foreach (['helper', 'moderator', 'adviser', 'professional', 'admin'] as $role) {
             $staff = User::factory()->create(['role' => $role]);
-            $this->actingAs($staff)->get(route('seeker.journal'))->assertForbidden();
+            $this->actingAs($staff)->get(route('seeker.journal'))->assertRoleBlocked();
             $this->actingAs($staff)->patch(route('seeker.journal.update', $entry->id), ['content' => 'x'])->assertForbidden();
             $this->actingAs($staff)->delete(route('seeker.journal.destroy', $entry->id))->assertForbidden();
         }

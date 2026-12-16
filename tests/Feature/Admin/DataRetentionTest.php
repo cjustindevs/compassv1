@@ -66,7 +66,7 @@ class DataRetentionTest extends TestCase
     {
         foreach (['adviser', 'moderator', 'helper', 'professional', 'seeker'] as $role) {
             $user = User::factory()->create(['role' => $role]);
-            $this->actingAs($user)->get(route('admin.data-retention'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.data-retention'))->assertRoleBlocked();
             $this->actingAs($user)->post(route('admin.data-retention.run'))->assertForbidden();
         }
         auth()->logout();

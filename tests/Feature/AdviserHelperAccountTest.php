@@ -89,6 +89,6 @@ class AdviserHelperAccountTest extends TestCase
         $this->actingAs($this->adviser())->post(route('adviser.helpers.store'), $this->payload(['email' => 'taken@school.edu']))->assertSessionHasErrors('email');
 
         $helperUser = User::factory()->create(['role' => 'helper', 'is_active' => true]);
-        $this->actingAs($helperUser)->get(route('adviser.helpers.create'))->assertForbidden();
+        $this->actingAs($helperUser)->get(route('adviser.helpers.create'))->assertRoleBlocked();
     }
 }

@@ -28,7 +28,7 @@ class UserManagementTest extends TestCase
 
         $this->actingAs($helper)
             ->get(route('admin.users'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_administrator_can_view_the_real_user_directory(): void

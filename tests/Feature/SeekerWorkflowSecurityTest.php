@@ -91,7 +91,7 @@ class SeekerWorkflowSecurityTest extends TestCase
                 $user = User::factory()->create(['role' => $role]);
                 // Even a stray seeker profile on another role cannot authorize workflow entry.
                 HelpSeeker::create(['user_account_id' => $user->id, 'generated_alias' => 'Alias'.$user->id, 'age' => 20, 'gender' => 'male']);
-                $this->actingAs($user)->call($route->methods()[0], $uri)->assertForbidden();
+                $this->actingAs($user)->call($route->methods()[0], $uri)->assertRoleBlocked();
             }
             auth()->logout();
             $this->call($route->methods()[0], $uri)->assertRedirect('/login');

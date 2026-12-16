@@ -29,7 +29,7 @@ class SettingsTest extends TestCase
 
         $this->actingAs($helper)
             ->get(route('admin.settings'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_administrator_can_view_settings_in_the_shared_admin_layout(): void

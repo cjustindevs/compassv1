@@ -140,7 +140,7 @@ class AdviserPrivacyTest extends TestCase
         Adviser::create(['user_account_id' => $missing->id, 'first_name' => 'Other', 'last_name' => 'Adviser', 'email' => $missing->email]);
         $this->actingAs($missing->fresh())->get(route('adviser.session.show', $session->id))->assertForbidden();
         foreach (['helper', 'seeker', 'moderator', 'professional', 'admin'] as $role) {
-            $this->actingAs(User::factory()->create(['role' => $role]))->get(route('adviser.session.show', $session->id))->assertForbidden();
+            $this->actingAs(User::factory()->create(['role' => $role]))->get(route('adviser.session.show', $session->id))->assertRoleBlocked();
         }
     }
 

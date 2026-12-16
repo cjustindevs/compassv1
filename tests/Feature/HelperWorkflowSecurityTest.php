@@ -257,7 +257,7 @@ class HelperWorkflowSecurityTest extends TestCase
             Helper::create(['user_account_id' => $user->id, 'first_name' => 'Stray', 'last_name' => 'Profile', 'email' => $user->email]);
             foreach ($routes as $route) {
                 $uri = '/'.preg_replace('/\{[^}]+\}/', '999', $route->uri());
-                $this->actingAs($user)->call($route->methods()[0], $uri)->assertForbidden();
+                $this->actingAs($user)->call($route->methods()[0], $uri)->assertRoleBlocked();
             }
         }
     }

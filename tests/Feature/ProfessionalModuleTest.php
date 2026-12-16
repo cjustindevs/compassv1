@@ -566,7 +566,7 @@ class ProfessionalModuleTest extends TestCase
 
         $this->actingAs($seeker)
             ->get(route('professional.dashboard'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_unauthenticated_user_is_redirected_to_login(): void

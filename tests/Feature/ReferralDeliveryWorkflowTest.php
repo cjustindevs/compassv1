@@ -454,7 +454,7 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $this->post(route('moderator.referrals.assign-adviser', $referral->id), ['adviser_id' => $adviser->id])
             ->assertForbidden();
 
-        $this->get(route('moderator.referrals.unassigned'))->assertForbidden();
+        $this->get(route('moderator.referrals.unassigned'))->assertRoleBlocked();
     }
 
     public function test_scheduling_notifies_the_seeker_the_helper_and_the_adviser(): void

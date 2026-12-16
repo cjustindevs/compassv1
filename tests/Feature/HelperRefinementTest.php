@@ -118,7 +118,7 @@ class HelperRefinementTest extends TestCase
         $this->get(route('helper.reports', ['date_range' => 'not a date']))->assertSessionHasErrors('date_range');
         $this->get(route('helper.reports', ['date_range' => '2025-01-01 to 2026-10-09']))->assertSessionHasErrors('date_range');
         $this->get(route('helper.reports.export', $filters + ['format' => 'exe']))->assertSessionHasErrors('format');
-        $this->actingAs(User::factory()->create(['role' => 'seeker']))->get(route('helper.reports.export', $filters + ['format' => 'csv']))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'seeker']))->get(route('helper.reports.export', $filters + ['format' => 'csv']))->assertRoleBlocked();
     }
 
     public function test_profile_enforces_contact_restrictions_and_keeps_name_editing(): void

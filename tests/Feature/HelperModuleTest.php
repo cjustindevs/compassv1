@@ -188,7 +188,7 @@ class HelperModuleTest extends TestCase
 
         $this->actingAs($seeker)
             ->get(route('helper.dashboard'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_cases_page_lists_assigned_cases_from_database(): void

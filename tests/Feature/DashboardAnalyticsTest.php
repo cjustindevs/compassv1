@@ -119,8 +119,8 @@ class DashboardAnalyticsTest extends TestCase
         $this->get(route('professional.reports.export', ['status' => 'pending_adviser']))->assertSessionHasErrors('status');
         $this->get(route('professional.reports.export', ['activity' => 'unknown']))->assertSessionHasErrors('activity');
         $this->get(route('professional.dashboard', ['from' => '2026-10-10']))->assertSessionHasErrors('to');
-        $this->get(route('admin.dashboard'))->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('professional.reports'))->assertForbidden();
+        $this->get(route('admin.dashboard'))->assertRoleBlocked();
+        $this->actingAs(User::factory()->create(['role' => 'admin']))->get(route('professional.reports'))->assertRoleBlocked();
     }
 
     public function test_default_range_is_thirty_calendar_days_and_chart_failure_is_not_an_empty_dataset(): void

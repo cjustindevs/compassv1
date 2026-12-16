@@ -68,10 +68,10 @@ class RoleReportsNavigationTest extends TestCase
         $this->get(route('helper.reports', ['helper_id' => $other->id]))->assertForbidden();
         $this->get(route('helper.reports', ['from' => '2026-10-09', 'to' => '2026-10-08']))->assertSessionHasErrors('to');
         foreach (['adviser.reports', 'moderator.reports', 'admin.reports'] as $route) {
-            $this->get(route($route))->assertForbidden();
+            $this->get(route($route))->assertRoleBlocked();
         }
         foreach (['seeker', 'professional', 'admin', 'moderator', 'adviser'] as $role) {
-            $this->actingAs(User::factory()->create(['role' => $role, 'is_active' => true]))->get(route('helper.reports'))->assertForbidden();
+            $this->actingAs(User::factory()->create(['role' => $role, 'is_active' => true]))->get(route('helper.reports'))->assertRoleBlocked();
         }
     }
 

@@ -22,7 +22,7 @@ class RolePermissionTest extends TestCase
 
         $this->actingAs($helper)
             ->get(route('admin.roles-permissions'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_administrator_can_view_the_accessible_permission_matrix(): void

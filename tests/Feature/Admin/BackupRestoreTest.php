@@ -66,7 +66,7 @@ class BackupRestoreTest extends TestCase
     {
         $this->get(route('admin.backup-restore'))->assertRedirect(route('login'));
         $helper = User::factory()->create(['role' => 'helper']);
-        $this->actingAs($helper)->get(route('admin.backup-restore'))->assertForbidden();
+        $this->actingAs($helper)->get(route('admin.backup-restore'))->assertRoleBlocked();
         $this->post(route('admin.backup-restore.download'))->assertForbidden();
         $this->post(route('admin.backup-restore.restore'))->assertForbidden();
     }

@@ -360,7 +360,7 @@ class SeekerExperienceTest extends TestCase
         DB::table('request_status_events')->insert(['session_id' => $case->id, 'to_state' => 'private_staff_state', 'occurred_at' => now()]);
         $this->actingAs($owner)->get(route('seeker.requests.show', $case))->assertOk()->assertSee($case->reference_number)->assertDontSee('Staff internal detail')->assertDontSee('private_staff_state');
         $this->actingAs($other)->get(route('seeker.requests.show', $case))->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => 'helper']))->get(route('seeker.requests.show', $case))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'helper']))->get(route('seeker.requests.show', $case))->assertRoleBlocked();
     }
 
     public function test_feedback_can_be_viewed_but_not_overwritten_by_repeated_submission(): void

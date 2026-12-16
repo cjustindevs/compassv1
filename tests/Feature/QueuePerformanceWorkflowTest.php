@@ -127,7 +127,7 @@ class QueuePerformanceWorkflowTest extends TestCase
         $session->update(['session_status'=>'active','start_time'=>now()]);
         $this->actingAs($helper->adviser->user)->get(route('queue.performance',['period'=>'today']))->assertOk()
             ->assertViewHas('cards',fn($cards)=>collect($cards)->firstWhere('label','Average Waiting Time')['value']==='No data');
-        $this->actingAs($helper->user)->get(route('queue.performance'))->assertForbidden();
+        $this->actingAs($helper->user)->get(route('queue.performance'))->assertRoleBlocked();
         $mod=User::factory()->create(['role'=>'moderator']);
         $this->actingAs($mod)->get(route('queue.performance',['period'=>'semester']))->assertSessionHasErrors('period');
     }

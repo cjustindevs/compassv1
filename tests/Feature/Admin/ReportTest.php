@@ -26,7 +26,7 @@ class ReportTest extends TestCase
 
         $this->actingAs($helper)
             ->get(route('admin.reports'))
-            ->assertForbidden();
+            ->assertRoleBlocked();
     }
 
     public function test_administrator_can_view_the_data_driven_report_catalog(): void

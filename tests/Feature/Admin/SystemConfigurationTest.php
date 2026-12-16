@@ -25,7 +25,7 @@ class SystemConfigurationTest extends TestCase
     {
         foreach (['adviser', 'moderator', 'helper', 'professional', 'seeker'] as $role) {
             $user = User::factory()->create(['role' => $role]);
-            $this->actingAs($user)->get(route('admin.configuration'))->assertForbidden();
+            $this->actingAs($user)->get(route('admin.configuration'))->assertRoleBlocked();
             $this->actingAs($user)->patch(route('admin.configuration.update'), $this->defaults(['session_minutes' => 60]))->assertForbidden();
         }
         $this->assertSame(90, ProgramRules::sessionMinutes());

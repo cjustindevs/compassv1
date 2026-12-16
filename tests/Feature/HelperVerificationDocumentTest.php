@@ -60,8 +60,8 @@ class HelperVerificationDocumentTest extends TestCase
 
         // Another Adviser, a Moderator and the Helper cannot open it.
         $this->actingAs($this->adviser('Other'))->get(route('adviser.helper.verification-document', $helper->id))->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => 'moderator', 'is_active' => true]))->get(route('adviser.helper.verification-document', $helper->id))->assertForbidden();
-        $this->actingAs($helper->user)->get(route('adviser.helper.verification-document', $helper->id))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'moderator', 'is_active' => true]))->get(route('adviser.helper.verification-document', $helper->id))->assertRoleBlocked();
+        $this->actingAs($helper->user)->get(route('adviser.helper.verification-document', $helper->id))->assertRoleBlocked();
     }
 
     public function test_the_certificate_is_required_and_wrong_or_large_files_are_refused(): void

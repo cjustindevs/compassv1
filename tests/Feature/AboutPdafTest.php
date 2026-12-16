@@ -60,7 +60,7 @@ class AboutPdafTest extends TestCase
     {
         $this->get(route('seeker.about-pdaf'))->assertRedirect(route('login'));
         foreach (['helper', 'moderator', 'adviser', 'professional', 'admin'] as $role) {
-            $this->actingAs(User::factory()->create(['role' => $role]))->get(route('seeker.about-pdaf'))->assertForbidden();
+            $this->actingAs(User::factory()->create(['role' => $role]))->get(route('seeker.about-pdaf'))->assertRoleBlocked();
         }
     }
 
