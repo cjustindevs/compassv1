@@ -58,9 +58,9 @@ test('an open confirmation dialog defers popups without discarding the pending c
     assert.equal(room.storage.get('compass-notices:5'),'12');
 });
 
-test('staff emergency feeds poll every two seconds without needing a WebSocket connection',async()=>{
-    const room=notices(new Map(),2000);await room.flush();
-    assert.equal(room.timings[0],2000);
+test('every role checks notifications every five seconds; emergencies have their own faster popup',async()=>{
+    const staff=notices(new Map(),2000);await staff.flush();
+    assert.equal(staff.timings[0],5000,'An old page still asking for two seconds is slowed down too.');
     const regular=notices();await regular.flush();assert.equal(regular.timings[0],5000);
 });
 

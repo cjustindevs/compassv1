@@ -52,11 +52,17 @@ class ChatApp {
         this.bindEvents();
         this.checkSessionStatus();
         this.statusInterval = setInterval(() => this.checkSessionStatus(), 5000);
+        this.watchVisibility();
         this.timerInterval = setInterval(() => this.updateSessionTimer(), 1000);
     }
 
+    // A hidden tab skips status checks (the 15-second connection heartbeat keeps running) and checks at once when shown.
+    watchVisibility() {
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) return this.checkSessionStatus(); });
+    }
+
     async checkSessionStatus() {
-        if (this.ended || this.statusPending) return;
+        if (this.ended || this.statusPending || document.hidden) return;
         this.statusPending = true;
         try {
             const response = await fetch(`/api/chat/status/${this.sessionId}`, {

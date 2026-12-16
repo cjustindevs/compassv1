@@ -22,7 +22,7 @@ function page(kind = null) {
 }
 
 test('status signature changes refresh the operational content without reloading or losing pagination', async () => {
-    const r = page(); await r.flush(); assert.equal(r.content.outerHTML, 'initial'); assert.equal(r.intervals[0].ms, 2000);
+    const r = page(); await r.flush(); assert.equal(r.content.outerHTML, 'initial'); assert.equal(r.intervals[0].ms, 3000);
     r.state('two', '<section>No active cases</section>'); await r.poll();
     assert.equal(r.content.outerHTML, '<section>No active cases</section>');
     assert.equal(r.requests.at(-1).url, '/moderator/emergency?page=2'); assert.equal(r.requests.at(-1).options.cache, 'no-store');
@@ -58,4 +58,9 @@ test('a live count dropping to zero removes the Needs action tint from its card'
     r.state('two'); await r.poll();
     assert.equal(r.nodes.statQueue.textContent, 0);
     assert.equal(r.queueCard.tinted, false);
+});
+
+test('the Moderator dashboard figures refresh every five seconds, the emergency page every three', async () => {
+    const dashboard = page('dashboard'); await dashboard.flush(); assert.equal(dashboard.intervals[0].ms, 5000);
+    const emergency = page(); await emergency.flush(); assert.equal(emergency.intervals[0].ms, 3000);
 });

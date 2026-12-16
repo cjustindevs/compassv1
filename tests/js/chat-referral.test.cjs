@@ -58,7 +58,7 @@ test('accepted referral opens identity consent inside live chat, once, with an e
     assert.equal(r.frame.src, '/referrals/8/identity?embedded=1');
     assert.equal(r.ids.chatIdentityOpen.hidden, false);
     assert.equal(r.ids.referralConsentDialog.open, false);
-    assert.equal(r.intervals[0].ms, 2000);
+    assert.equal(r.intervals[0].ms, 5000);
     assert.equal(r.requests[0].options.cache, 'no-store');
     await r.poll(); assert.equal(r.ids.chatIdentityDialog.opens, 1);
     r.ids.chatIdentityDialog.close(); await r.flush(); await r.poll();

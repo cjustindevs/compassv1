@@ -39,7 +39,7 @@ test('Professional emergency popup shows the correct message and opens its assig
     assert.equal(r.dialog.open, true);
     assert.equal(r.nodes['#staffEmergencyTitle'].textContent, 'Urgent emergency referral assigned');
     assert.equal(r.nodes['[data-open]'].textContent, 'Review assigned referral');
-    assert.equal(r.intervals[0].ms, 2000);
+    assert.equal(r.intervals[0].ms, 3000);
     assert.equal(r.requests[0].options.cache, 'no-store');
     await r.nodes['[data-open]'].onclick();
     assert.equal(r.dialog.open, false);

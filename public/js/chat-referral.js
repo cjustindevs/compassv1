@@ -213,7 +213,7 @@
     document.getElementById('chatReferralOpen').addEventListener('click', () => { manualOpen=true; seen = null; poll(); });
     window.addEventListener('compass-chat-workflow-changed',()=>{seen=null;poll();});
     poll();
-    setInterval(poll, 2000);
+    setInterval(poll, 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
     window.addEventListener('online', poll);
 

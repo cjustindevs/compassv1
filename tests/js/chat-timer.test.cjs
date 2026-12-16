@@ -47,6 +47,17 @@ test('message safety polling runs for failed private subscriptions even if the s
     app.ended=true;intervals[0]();assert.equal(fetched,2);
 });
 
+test('the session status check waits while the tab is hidden and runs as soon as it is shown again',async()=>{
+    const handlers={},document={hidden:true,addEventListener:(name,fn)=>{handlers[name]=fn;}};let fetched=0;
+    const context=vm.createContext({document,window:{addEventListener(){}},Date,setInterval:()=>1,
+        fetch:async()=>{fetched++;return{ok:true,json:async()=>({status:'active'})};}});
+    vm.runInContext(fs.readFileSync('resources/js/chat.js','utf8').replace(/^import .*;\r?\n/gm,''),context);
+    const app=Object.create(vm.runInContext('ChatApp.prototype',context));
+    Object.assign(app,{ended:false,sessionId:5,applySessionStatus(){},applyPeerTyping(){},handleSessionEnded(){}});
+    await app.checkSessionStatus();assert.equal(fetched,0,'Nothing is sent from a hidden tab.');
+    app.watchVisibility();document.hidden=false;await handlers.visibilitychange();assert.equal(fetched,1);
+});
+
 test('polling and websocket end notices trigger only one overlay and preserve lock', () => {
     const { app } = room();
     let overlays = 0;

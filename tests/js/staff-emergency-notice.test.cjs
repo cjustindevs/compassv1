@@ -29,7 +29,7 @@ function room(storage=new Map()) {
 
 test('open emergency dialog keeps revalidating and closes when its case is resolved', async () => {
     const r = room(); await r.flush();
-    assert.equal(r.dialog.open, true); assert.equal(r.intervals[0].ms, 2000);
+    assert.equal(r.dialog.open, true); assert.equal(r.intervals[0].ms, 3000);
     await r.poll(); assert.equal(r.dialog.opens, 1); assert.equal(r.requests.at(-1).url, '/emergency-notice?current=token4');
     r.state(null); await r.poll(); assert.equal(r.dialog.open, false);
     await r.poll(); assert.equal(r.dialog.opens, 1);

@@ -48,7 +48,8 @@
         } catch (_) { /* Manual Refresh remains available during an outage. */ }
         finally { busy = false; }
     }
-    poll(); setInterval(poll, 2000);
+    // The emergency page refreshes every 3 seconds; the dashboard's figures every 5.
+    poll(); setInterval(poll, config.kind === 'dashboard' ? 5000 : 3000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
     window.addEventListener('online', poll);
 })();

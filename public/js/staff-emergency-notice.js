@@ -71,7 +71,8 @@
     dialog.querySelector('[data-dismiss]').onclick = () => dismiss(false);
     dialog.querySelector('[data-open]').onclick = () => dismiss(true);
     dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(false); });
-    poll(); setInterval(poll, 2000);
+    // Every 3 seconds: quick enough for an emergency, light enough for one shared server.
+    poll(); setInterval(poll, 3000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
     window.addEventListener('online', poll);
 })();
