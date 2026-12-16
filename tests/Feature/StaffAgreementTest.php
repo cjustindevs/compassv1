@@ -55,12 +55,16 @@ class StaffAgreementTest extends TestCase
         $this->setText('Staff confidentiality terms.');
         $helper = $this->staff();
         // Simulate the second click's request saving its row between this request's check and its insert.
-        StaffAgreementAcceptance::creating(function (StaffAgreementAcceptance $row) {
-            \Illuminate\Support\Facades\DB::table('staff_agreement_acceptances')->insert(['user_account_id' => $row->user_account_id,
-                'version' => $row->version, 'accepted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $raced = false;
+        \Illuminate\Support\Facades\DB::connection()->beforeExecuting(function (string $sql) use (&$raced, $helper) {
+            if ($raced || ! preg_match('/^insert\b.*staff_agreement_acceptances/i', $sql)) return;
+            $raced = true;
+            \Illuminate\Support\Facades\DB::table('staff_agreement_acceptances')->insert(['user_account_id' => $helper->id,
+                'version' => app(StaffAgreement::class)->version(), 'accepted_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
         });
 
         $this->actingAs($helper)->post(route('staff-agreement.accept'), $this->agreed())->assertRedirect(route('dashboard'));
+        $this->assertTrue($raced, 'The second click was simulated.');
         $this->assertSame(1, StaffAgreementAcceptance::count());
         $this->assertSame(0, AuditLog::where('action', 'staff_agreement_accepted')->count(), 'The request that saved the row records the audit entry.');
     }

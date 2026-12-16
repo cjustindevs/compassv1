@@ -48,9 +48,10 @@ class ModeratorRefinementTest extends TestCase
         $user = $this->moderator();
         $case = $this->supportCase();
         $this->alert($case, 'pending');
-        $this->alert($case, 'acknowledged')->forceFill(['acknowledged_at' => now()])->save();
+        // Acknowledging records a time; the status stays one PostgreSQL allows (pending, notified, referred, resolved, closed).
+        $this->alert($case, 'notified')->forceFill(['acknowledged_at' => now()])->save();
         IncidentReport::create(['session_id' => $case->id, 'user_account_id' => $user->id, 'incident_category' => 'emergency_flag', 'status' => 'open', 'risk_level' => 'emergency', 'description' => 'Private incident']);
-        foreach (['resolved', 'closed', 'cancelled', 'archived'] as $state) {
+        foreach (['resolved', 'closed'] as $state) {
             $this->alert($this->supportCase(), $state);
         }
         $legacy = $this->supportCase();
@@ -72,7 +73,7 @@ class ModeratorRefinementTest extends TestCase
         $this->actingAs($user);
         $before=$this->get(route('moderator.emergency.stats'))->assertOk()->json();
         $dashboardBefore=$this->get(route('moderator.dashboard.stats'))->assertOk()->json();
-        $alert->forceFill(['acknowledged_at'=>now(),'status'=>'acknowledged'])->save();
+        $alert->forceFill(['acknowledged_at'=>now(),'status'=>'notified'])->save();
         $after=$this->get(route('moderator.emergency.stats'))->assertOk()->json();
         $dashboardAfter=$this->get(route('moderator.dashboard.stats'))->assertOk()->json();
         $this->assertSame($before['open'],$after['open']);

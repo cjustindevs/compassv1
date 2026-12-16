@@ -51,11 +51,12 @@ class StaffAgreement
         if ($version === null) return true;
         if (! hash_equals($version, $shownVersion)) return false;
         if ($this->accepted($user, $version)) return true;
-        try {
-            StaffAgreementAcceptance::create(['user_account_id' => $user->id, 'version' => $version, 'accepted_at' => now(),
-                'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000)]);
-        } catch (\Illuminate\Database\UniqueConstraintViolationException) {
-            return true; // A double-click: the other request saved it and records the audit entry.
+        // Insert-or-ignore: a double-click's second request skips the duplicate without an error (which on PostgreSQL
+        // would also break any transaction around it), and only the request that saved the row records the audit entry.
+        $saved = StaffAgreementAcceptance::query()->insertOrIgnore(['user_account_id' => $user->id, 'version' => $version, 'accepted_at' => now(),
+            'ip_address' => $request->ip(), 'user_agent' => substr((string) $request->userAgent(), 0, 1000), 'created_at' => now(), 'updated_at' => now()]);
+        if ($saved === 0) {
+            return true;
         }
         $this->audit($user, 'staff_agreement_accepted', 'Accepted the staff confidentiality agreement.', ['version' => $version], $request);
 
