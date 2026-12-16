@@ -184,4 +184,41 @@ class SeekerContinuityTest extends TestCase
             'workflow_state' => 'session_preferences_required']);
         $this->actingAs($newcomer->user)->get(route('request.preferences'))->assertOk()->assertDontSee('Talk with my previous Helper again');
     }
+
+    public function test_the_helper_must_open_the_brief_with_the_history_before_accepting(): void
+    {
+        $helper = $this->helper();
+        $seeker = $this->seeker();
+        $this->finished($seeker, $helper);
+        $session = $this->assigned($helper, $seeker);
+
+        // Accepting straight from a link or an old page goes to the brief first.
+        $this->actingAs($helper->user)->post(route('helper.cases.accept', $session->id))
+            ->assertRedirect(route('helper.session.pre-assessment', $session->id))
+            ->assertSessionHas('info', "Read the Seeker's session history in the brief before you accept.");
+        $this->post(route('helper.session.begin', $session->id))->assertRedirect(route('helper.session.pre-assessment', $session->id));
+        $this->assertNull($session->fresh()->helper_accepted_at);
+
+        $this->get(route('helper.cases'))->assertOk()->assertSee('1 earlier session: see the brief');
+        $this->get(route('helper.session.pre-assessment', $session->id))->assertOk()->assertSee('History with COMPASS');
+        $this->post(route('helper.session.begin', $session->id))->assertRedirect(route('helper.session.chat', $session->id));
+        $this->assertNotNull($session->fresh()->helper_accepted_at);
+    }
+
+    public function test_the_brief_lists_every_earlier_session_and_marks_emergencies_and_referrals(): void
+    {
+        $helper = $this->helper();
+        $other = $this->helper('Other');
+        $seeker = $this->seeker();
+        $sessions = collect(range(1, 5))->map(fn () => $this->finished($seeker, $other));
+        \App\Models\EmergencyAlert::create(['session_id' => $sessions[0]->id, 'seeker_id' => $seeker->id, 'trigger_reason' => 'Emergency reported', 'status' => 'resolved', 'resolved_at' => now()]);
+        DB::table('referrals')->insert(['session_id' => $sessions[1]->id, 'helper_id' => $other->id, 'status' => 'completed', 'referral_reason' => 'Ongoing support',
+            'referral_date' => now(), 'priority_level' => 'moderate', 'created_at' => now(), 'updated_at' => now()]);
+        $other->update(['availability' => 'unavailable', 'status' => 'offline']); // only the first Helper can take the new request
+        $session = $this->assigned($helper, $seeker);
+
+        $this->actingAs($helper->user)->get(route('helper.session.pre-assessment', $session->id))->assertOk()
+            ->assertSee('5 earlier sessions')->assertSee('1 with an emergency report; 1 with a referral to a Professional.')
+            ->assertSee('Emergency reported')->assertSee('Referred to a Professional')->assertSee('Show all 5 sessions');
+    }
 }

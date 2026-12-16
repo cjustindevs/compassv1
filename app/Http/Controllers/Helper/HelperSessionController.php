@@ -56,6 +56,8 @@ class HelperSessionController extends Controller
 
         $screeningSummary = $this->getScreeningSummary($session);
         $history = app(SeekerHistoryService::class)->forBrief($session, $helper);
+        // The Helper has now seen the Seeker's history; accepting checks for this.
+        session()->put(SeekerHistoryService::seenKey($session->id), now()->timestamp);
         // Only an unaccepted recommendation expires; once accepted, the Helper can start any time.
         $timeRemaining = ! $session->helper_accepted_at && $session->pre_session_brief_expires_at
             ? (int) max(0, now()->diffInSeconds($session->pre_session_brief_expires_at, false))
@@ -76,6 +78,10 @@ class HelperSessionController extends Controller
             return redirect()->route('helper.cases')->with('error', 'This request is no longer waiting for you.');
         }
 
+        if (! $session->helper_accepted_at && ! $session->pre_session_brief_expires_at?->isPast() && ! session()->has(SeekerHistoryService::seenKey($session->id))) {
+            return redirect()->route('helper.session.pre-assessment', $session->id)
+                ->with('info', 'Read the Seeker\'s session history in the brief before you accept.');
+        }
         $workflow = app(SeekerWorkflowService::class);
         try {
             if (! $session->helper_accepted_at) {

@@ -270,6 +270,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $this->post(route('helper.session.start', $session->id))
             ->assertRedirect(route('helper.session.pre-assessment', $session->id))
             ->assertSessionHas('error');
+        $this->withSession([\App\Services\SeekerHistoryService::seenKey($session->id) => time()]); // the Helper read the brief
         $this->post(route('helper.cases.accept', $session->id))->assertRedirect();
         $this->assertNull($session->fresh()->start_time);
         $this->post(route('helper.session.start', $session->id))->assertRedirect();
@@ -285,6 +286,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $helper = $this->helper();
         $session = $this->supportSession($helper, 'helper_assigned');
 
+        $this->withSession([\App\Services\SeekerHistoryService::seenKey($session->id) => time()]); // the Helper read the brief
         $this->post(route('helper.cases.accept', $session->id))->assertRedirect(route('helper.session.pre-assessment', $session->id));
         $this->assertSame('helper_assigned', $session->fresh()->session_status);
 
@@ -430,6 +432,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $helper->update(['non_response_count' => Helper::NON_RESPONSE_LIMIT - 1]);
         $session = $this->supportSession($helper, 'helper_assigned');
 
+        $this->withSession([\App\Services\SeekerHistoryService::seenKey($session->id) => time()]); // the Helper read the brief
         $this->post(route('helper.cases.accept', $session->id))
             ->assertRedirect(route('helper.session.pre-assessment', $session->id));
 

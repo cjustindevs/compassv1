@@ -600,7 +600,7 @@ class HelperModuleTest extends TestCase
         $session=$helper->sessions()->where('session_status','helper_assigned')->firstOrFail();
         $session->update(['risk_level'=>'low']);
         $helper->sessions()->where('id','!=',$session->id)->update(['session_status'=>'completed','start_time'=>now()->subDay()]);
-        $this->actingAs($this->helperUser)->post(route('helper.cases.accept',$session->id))->assertRedirect(route('helper.session.pre-assessment',$session->id));
+        $this->actingAs($this->helperUser)->withSession([\App\Services\SeekerHistoryService::seenKey($session->id)=>time()])->post(route('helper.cases.accept',$session->id))->assertRedirect(route('helper.session.pre-assessment',$session->id));
         $this->assertSame('helper_assigned',$session->fresh()->session_status);
         $this->assertNotNull($session->fresh()->helper_accepted_at);
         $this->post(route('helper.session.start',$session->id))->assertRedirect(route('helper.session.chat',$session->id));

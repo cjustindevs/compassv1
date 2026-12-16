@@ -38,6 +38,11 @@
     .brief-result[data-result="Needs follow-up"] { background:#fffbeb; color:#92400e; }
     .brief-result[data-result="Needs referral"] { background:#fef2f2; color:#b91c1c; }
     .brief-history .brief-text { font-size:13px; margin-top:8px; }
+    .brief-history-more { margin-top:10px; }
+    .brief-history-more summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--green-700,#047857); }
+    .brief-history-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+    .brief-tag { display:inline-flex; padding:2px 8px; border-radius:999px; font-size:12px; font-weight:600; background:#eef2ff; color:#3730a3; }
+    .brief-tag--alert { background:#fef2f2; color:#b91c1c; }
     .brief-actions { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; padding-top:16px; border-top:1px solid var(--gray-200,#e5e7eb); }
     .brief-decline { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
     .brief-decline select { min-width:200px; }
@@ -121,13 +126,28 @@
                     <p class="brief-text">This is their first COMPASS session.</p>
                 @else
                     <p class="brief-text">{{ $history['total'] }} earlier {{ \Illuminate\Support\Str::plural('session', $history['total']) }}{{ $history['with_you'] ? ', '.$history['with_you'].' with you' : '' }}.</p>
+                    @if($history['emergencies'] || $history['referrals'])
+                        <p class="brief-text brief-history-flags">{{ collect([$history['emergencies'] ? $history['emergencies'].' with an emergency report' : null, $history['referrals'] ? $history['referrals'].' with a referral to a Professional' : null])->filter()->implode('; ') }}.</p>
+                    @endif
+                    @php $shownCount = \App\Services\SeekerHistoryService::SHOWN; @endphp
                     <ul class="brief-history" style="margin-top:12px;">
                         @foreach($history['sessions'] as $past)
+                            @if($loop->index === $shownCount)
+                                </ul>
+                                <details class="brief-history-more"><summary>Show all {{ count($history['sessions']) }} sessions</summary>
+                                <ul class="brief-history" style="margin-top:10px;">
+                            @endif
                             <li>
                                 <div class="brief-history-head">
                                     <span>{{ $past['concern'] }}</span>
                                     @if($past['result'])<span class="brief-result" data-result="{{ $past['result'] }}">{{ $past['result'] }}</span>@endif
                                 </div>
+                                @if($past['emergency'] || $past['referral'])
+                                    <div class="brief-history-tags">
+                                        @if($past['emergency'])<span class="brief-tag brief-tag--alert">Emergency reported</span>@endif
+                                        @if($past['referral'])<span class="brief-tag">Referred to a Professional</span>@endif
+                                    </div>
+                                @endif
                                 <div class="brief-history-meta">
                                     {{ collect([$past['date']?->format('M j, Y') ?? 'Date not recorded', $past['mode'], $past['minutes'] ? $past['minutes'].' min' : null, $past['with_you'] ? 'With you' : 'Another Helper'])->filter()->implode(' · ') }}
                                 </div>
@@ -137,6 +157,7 @@
                             </li>
                         @endforeach
                     </ul>
+                    @if(count($history['sessions']) > $shownCount)</details>@endif
                     @if($history['total'] > count($history['sessions']))
                         <p class="brief-muted">Showing the {{ count($history['sessions']) }} most recent.</p>
                     @endif

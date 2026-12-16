@@ -62,6 +62,7 @@
                                     <div>
                                         <div class="font-medium">{{ $case['alias'] }}</div>
                                         <div class="text-xs text-gray-400">{{ $case['gender'] ? ucfirst($case['gender']) . ($case['age'] ? ' · ' . $case['age'] . ' yrs' : '') : ($case['age'] ? $case['age'] . ' yrs' : '—') }}</div>
+                                        @if($case['pending'])<div class="text-xs text-gray-500" data-case-history>{{ $case['earlier'] ? $case['earlier'].' earlier '.\Illuminate\Support\Str::plural('session', $case['earlier']).': see the brief' : 'First COMPASS session' }}</div>@endif
                                     </div>
                                 </div>
                             </td>

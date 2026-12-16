@@ -14,6 +14,22 @@ class SeekerHistoryService
 {
     public const SHOWN = 3;
 
+    /** The most earlier sessions listed in the brief (the first SHOWN open, the rest behind "Show all"). */
+    public const LISTED = 20;
+
+    /** Session key set when a Helper opens the brief; accepting needs it, so the history is read first. */
+    public static function seenKey(int $sessionId): string
+    {
+        return 'helper_brief_seen.'.$sessionId;
+    }
+
+    /** Finished earlier sessions per Seeker, for the Helper's request list. */
+    public function earlierCounts(array $seekerIds): array
+    {
+        return Session::whereIn('seeker_id', array_unique(array_filter($seekerIds)))->whereIn('session_status', self::FINISHED)
+            ->selectRaw('seeker_id, COUNT(*) as total')->groupBy('seeker_id')->pluck('total', 'seeker_id')->map(fn ($n) => (int) $n)->all();
+    }
+
     public const RESULTS = ['stable' => 'Stable', 'needs_follow_up' => 'Needs follow-up', 'needs_referral' => 'Needs referral'];
 
     private const FINISHED = [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED];
@@ -41,13 +57,18 @@ class SeekerHistoryService
         $past = Session::with(['concern', 'report'])->where('seeker_id', $session->seeker_id)->whereKeyNot($session->id)->whereNotIn('id', $exclude)
             ->whereIn('session_status', self::FINISHED)->orderByDesc('id')->get();
         $zone = config('app.schedule_timezone', 'Asia/Manila');
+        $listed = $past->take(self::LISTED);
+        $emergencies = DB::table('emergency_alerts')->whereIn('session_id', $listed->pluck('id'))->distinct()->pluck('session_id')->flip();
+        $referrals = DB::table('referrals')->whereIn('session_id', $listed->pluck('id'))->distinct()->pluck('session_id')->flip();
 
         return [
             'total' => $past->count(),
             'with_you' => $past->where('helper_id', $viewer->id)->count(),
             // 'you': the Seeker asked for this Helper; 'other': they asked for someone who was not available.
             'same_helper' => $session->preferred_helper_id ? ((int) $session->preferred_helper_id === (int) $viewer->id ? 'you' : 'other') : null,
-            'sessions' => $past->take(self::SHOWN)->map(fn (Session $past) => [
+            'emergencies' => $emergencies->count(),
+            'referrals' => $referrals->count(),
+            'sessions' => $listed->map(fn (Session $past) => [
                 'date' => ($past->end_time ?? $past->start_time ?? $past->created_at)?->copy()->setTimezone($zone),
                 'concern' => $past->concern_label ?? 'Not specified',
                 'mode' => $past->session_type === 'voice' ? 'Voice call' : 'Text chat',
@@ -55,6 +76,8 @@ class SeekerHistoryService
                 'with_you' => (int) $past->helper_id === (int) $viewer->id,
                 'result' => self::RESULTS[$past->report?->session_result] ?? null,
                 'follow_up' => $past->report?->follow_up_plan,
+                'emergency' => $emergencies->has($past->id),
+                'referral' => $referrals->has($past->id),
             ])->values()->all(),
         ];
     }

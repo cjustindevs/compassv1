@@ -59,13 +59,16 @@ class HelperCaseController extends Controller
         }
         $sessions = $query->orderByDesc('created_date')->orderByDesc('id')->paginate(10)->withQueryString();
 
-        $cases = $sessions->through(function (Session $session) {
+        $earlier = app(\App\Services\SeekerHistoryService::class)->earlierCounts($sessions->getCollection()->pluck('seeker_id')->all());
+        $cases = $sessions->through(function (Session $session) use ($earlier) {
             $expired = $session->session_status === 'helper_assigned' && $session->pre_session_brief_expires_at?->isPast();
 
             return [
                 'id' => $session->id,
                 'reference' => $session->reference_number,
                 'alias' => $session->seeker->generated_alias ?? 'Unknown',
+                // Finished sessions other than this one.
+                'earlier' => max(0, ($earlier[$session->seeker_id] ?? 0) - (in_array($session->session_status, ['completed', 'evaluated'], true) ? 1 : 0)),
                 'status' => $session->session_status,
                 'status_label' => $expired ? 'Recommendation expired' : ($session->session_status === 'helper_assigned' ? ($session->helper_accepted_at ? 'Ready to start' : 'Awaiting acceptance') : $session->status_label),
                 'accepted' => (bool) $session->helper_accepted_at,
@@ -135,6 +138,10 @@ class HelperCaseController extends Controller
         $session = Session::with(['seeker', 'helper'])
             ->where('helper_id', $helper->id)
             ->findOrFail($id);
+        if (! $session->helper_accepted_at && ! $session->pre_session_brief_expires_at?->isPast() && ! $request->session()->has(\App\Services\SeekerHistoryService::seenKey($session->id))) {
+            return redirect()->route('helper.session.pre-assessment', $session->id)
+                ->with('info', 'Read the Seeker\'s session history in the brief before you accept.');
+        }
 
         try {
             $session = app(SeekerWorkflowService::class)->accept(Auth::user(), $session);
