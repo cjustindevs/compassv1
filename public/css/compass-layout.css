@@ -63,6 +63,14 @@
     .compass-toast-stack { top: auto; bottom: calc(var(--compass-toast-bottom, 16px) + env(safe-area-inset-bottom)); right: 12px; left: 12px; width: auto; }
     .compass-toast { animation-name: compass-toast-up; }
     body:has(#messageInput), body.voice-session { --compass-toast-bottom: 96px; }
+    /* A phone shows only the newest toast of each kind, at most two lines, so toasts never cover the screen.
+       Older notifications stay in the bell; older page messages close on their own. */
+    .compass-toast-stack { max-height: 45dvh; overflow: hidden; gap: 6px; }
+    .compass-toast-stack > .compass-toast:has(~ .compass-toast),
+    .compass-toast-stack .compass-notice-toast:has(~ .compass-notice-toast) { display: none; }
+    .compass-toast-stack .compass-notice-toast { padding: 10px 12px; }
+    .compass-toast-stack .compass-notice-toast p { margin: 2px 0 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .compass-toast > div { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 }
 
 /* ── System banners ────────────────────────────────────────────────── */
