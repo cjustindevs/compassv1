@@ -85,7 +85,7 @@
                             </td>
                             <td class="text-right">
                                 @if($case['pending'] && $case['accepted'])
-                                    <form method="POST" action="{{ route('helper.session.begin', $case['id']) }}">@csrf<button type="submit" class="btn btn-primary btn-sm"><x-ui-icon name="play" /> Start session</button></form>
+                                    <form method="POST" action="{{ route('helper.session.begin', $case['id']) }}">@csrf<input type="hidden" name="from" value="cases-begin"><button type="submit" class="btn btn-primary btn-sm"><x-ui-icon name="play" /> Start session</button></form>
                                 @elseif($case['pending'])
                                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;">
                                         <div style="display:flex;gap:6px;justify-content:flex-end;">
@@ -99,7 +99,7 @@
                                               data-confirm-text="Decline"
                                               id="decline-form-{{ $case['id'] }}"
                                               class="decline-panel hidden" style="min-width:230px;text-align:left;">
-                                            @csrf
+                                            @csrf<input type="hidden" name="from" value="cases-decline">
                                             <select name="reason" class="form-control" required aria-label="Reason for declining">
                                                 <option value="">Choose a reason...</option>
                                                 @foreach(\App\Http\Controllers\Helper\HelperCaseController::DECLINE_REASONS as $value=>$label)

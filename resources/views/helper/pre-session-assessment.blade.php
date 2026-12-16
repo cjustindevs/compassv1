@@ -173,7 +173,7 @@
                       data-confirm-message="It goes back to the queue and another Helper is matched."
                       data-confirm-text="Decline"
                       data-confirm-class="bg-red-600 hover:bg-red-700 focus:ring-red-500">
-                    @csrf
+                    @csrf<input type="hidden" name="from" value="brief-decline">
                     <label class="sr-only" for="brief-decline-reason">Reason for declining</label>
                     <select id="brief-decline-reason" name="reason" class="form-control" required>
                         <option value="">Reason for declining</option>
@@ -186,7 +186,7 @@
                 </form>
             @endunless
             <form method="POST" action="{{ route('helper.session.begin', $session->id) }}" class="brief-begin" data-brief-begin>
-                @csrf
+                @csrf<input type="hidden" name="from" value="brief-begin">
                 <button type="submit" class="btn btn-primary" data-brief-begin-button>
                     <x-ui-icon name="play" /> {{ $accepted ? 'Start session' : 'Accept and start session' }}
                 </button>

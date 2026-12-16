@@ -132,6 +132,7 @@ class HelperCaseController extends Controller
      */
     public function accept(Request $request, int $id)
     {
+        \App\Support\HelperCaseActionLog::record('accept', $request, $id);
         abort_unless(auth()->user()?->role === 'helper' && auth()->user()?->is_active, 403);
         $helper = Auth::user()->helper;
 
@@ -162,6 +163,7 @@ class HelperCaseController extends Controller
      */
     public function decline(Request $request, int $id)
     {
+        \App\Support\HelperCaseActionLog::record('decline', $request, $id);
         abort_unless(auth()->user()?->role === 'helper' && auth()->user()?->is_active, 403);
         $helper = Auth::user()->helper;
         abort_unless(Auth::user()->role === 'helper' && Auth::user()->is_active && $helper, 403);

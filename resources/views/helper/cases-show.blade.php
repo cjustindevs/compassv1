@@ -143,7 +143,7 @@
                 @endif
                 <div style="display:flex;flex-direction:column;gap:8px;">
                     @if($session->session_status === 'helper_assigned' && $session->helper_accepted_at)
-                        <form method="POST" action="{{ route('helper.session.begin', $session->id) }}">@csrf<button type="submit" class="btn btn-primary btn-block"><x-ui-icon name="play" /> Start session</button></form>
+                        <form method="POST" action="{{ route('helper.session.begin', $session->id) }}">@csrf<input type="hidden" name="from" value="case-begin"><button type="submit" class="btn btn-primary btn-block"><x-ui-icon name="play" /> Start session</button></form>
                         <a class="btn btn-secondary btn-block" href="{{ route('helper.session.pre-assessment', $session->id) }}"><x-ui-icon name="file-lines" /> Review brief</a>
                     @elseif($session->session_status === 'helper_assigned')
                         {{-- Accepting happens on the brief, together with starting the session. --}}
@@ -153,7 +153,7 @@
                               data-confirm-message="This case will be returned to the queue and reassigned."
                               data-confirm-text="Decline"
                               data-confirm-class="bg-red-600 hover:bg-red-700 focus:ring-red-500">
-                            @csrf<label class="sr-only" for="decline-{{ $session->id ?? $case['id'] }}">Reason for declining</label><select id="decline-{{ $session->id ?? $case['id'] }}" name="reason" class="form-control" required><option value="">Choose a reason</option>@foreach(['fatigue'=>'Fatigue','illness'=>'Illness','personal_emergency'=>'Personal emergency','academic_conflict'=>'Academic conflict','conflict_of_interest'=>'Conflict of interest','unavailable'=>'Unavailable'] as $value=>$label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>
+                            @csrf<input type="hidden" name="from" value="case-decline"><label class="sr-only" for="decline-{{ $session->id ?? $case['id'] }}">Reason for declining</label><select id="decline-{{ $session->id ?? $case['id'] }}" name="reason" class="form-control" required><option value="">Choose a reason</option>@foreach(['fatigue'=>'Fatigue','illness'=>'Illness','personal_emergency'=>'Personal emergency','academic_conflict'=>'Academic conflict','conflict_of_interest'=>'Conflict of interest','unavailable'=>'Unavailable'] as $value=>$label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>
                             <button type="submit" class="btn btn-outline-danger btn-block"><x-ui-icon name="close"  /> Decline Case</button>
                         </form>
                     @else

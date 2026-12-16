@@ -115,6 +115,30 @@ class HelperQueueRetryTest extends TestCase
         $this->assertSame('active', $session->fresh()->session_status);
     }
 
+    public function test_decline_and_start_requests_log_which_button_sent_them(): void
+    {
+        \Illuminate\Support\Facades\Log::spy();
+        $helper = $this->helper();
+        $session = $this->waiting();
+        app(HelperMatchingService::class)->processQueueRequest($session->queue);
+        $brief = route('helper.session.pre-assessment', $session->id);
+        $this->actingAs($helper->user)->get($brief)->assertOk()->assertSee('value="brief-decline"', false)->assertSee('value="brief-begin"', false);
+
+        $this->from($brief)->post(route('helper.cases.decline', $session->id), ['reason' => 'unavailable', 'from' => 'brief-decline'])
+            ->assertRedirect(route('helper.cases'));
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('helper_case_action', \Mockery::on(fn ($c) => $c['action'] === 'decline'
+            && $c['from'] === 'brief-decline' && $c['session_id'] === $session->id && $c['status'] === 'helper_assigned'
+            && str_ends_with($c['page'], '/pre-assessment')));
+
+        $next = $this->waiting();
+        app(HelperMatchingService::class)->processQueueRequest($next->queue);
+        $this->assertSame($helper->id, $next->fresh()->helper_id);
+        $this->get(route('helper.session.pre-assessment', $next->id))->assertOk();
+        $this->from(route('helper.session.pre-assessment', $next->id))->post(route('helper.session.begin', $next->id), ['from' => 'brief-begin']);
+        \Illuminate\Support\Facades\Log::shouldHaveReceived('info')->with('helper_case_action', \Mockery::on(fn ($c) => $c['action'] === 'accept_and_start'
+            && $c['from'] === 'brief-begin' && $c['session_id'] === $next->id && $c['accepted'] === false));
+    }
+
     public function test_a_helper_who_declined_a_request_is_not_offered_it_again(): void
     {
         $helper = $this->helper();

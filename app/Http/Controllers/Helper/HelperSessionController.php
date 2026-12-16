@@ -69,6 +69,7 @@ class HelperSessionController extends Controller
     /** The brief's one button: accept the recommendation (if not yet) and start the session. */
     public function acceptAndStart(int $id)
     {
+        \App\Support\HelperCaseActionLog::record('accept_and_start', request(), $id);
         $user = Auth::user();
         $session = Session::with(['seeker', 'helper'])->where('helper_id', $user->helper?->id)->findOrFail($id);
         if ($session->isActive()) {
