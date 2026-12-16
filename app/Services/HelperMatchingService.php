@@ -27,6 +27,12 @@ class HelperMatchingService
 
     protected int $preSessionBriefMinutes = Helper::PRE_SESSION_BRIEF_MINUTES;
 
+    /** The waiting line: lower comes first. Requests of any other level count as low. */
+    public const PRIORITY_RANK = ['emergency' => 0, 'high' => 1, 'moderate' => 2, 'low' => 3];
+
+    /** True while more urgent requests are already being matched first (or the whole line is matched in order). */
+    private bool $inPriorityPass = false;
+
     public function findBestMatchForRisk(string $riskLevel, ?int $excludeHelperId = null): ?Helper
     {
         return $this->findBestMatch(null, $riskLevel, null, null, $excludeHelperId);
@@ -167,18 +173,38 @@ class HelperMatchingService
         $maintenance->releaseUnavailableRecommendations();
         $maintenance->reconcileAllReadyHelpers();
 
-        QueueRequest::where('request_status', 'waiting')
+        // The whole line is matched in order, so each request need not match the more urgent ones first.
+        $this->inPriorityPass = true;
+        try {
+            QueueRequest::where('request_status', 'waiting')
+                ->orderByRaw("CASE priority_level WHEN 'emergency' THEN 0 WHEN 'high' THEN 1 WHEN 'moderate' THEN 2 ELSE 3 END")
+                ->orderBy('request_date')->orderBy('id')->get()
+                ->each(function (QueueRequest $queue) {
+                    try {
+                        $this->processQueueRequest($queue);
+                    } catch (\Throwable $e) {
+                        // A failed transaction for one request must not stop all
+                        // other waiting Seekers from receiving an eligible Helper.
+                        report($e);
+                    }
+                });
+        } finally {
+            $this->inPriorityPass = false;
+        }
+    }
+
+    /** Waiting requests more urgent than this one, most urgent and oldest first. */
+    protected function moreUrgentWaiting(QueueRequest $queue): Collection
+    {
+        $rank = self::PRIORITY_RANK[$queue->priority_level] ?? 3;
+        $levels = array_keys(array_filter(self::PRIORITY_RANK, fn (int $other) => $other < $rank));
+        if ($levels === []) {
+            return collect();
+        }
+
+        return QueueRequest::where('request_status', 'waiting')->whereKeyNot($queue->id)->whereIn('priority_level', $levels)
             ->orderByRaw("CASE priority_level WHEN 'emergency' THEN 0 WHEN 'high' THEN 1 WHEN 'moderate' THEN 2 ELSE 3 END")
-            ->orderBy('request_date')->orderBy('id')->get()
-            ->each(function (QueueRequest $queue) {
-                try {
-                    $this->processQueueRequest($queue);
-                } catch (\Throwable $e) {
-                    // A failed transaction for one request must not stop all
-                    // other waiting Seekers from receiving an eligible Helper.
-                    report($e);
-                }
-            });
+            ->orderBy('request_date')->orderBy('id')->get();
     }
 
     public function processQueueRequest(QueueRequest $queue, ?int $excludeHelperId = null): ?Session
@@ -189,6 +215,27 @@ class HelperMatchingService
         }
         if ($queue->request_status !== 'waiting' || (! config('app.relax_duty_hours', false) && ! app(OperatingHoursService::class)->acceptsAssignments())) {
             return null;
+        }
+        // Every way of matching one request follows the line: more urgent waiting requests are matched first,
+        // so a free Helper goes to the most urgent request they may take. Ones that cannot be matched to a
+        // peer Helper (for example waiting for an Adviser's review) hold nobody.
+        if (! $this->inPriorityPass) {
+            $this->inPriorityPass = true;
+            try {
+                foreach ($this->moreUrgentWaiting($queue) as $urgent) {
+                    try {
+                        $this->processQueueRequest($urgent, $excludeHelperId);
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                }
+            } finally {
+                $this->inPriorityPass = false;
+            }
+            $queue->refresh();
+            if ($queue->request_status !== 'waiting') {
+                return null;
+            }
         }
         $session = $this->pendingSessionForQueue($queue);
         if (! $session || ! $session->submitted_at || ! $session->permitsPeerMatching() || ! $session->seeker?->user?->is_active) {
@@ -213,6 +260,76 @@ class HelperMatchingService
             }
             if ($queue->fresh()?->request_status !== 'waiting') {
                 return null;
+            }
+        }
+
+        return $queue->priority_level === 'emergency' ? $this->takeOverPendingOffer($queue, $session, $excluded, $excludeHelperId) : null;
+    }
+
+    /**
+     * No qualified Helper is free for an emergency: take over an offer a Helper has not accepted yet. Only an offer
+     * for a less urgent request, not a scheduled appointment, whose Seeker was not moved before, and only when the
+     * Helper qualifies for this emergency. That Seeker keeps their place, first in line; a live chat or an accepted
+     * offer is never touched.
+     */
+    protected function takeOverPendingOffer(QueueRequest $queue, Session $session, array $declined, ?int $excludeHelperId): ?Session
+    {
+        $risk = $session->matchingRiskLevel();
+        $offers = Session::where('session_status', Session::STATUS_HELPER_ASSIGNED)->whereNull('helper_accepted_at')->whereNotNull('helper_id')
+            ->whereKeyNot($session->id)
+            ->where(fn ($q) => $q->whereNull('pre_session_brief_expires_at')->orWhere('pre_session_brief_expires_at', '>', now()))
+            ->whereHas('queue', fn ($q) => $q->where('request_status', 'assigned')->where('priority_level', '!=', 'emergency')
+                ->whereNull('scheduled_date')->whereNull('bumped_for_emergency_at'))
+            ->when($excludeHelperId, fn ($q) => $q->where('helper_id', '!=', $excludeHelperId))
+            ->whereNotIn('helper_id', $declined)
+            ->with(['helper.user', 'queue', 'seeker'])->orderByDesc('id')->get();
+
+        foreach ($offers as $offer) {
+            $helper = $offer->helper;
+            if (! $helper || ! $helper->canHandleRiskLevel($risk)
+                || DB::table('helper_conflicts')->where('helper_id', $helper->id)->where('seeker_id', $session->seeker_id)->exists()
+                // Every other rule (duty, readiness, capacity, agreement...), leaving out the offer being taken over.
+                || ! app(HelperEligibilityService::class)->allows($helper, $offer)) {
+                continue;
+            }
+            try {
+                $assigned = DB::transaction(function () use ($offer, $queue, $helper) {
+                    $offer = Session::whereKey($offer->id)->lockForUpdate()->first();
+                    if (! $offer || $offer->session_status !== Session::STATUS_HELPER_ASSIGNED || $offer->helper_accepted_at || (int) $offer->helper_id !== (int) $helper->id) {
+                        return null;
+                    }
+                    $offer->update(['helper_id' => null, 'session_status' => 'waiting', 'match_status' => 'withdrawn_for_emergency',
+                        'helper_accepted_at' => null, 'scheduled_start' => null, 'pre_session_brief_expires_at' => null]);
+                    // The original request date is kept, so this Seeker stays first in line.
+                    $offer->queue?->update(['request_status' => 'waiting', 'assigned_helper_id' => null, 'matched_date' => null, 'bumped_for_emergency_at' => now()]);
+                    app(QueueAssignmentHistory::class)->synchronize($offer);
+                    $helper->syncSessionCounters();
+                    $assigned = $this->manualAssign($queue, $helper->id, false, false, 'automatic');
+                    if (! $assigned instanceof Session) {
+                        // Undo the withdrawal: the other Seeker keeps their Helper.
+                        throw new \RuntimeException(is_string($assigned) ? $assigned : 'The emergency could not be assigned.');
+                    }
+                    SupportAudit::record('offer_moved_to_emergency', $offer, ['helper_id' => $helper->id, 'emergency_queue_id' => $queue->id, 'emergency_session_id' => $assigned->id]);
+                    DB::afterCommit(function () use ($offer, $helper) {
+                        if ($offer->seeker) {
+                            Notification::create(['user_account_id' => $offer->seeker->user_account_id, 'title' => "We're still finding your Helper",
+                                'message' => "You're first in line and will be connected as soon as one is free.",
+                                'notification_type' => 'session', 'link' => '/request/matching']);
+                        }
+                        Notification::create(['user_account_id' => $helper->user_account_id, 'title' => 'Your offer changed to an emergency request',
+                            'message' => 'This offer was withdrawn so you can take an emergency request. Please review the new request.',
+                            'notification_type' => 'session', 'link' => route('helper.cases', [], false)]);
+                    });
+
+                    return $assigned;
+                });
+            } catch (\RuntimeException $e) {
+                Log::info('Emergency takeover skipped', ['queue_id' => $queue->id, 'offer_id' => $offer->id, 'reason' => $e->getMessage()]);
+
+                continue;
+            }
+            if ($assigned instanceof Session) {
+                return $assigned;
             }
         }
 

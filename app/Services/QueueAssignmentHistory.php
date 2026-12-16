@@ -33,7 +33,7 @@ class QueueAssignmentHistory
         $row = DB::table('queue_assignment_attempts')->where('session_id', $session->id)->whereIn('outcome', ['offered','accepted'])->latest('id')->first();
         if (!$row) return;
         if ((int)$row->helper_id !== (int)$session->helper_id || in_array($session->session_status, ['cancelled','no_show'], true)) {
-            DB::table('queue_assignment_attempts')->where('id', $row->id)->update(['outcome'=>match ($session->match_status) {'declined'=>'declined','expired'=>'expired','eligibility_changed'=>'ineligible',default=>'cancelled'}, 'ended_at'=>now()]);
+            DB::table('queue_assignment_attempts')->where('id', $row->id)->update(['outcome'=>match ($session->match_status) {'declined'=>'declined','expired'=>'expired','eligibility_changed'=>'ineligible','withdrawn_for_emergency'=>'moved_to_emergency',default=>'cancelled'}, 'ended_at'=>now()]);
         } elseif ($session->helper_accepted_at && !$row->accepted_at) {
             $evidence = json_decode($row->eligibility_evidence, true);
             $evidence['accepted_eligible'] = $session->helper && app(HelperEligibilityService::class)->allows($session->helper, $session);

@@ -197,7 +197,7 @@
                 <tbody>
                 @foreach($waiting as $item)
                     <tr data-queue-row="{{ $item->id }}">
-                        <td data-label="Priority"><x-ui.badge :tone="$priorityTone($item->priority_level)" title="Priority class {{ \App\Models\QueueRequest::priorityClass($item->priority_level) }}">{{ $priorityText($item->priority_level) }}</x-ui.badge></td>
+                        <td data-label="Priority"><x-ui.badge :tone="$priorityTone($item->priority_level)" title="Priority class {{ \App\Models\QueueRequest::priorityClass($item->priority_level) }}">{{ $priorityText($item->priority_level) }}</x-ui.badge>@php($riskBlock = (string) ($item->helper_choices['risk_block'] ?? ''))@if(str_starts_with($riskBlock, 'This request needs an Adviser'))<x-ui.badge tone="blue" style="margin-left:4px" title="{{ $riskBlock }}">Needs Adviser review</x-ui.badge>@elseif(str_starts_with($riskBlock, 'No Helper is trained'))<x-ui.badge tone="blue" style="margin-left:4px" title="{{ $riskBlock }}">No trained Helper</x-ui.badge>@endif</td>
                         <td data-label="Seeker">
                             <span class="queue-alias">{{ $item->seeker?->generated_alias ?? 'Anonymous' }}</span>
                             <small>{{ $item->concern_name }}</small>
@@ -258,7 +258,7 @@
                 <tbody>
                 @foreach($recentlyMatched as $item)
                     <tr data-queue-row="{{ $item->id }}">
-                        <td data-label="Priority"><x-ui.badge :tone="$priorityTone($item->priority_level)" title="Priority class {{ \App\Models\QueueRequest::priorityClass($item->priority_level) }}">{{ $priorityText($item->priority_level) }}</x-ui.badge></td>
+                        <td data-label="Priority"><x-ui.badge :tone="$priorityTone($item->priority_level)" title="Priority class {{ \App\Models\QueueRequest::priorityClass($item->priority_level) }}">{{ $priorityText($item->priority_level) }}</x-ui.badge>@php($riskBlock = (string) ($item->helper_choices['risk_block'] ?? ''))@if(str_starts_with($riskBlock, 'This request needs an Adviser'))<x-ui.badge tone="blue" style="margin-left:4px" title="{{ $riskBlock }}">Needs Adviser review</x-ui.badge>@elseif(str_starts_with($riskBlock, 'No Helper is trained'))<x-ui.badge tone="blue" style="margin-left:4px" title="{{ $riskBlock }}">No trained Helper</x-ui.badge>@endif</td>
                         <td data-label="Seeker">
                             <span class="queue-alias">{{ $item->seeker?->generated_alias ?? 'Anonymous' }}</span>
                             <small>Matched {{ $item->matched_date?->diffForHumans() }} with <strong>{{ $item->assignedHelper?->full_name ?? '—' }}</strong></small>

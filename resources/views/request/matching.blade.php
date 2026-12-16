@@ -398,6 +398,37 @@
             <!-- Live reassignment state (filled in real time by seeker-notifications.js) -->
             <div id="matchingLiveState" class="hidden"></div>
 
+            @if($session->match_status === 'withdrawn_for_emergency' && $session->session_status === 'waiting')
+            {{-- The Helper who was about to accept was needed elsewhere; the Seeker keeps first place either way. --}}
+            <dialog id="stillFindingHelper" class="cm-dialog" data-tone="primary" aria-labelledby="stillFindingHelperTitle" data-key="compass-still-finding:{{ $session->id }}:{{ $session->queue?->bumped_for_emergency_at?->timestamp }}">
+                <div class="cm-scroll">
+                    <div class="cm-head">
+                        <span class="cm-icon" aria-hidden="true"><x-ui-icon name="clock" /></span>
+                        <div>
+                            <h2 id="stillFindingHelperTitle" class="cm-title">We're still finding your Helper</h2>
+                            <p class="cm-text">You're first in line and will be connected as soon as one is free.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="cm-actions">
+                    <a class="cm-btn" href="{{ route('selfhelp') }}" data-still-finding-close>Self-help while I wait</a>
+                    <button type="button" class="cm-btn cm-btn--primary" data-still-finding-close autofocus>Stay in line</button>
+                </div>
+            </dialog>
+            <script>
+            (() => {
+                const dialog = document.getElementById('stillFindingHelper');
+                let seen = false;
+                try { seen = sessionStorage.getItem(dialog.dataset.key) === '1'; } catch (e) {}
+                dialog.querySelectorAll('[data-still-finding-close]').forEach(el => el.addEventListener('click', () => {
+                    try { sessionStorage.setItem(dialog.dataset.key, '1'); } catch (e) {}
+                    if (el.tagName === 'BUTTON') dialog.close();
+                }));
+                if (!seen) (document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', () => dialog.showModal(), {once: true}) : dialog.showModal());
+            })();
+            </script>
+            @endif
+
             <!-- ============================================ -->
             <!-- SESSION ACTIVE (helper accepted)             -->
             <!-- ============================================ -->
