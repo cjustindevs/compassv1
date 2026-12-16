@@ -38,6 +38,9 @@ class RequestSupportController extends Controller
         if ($session = $this->workflow->current($request->user())) {
             return $this->next($session);
         }
+        if ($blocked = $this->noHelperAvailable()) {
+            return $blocked;
+        }
         $hotlines = EmergencyResource::published()->get();
         $selfHelp = SelfHelpResource::published()->orderByDesc('is_featured')->orderByDesc('views_count')->limit(4)->get();
 
@@ -50,6 +53,10 @@ class RequestSupportController extends Controller
         Gate::authorize('seeker-workflow');
         if ($redirect = $this->requireConsentOrRedirect($request->user())) {
             return $redirect;
+        }
+        // Every Helper may have gone offline while the form was open; the draft is kept.
+        if (! $this->workflow->current($request->user()) && ($blocked = $this->noHelperAvailable())) {
+            return $blocked;
         }
         if ($request->has('immediate_intent') && ! $request->has('screening_form_version')) {
             $answers = $request->validate(ScreeningInstrument::rules());
@@ -141,7 +148,18 @@ class RequestSupportController extends Controller
         if ($redirect = $this->requireConsentOrRedirect($request->user())) {
             return $redirect;
         }
+        if ($blocked = $this->noHelperAvailable()) {
+            return $blocked;
+        }
         return $this->next($this->workflow->submit($request->user(), $this->validatePreferences($request)));
+    }
+
+    /** Back to the dashboard with the "No Helpers are available" pop-up, or null when a Helper can take a session. */
+    private function noHelperAvailable(): ?RedirectResponse
+    {
+        $reason = app(\App\Services\SeekerRequestAvailability::class)->blockedReason();
+
+        return $reason === null ? null : redirect()->route('seeker.dashboard')->with('no_helpers_available', $reason);
     }
 
     public function matching(Request $request)

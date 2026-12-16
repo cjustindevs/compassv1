@@ -52,6 +52,10 @@ return [
 
     'enforce_duty_hours' => env('ENFORCE_DUTY_HOURS', false),
 
+    // A Seeker can start a request only while at least one Helper can take a session; otherwise a
+    // pop-up says so and lists the crisis hotlines. Tests turn this off (phpunit.xml) unless they cover it.
+    'require_available_helper' => env('REQUIRE_AVAILABLE_HELPER', true),
+
     // Days an Adviser has to evaluate a documented session before it shows as Overdue.
     'evaluation_deadline_days' => (int) env('EVALUATION_DEADLINE_DAYS', 3),
 

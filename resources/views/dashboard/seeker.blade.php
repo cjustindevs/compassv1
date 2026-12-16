@@ -1068,6 +1068,7 @@
     </script>
 
     @include('partials.completion-notice')
+    <x-no-helpers-popup />
     @include('layouts.partials.pwa-banner')
 
 </body>
