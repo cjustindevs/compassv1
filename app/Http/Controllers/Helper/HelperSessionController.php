@@ -414,8 +414,8 @@ class HelperSessionController extends Controller
         if ($session->seeker?->user_account_id) {
             Notification::create([
                 'user_account_id' => $session->seeker->user_account_id,
-                'title' => 'Your session has been escalated',
-                'message' => 'Your Helper reported an emergency for staff review. A response is not yet confirmed. Emergency resources remain available.',
+                'title' => 'Your Helper asked staff for extra support',
+                'message' => 'Staff are reviewing it now. Emergency resources stay available while you wait.',
                 'notification_type' => 'emergency',
                 'type_icon' => 'fa-life-ring',
                 'link' => '/session/chat',
@@ -509,11 +509,11 @@ class HelperSessionController extends Controller
         if ($session->seeker?->user_account_id) {
             Notification::create([
                 'user_account_id' => $session->seeker->user_account_id,
-                'title' => 'A referral was recommended for you',
-                'message' => 'Your helper has recommended connecting you with a professional. An adviser will follow up.',
+                'title' => 'Your Helper suggested professional support',
+                'message' => 'An Adviser will review it first. You\'ll be asked before anything about you is shared.',
                 'notification_type' => 'referral',
                 'type_icon' => 'fa-clipboard-list',
-                'link' => '/session/chat',
+                'link' => '/seeker/referrals',
             ]);
         }
 

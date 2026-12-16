@@ -124,8 +124,8 @@ class AdviserEmergencyController extends Controller
             }
             app(AdviserEmergencyService::class)->record($alert, 'coordination', $data['notes']);
             DB::table('emergency_review_actions')->insert(['emergency_alert_id' => $alert->id, 'actor_id' => auth()->id(), 'action' => 'referral_requested', 'notes' => $data['notes'], 'created_at' => now()]);
-            Notification::create(['user_account_id' => $alert->session->helper->user_account_id, 'title' => 'Urgent referral recommendation requested',
-                'message' => 'Your Adviser requested an urgent recommendation for the reported emergency. Open the session and document the recommendation for review.',
+            Notification::create(['user_account_id' => $alert->session->helper->user_account_id, 'title' => 'Your Adviser needs a referral recommendation',
+                'message' => 'Document an urgent recommendation for the reported emergency.',
                 'notification_type' => 'emergency', 'link' => '/helper/chat/'.$alert->session_id.'?referral=1']);
             SupportAudit::record('emergency_referral_requested', $alert);
         });

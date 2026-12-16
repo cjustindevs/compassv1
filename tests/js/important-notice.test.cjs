@@ -89,3 +89,11 @@ test('the notice uses the shared modal look: Later beside Open, emergencies in r
     assert.match(r.open().className, /cm-btn--danger/);
     assert.match(r.dialog.children[0].children[0].innerHTML, /#warning/);
 });
+
+test('the main button names where it goes, and falls back to Open',async()=>{
+    const r=room();r.api.enqueue({id:5,title:'Your Helper suggested professional support',type:'referral',link:'/seeker/referrals',open_label:'View my referrals'});await r.flush();
+    assert.equal(r.open().textContent,'View my referrals');
+    await r.open().onclick();await r.flush();assert.equal(r.requests.at(-1).navigation,'/seeker/referrals');
+    r.api.enqueue({id:6,title:'Older notice',type:'referral',link:'/notifications'});r.tick();await r.flush();
+    assert.equal(r.open().textContent,'Open');
+});

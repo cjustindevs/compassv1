@@ -175,7 +175,7 @@ class SeekerWorkflowService {
             $helper->update(['status'=>'busy']);$helper->syncSessionCounters();
             SupportAudit::record('session_started',$session);
             Notification::create(['user_account_id'=>$session->seeker->user_account_id,'title'=>'Your session has started','message'=>'Your helper is ready. You can open chat.','notification_type'=>'session','link'=>'/session/chat?session_id='.$session->id]);
-            if($session->requires_immediate_action) Notification::create(['user_account_id'=>$helper->user_account_id,'title'=>'Review referral recommendation','message'=>'This safety-flagged session has started. Review whether a professional referral recommendation is appropriate; referral consent and Adviser review remain required.','notification_type'=>'referral','link'=>'/helper/chat/'.$session->id]);
+            if($session->requires_immediate_action) Notification::create(['user_account_id'=>$helper->user_account_id,'title'=>'Consider a referral for this Seeker','message'=>'This session was flagged for safety. If professional support could help, recommend a referral from the chat. An Adviser reviews it and the Seeker decides.','notification_type'=>'referral','link'=>'/helper/chat/'.$session->id]);
             DB::afterCommit(fn()=>$this->broadcastSafely(new \App\Events\SessionUpdated($session,$session->seeker->user_account_id)));
             return $session;
         });

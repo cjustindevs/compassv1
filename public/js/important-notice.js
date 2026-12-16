@@ -9,7 +9,8 @@
     try { queue = JSON.parse(sessionStorage.getItem(key) || '[]'); } catch {}
     const save = () => { try { sessionStorage.setItem(key, JSON.stringify(queue.map(({claimed, ...notice}) => notice))); } catch {} };
     const node = (tag, text) => { const el = document.createElement(tag); if (text) el.textContent = text; return el; };
-    // Shared modal look (public/css/compass-modals.css): tone icon, title, message; "Later" then "Open" on the footer.
+    // Shared modal look (public/css/compass-modals.css): tone icon, title, message; "Later" then the main button,
+    // which names where it goes (open_label from the server, e.g. "View my referrals").
     const dialog = node('dialog'); dialog.id = 'compassImportantNotice'; dialog.className = 'compass-important-notice cm-dialog';
     dialog.setAttribute('aria-labelledby', 'compassImportantTitle');
     const head = node('div'), icon = node('span'), copy = node('div');
@@ -44,7 +45,7 @@
             // The delivery belongs to this page; wait for the sensitive form to close.
             candidate.claimed = true; return;
         }
-        current = candidate; present(current); title.textContent = current.title; message.textContent = current.message; error.textContent = ''; dialog.showModal(); open.focus?.();
+        current = candidate; present(current); open.textContent = current.open_label || 'Open'; title.textContent = current.title; message.textContent = current.message; error.textContent = ''; dialog.showModal(); open.focus?.();
     }
     async function finish(navigate) {
         if (!current || saving) return;

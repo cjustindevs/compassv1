@@ -153,6 +153,7 @@ class NotificationController extends Controller
         $emergencyCopy = app(\App\Services\EmergencyNotificationPresentation::class);
         $present = fn ($notice) => array_merge($emergencyCopy->present($notice, $request->user()), ['id' => $notice->id,
             'type' => $notice->notification_type, 'link' => $notice->link, 'read' => $notice->is_read,
+            'open_label' => \App\Support\NotificationActionLabel::for($notice->link, $request->user()->role),
             'popup_key' => $delivery->key($notice, $request->user()),
             'present_url' => route('notifications.present', $notice->id, false),
             'important' => in_array($notice->notification_type, ['referral', 'emergency'], true)

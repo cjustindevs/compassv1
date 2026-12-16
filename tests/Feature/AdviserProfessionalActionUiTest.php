@@ -106,7 +106,7 @@ class AdviserProfessionalActionUiTest extends TestCase
             ->assertSee('href="#step-help"', false)->assertSee('Request Helper recommendation')
             ->assertSee(route('adviser.emergencies.referral-request', $alert), false);
         $this->post(route('adviser.emergencies.referral-request', $alert), ['notes' => 'Please document an urgent professional recommendation.'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->id, 'title' => 'Urgent referral recommendation requested']);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->id, 'title' => 'Your Adviser needs a referral recommendation']);
         $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Waiting for Helper recommendation')
             ->assertDontSee('action="'.route('adviser.emergencies.referral-request', $alert).'"', false);
         $this->assertDatabaseCount('referrals', 0);
