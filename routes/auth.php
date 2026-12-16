@@ -25,6 +25,10 @@ Route::middleware('guest')->group(function () {
     Route::get('two-factor-challenge', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'create'])->name('two-factor.challenge');
     Route::post('two-factor-challenge', [\App\Http\Controllers\Auth\TwoFactorChallengeController::class, 'store'])->middleware('throttle:10,1')->name('two-factor.challenge.store');
 
+    // Seekers who forgot their nickname get it at their private recovery email.
+    Route::get('forgot-nickname', [\App\Http\Controllers\Auth\ForgotNicknameController::class, 'create'])->name('nickname.request');
+    Route::post('forgot-nickname', [\App\Http\Controllers\Auth\ForgotNicknameController::class, 'store'])->middleware('throttle:3,60')->name('nickname.email');
+
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 

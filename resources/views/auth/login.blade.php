@@ -28,6 +28,7 @@
     .auth-login-row input[type="checkbox"] { width: 18px; height: 18px; border-radius: 5px; accent-color: #0e7a45; }
     .auth-login-row a { color: #0e7a45; font-weight: 600; text-decoration: none; }
     .auth-login-row a:hover, .auth-login-row a:focus-visible { text-decoration: underline; }
+    .auth-login-links { display: inline-flex; flex-wrap: wrap; gap: 4px 16px; }
     .compass-ui body.auth-login .auth-login-submit { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; border: 0; border-radius: 999px; background: #138a4c; color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; transition: background .15s; }
     .compass-ui body.auth-login .auth-login-submit:hover { background: #0e6f3d; }
     .compass-ui body.auth-login .auth-login-submit:focus-visible { outline: 3px solid #0e5b37; outline-offset: 3px; }
@@ -66,7 +67,7 @@
                     <svg class="auth-title-swoosh" viewBox="0 0 200 10" preserveAspectRatio="none" aria-hidden="true"><path d="M2 8 C 60 1, 140 1, 198 6" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
                     <svg class="auth-title-spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10 L4 3 M11 12 L17 5 M13 18 L21 17" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
                 </h1>
-                <p class="auth-intro">Sign in with your email or your COMPASS nickname.</p>
+                <p class="auth-intro">Staff: sign in with your work email. Seekers: sign in with your nickname.</p>
 
                 @if (session('status'))
                     <div role="status" class="mb-4 p-3 bg-green-50 border border-green-200 rounded-xl text-green-800 text-sm">
@@ -86,7 +87,7 @@
                     <div class="auth-login-field">
                         <label for="login-email">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/></svg>
-                            Email or alias
+                            Email or nickname
                         </label>
                         <input id="login-email" type="text" name="email" value="{{ old('email') }}"
                                placeholder="Nickname@compass.local" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus
@@ -104,7 +105,7 @@
                             <input type="checkbox" name="remember">
                             Remember me
                         </label>
-                        <a href="{{ route('password.request') }}">Forgot password?</a>
+                        <span class="auth-login-links"><a href="{{ route('nickname.request') }}">Forgot your nickname?</a> <a href="{{ route('password.request') }}">Forgot password?</a></span>
                     </div>
 
                     <button type="submit" class="auth-login-submit">
