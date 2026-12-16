@@ -107,11 +107,20 @@ class IdentityVaultController extends Controller
             ->header('Cache-Control', 'no-store, private')->header('Pragma', 'no-cache')->header('Referrer-Policy', 'no-referrer');
     }
 
+    public const REVIEW_NOT_ALLOWED = 'Only the emergency coordinator for this case can record the identity access review. Ask the coordinator to record it, or have the case transferred to you from the emergency page.';
+
     public function reviewEmergency(Request $request, \App\Models\Session $session, IdentityVaultService $vault)
     {
-        $notes = $request->input('notes');
-        abort_unless(is_string($notes) && mb_strlen(trim($notes)) >= 20 && mb_strlen($notes) <= 1000, 422);
-        $vault->reviewEmergency($session, $notes);
+        // Someone who may not record the review is told why on the same page instead of seeing a 403 screen.
+        if (! $vault->canReviewEmergency($request->user(), $session)) {
+            return back()->with('error', self::REVIEW_NOT_ALLOWED);
+        }
+        $data = $request->validate(['notes' => 'required|string|min:20|max:1000'], [
+            'notes.required' => 'Write your review of the emergency identity access.',
+            'notes.min' => 'Write at least 20 characters for the access review.',
+        ]);
+        abort_unless(mb_strlen(trim($data['notes'])) >= 20, 422);
+        $vault->reviewEmergency($session, $data['notes']);
         return back()->with('success', 'Emergency access review recorded.');
     }
 }

@@ -413,4 +413,53 @@ class IdentityVaultTest extends TestCase
         $this->get(route('professional.referral.show', $referral->id))->assertOk()->assertDontSee('Open emergency identity (audited)');
         $this->postJson($url, $reason)->assertForbidden();
     }
+
+    /** An emergency identity read on the referral's session, coordinated by $coordinator (or another Adviser). */
+    private function emergencyRead(Referral $referral, ?Adviser $coordinator = null): EmergencyAlert
+    {
+        $this->store($referral);
+        $session = $referral->session;
+        $session->update(['risk_level' => 'emergency', 'requires_immediate_action' => true]);
+        $coordinator ??= Adviser::create(['user_account_id' => User::factory()->create(['role' => 'adviser'])->id,
+            'first_name' => 'Coral', 'last_name' => 'Coordinator', 'email' => 'coral@example.com']);
+        $alert = EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $session->seeker_id, 'adviser_id' => $coordinator->id,
+            'alert_type' => 'safety_threat', 'trigger_reason' => 'Immediate threat', 'status' => 'referred']);
+        config(['identity_vault.emergency_responder_ids' => [$referral->professional->user_account_id]]);
+        $this->actingAs($referral->professional->user)->post(route('identity.emergency', $session), ['reason' => 'Immediate threat to life requires emergency contact.'])->assertOk();
+
+        return $alert;
+    }
+
+    public function test_an_adviser_who_is_not_the_coordinator_gets_a_statement_instead_of_a_403(): void
+    {
+        $referral = $this->referral();
+        $this->emergencyRead($referral);
+        $adviser = $referral->adviser->user;
+        $page = route('adviser.referral.show', $referral->case_reference);
+
+        $this->actingAs($adviser)->get($page)->assertOk()
+            ->assertSee('Only the emergency coordinator for this case (Coral Coordinator) can record this review.')
+            ->assertDontSee('Record access review');
+        $this->from($page)
+            ->post(route('identity.emergency-review', $referral->session), ['notes' => 'Reviewed the emergency access and it was justified.'])
+            ->assertRedirect($page)
+            ->assertSessionHas('error', \App\Http\Controllers\IdentityVaultController::REVIEW_NOT_ALLOWED);
+        $this->assertNull(DB::connection('identity_vault')->table('idv_release_records')->value('reviewed_at'));
+    }
+
+    public function test_the_coordinator_records_the_review_and_short_notes_come_back_as_a_message(): void
+    {
+        $referral = $this->referral();
+        $this->emergencyRead($referral, $referral->adviser);
+        $page = route('adviser.referral.show', $referral->case_reference);
+
+        $this->actingAs($referral->adviser->user)->get($page)->assertOk()->assertSee('Record access review');
+        $this->from($page)->post(route('identity.emergency-review', $referral->session), ['notes' => 'Too short'])
+            ->assertRedirect($page)->assertSessionHasErrors(['notes' => 'Write at least 20 characters for the access review.']);
+        $this->from($page)->post(route('identity.emergency-review', $referral->session), ['notes' => 'Reviewed the emergency access and it was justified.'])
+            ->assertRedirect($page)->assertSessionHas('success', 'Emergency access review recorded.');
+        $this->assertNotNull(DB::connection('identity_vault')->table('idv_release_records')->value('reviewed_at'));
+
+        $this->get($page)->assertOk()->assertSee('Nothing to review.')->assertDontSee('Record access review');
+    }
 }

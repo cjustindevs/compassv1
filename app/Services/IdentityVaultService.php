@@ -364,11 +364,28 @@ class IdentityVaultService
         });
     }
 
+    /** Only the Adviser coordinating an emergency on this session reviews emergency identity access afterwards. */
+    public function canReviewEmergency(?\App\Models\User $actor, Session $session): bool
+    {
+        return $actor?->role === 'adviser' && $actor->is_active && $actor->adviser?->id !== null
+            && $session->emergencyAlerts()->where('adviser_id', $actor->adviser->id)->exists();
+    }
+
+    /** Emergency identity reads on this session not reviewed yet. Counts only, no identity data; null when the vault cannot be reached. */
+    public function emergencyReadsAwaitingReview(Session $session): ?int
+    {
+        try {
+            return DB::connection('identity_vault')->table('idv_release_records')->where('session_id', $session->id)
+                ->where('release_reason', 'life_threatening_emergency')->whereNull('reviewed_at')->count();
+        } catch (\Throwable) {
+            return null;
+        }
+    }
+
     public function reviewEmergency(Session $session, string $notes): void
     {
         $pseudo = $session->seeker->pseudo_id;
-        $allowed = Auth::user()?->role === 'adviser' && Auth::user()?->adviser?->id !== null
-            && $session->emergencyAlerts()->where('adviser_id', Auth::user()->adviser->id)->exists();
+        $allowed = $this->canReviewEmergency(Auth::user(), $session);
         $this->perform($pseudo, 'emergency_review', $allowed, function () use ($session, $notes) {
             DB::connection('identity_vault')->table('idv_release_records')->where('session_id', $session->id)
                 ->where('release_reason', 'life_threatening_emergency')->whereNull('reviewed_at')->update([

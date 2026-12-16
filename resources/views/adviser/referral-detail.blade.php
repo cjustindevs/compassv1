@@ -156,13 +156,29 @@
             @include('adviser.partials.completion-review')
 
             @if ($referral->session?->risk_level === 'emergency')
-                <form class="form-maximized ui-card" method="POST" action="{{ route('identity.emergency-review', $referral->session) }}">
-                    @csrf
-                    <label>Emergency identity access review
-                        <textarea name="notes" required minlength="20" maxlength="1000" class="block w-full" placeholder="Record your review of the emergency responder's access."></textarea>
-                    </label>
-                    <button class="btn-primary" type="submit">Record access review</button>
-                </form>
+                @php
+                    $identityVault = app(\App\Services\IdentityVaultService::class);
+                    $canRecordAccessReview = $identityVault->canReviewEmergency(auth()->user(), $referral->session);
+                    $accessReadsWaiting = $canRecordAccessReview ? $identityVault->emergencyReadsAwaitingReview($referral->session) : null;
+                    $emergencyCoordinator = $referral->session->emergencyAlerts()->with('adviser')->latest('id')->first()?->adviser;
+                @endphp
+                @if (! $canRecordAccessReview)
+                    <div class="ui-card" data-access-review-statement>
+                        <p class="rd-note"><strong>Emergency identity access review.</strong> Only the emergency coordinator for this case{{ $emergencyCoordinator ? ' ('.app(\App\Services\EmergencyCoordinator::class)->name($emergencyCoordinator).')' : '' }} can record this review.</p>
+                    </div>
+                @elseif ($accessReadsWaiting === 0)
+                    <div class="ui-card" data-access-review-statement>
+                        <p class="rd-note"><strong>Emergency identity access review.</strong> Nothing to review. A review is needed only after an emergency responder or Professional opens this Seeker's identity in an emergency.</p>
+                    </div>
+                @else
+                    <form class="form-maximized ui-card" method="POST" action="{{ route('identity.emergency-review', $referral->session) }}">
+                        @csrf
+                        <label>Emergency identity access review
+                            <textarea name="notes" required minlength="20" maxlength="1000" class="block w-full" placeholder="Record your review of the emergency responder's access.">{{ old('notes') }}</textarea>
+                        </label>
+                        <button class="btn-primary" type="submit">Record access review</button>
+                    </form>
+                @endif
             @endif
 
             @if($referral->approved_at && ! $referral->professional_id && $referral->plannedProfessional && ! in_array($referral->status, ['completed', 'closed', 'declined'], true))
