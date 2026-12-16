@@ -1,5 +1,5 @@
 {{-- Variables provided by SidebarComposer: $evalBadge, $screeningBadge, $referralBadge, $notifBadge, $emergencyCount,
-     $totalHelpers, $activeSessions, $pendingReviews, $avatarText, $displayName --}}
+     $totalHelpers, $availableHelpers, $pendingReviews, $avatarText, $displayName --}}
 
 @include('layouts.partials.sidebar-critical')
 
@@ -107,8 +107,8 @@
                 <span class="label">Helpers</span>
             </div>
             <div class="stat">
-                <span class="value" id="activeSessions">{{ $activeSessions }}</span>
-                <span class="label">Active</span>
+                <span class="value" id="availableHelpers" title="Your Helpers who can take a session now">{{ $availableHelpers }}</span>
+                <span class="label">Available</span>
             </div>
             <div class="stat">
                 <span class="value" id="pendingReviews" title="Pending evaluations">{{ $pendingReviews }}</span>

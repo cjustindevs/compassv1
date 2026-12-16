@@ -127,9 +127,11 @@ class SidebarComposer
 
             $totalHelpers = $adviserHelperIds->count();
 
-            $activeSessions = Session::whereIn('helper_id', $adviserHelperIds)
-                ->where('session_status', 'active')
-                ->count();
+            // Helpers who can take a session now (on duty, readiness passed, set Available...), by the matching rules.
+            // Live sessions have their own number on the Live Sessions link.
+            $eligibility = app(\App\Services\HelperEligibilityService::class);
+            $availableHelpers = Helper::with(['user', 'currentReadiness', 'schedule'])->whereIn('id', $adviserHelperIds)->get()
+                ->filter(fn (Helper $helper) => $eligibility->allows($helper))->count();
 
             $pendingReviews = $evalBadge;
 
@@ -141,7 +143,7 @@ class SidebarComposer
 
             return compact(
                 'evalBadge', 'screeningBadge', 'referralBadge', 'notifBadge', 'emergencyCount', 'totalHelpers',
-                'activeSessions', 'pendingReviews', 'avatarText', 'displayName'
+                'availableHelpers', 'pendingReviews', 'avatarText', 'displayName'
             );
         })();
     }
