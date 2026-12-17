@@ -32,7 +32,7 @@ class AdviserAnalytics {
 
     public function scoped(?int $adviserId = null) {
         $id=$adviserId ?? app(AdviserScope::class)->actor()->id;
-        return Session::query()->where(fn($q)=>$q->whereHas('helper',fn($h)=>$h->where('adviser_id',$id))->orWhere('review_adviser_id',$id)->orWhereHas('referrals',fn($r)=>$r->where('adviser_id',$id)->whereNotIn('status',['closed','declined','completed'])));
+        return Session::query()->where(fn($q)=>$q->whereHas('helper',fn($h)=>$h->where('adviser_id',$id))->orWhere('review_adviser_id',$id)->orWhereHas('referrals',fn($r)=>$r->where('adviser_id',$id)->whereNotIn('status',['closed','declined','completed','withdrawal_review','withdrawn'])));
     }
     public function sessions(array $f, ?int $adviserId = null, bool $withPeriod = true) {
         return $this->scoped($adviserId)

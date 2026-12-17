@@ -70,6 +70,12 @@ class AdviserReferralController extends Controller
             ->orderBy('updated_at', 'desc')
             ->paginate(15, ['*'], 'completed_page')->withQueryString();
 
+        // Withdrawn by the Seeker: only the referral ID and dates are listed.
+        $withdrawnReferrals = Referral::withdrawn()->forAdviser($adviserId)
+            ->select(['id', 'status', 'referral_date', 'created_at', 'withdrawn_at', 'withdrawal_reviewed_at'])
+            ->orderByDesc('withdrawn_at')
+            ->paginate(15, ['*'], 'withdrawn_page')->withQueryString();
+
         // Get statistics
         $totalPending = $pendingReferrals->total();
         $totalApproved = $approvedReferrals->total();
@@ -84,6 +90,7 @@ class AdviserReferralController extends Controller
             'pendingReferrals',
             'approvedReferrals',
             'completedReferrals',
+            'withdrawnReferrals',
             'totalPending',
             'totalApproved',
             'emergencyCount',
@@ -108,9 +115,20 @@ class AdviserReferralController extends Controller
             'professional',
         ])->findOrFail($this->referralId($id));
 
-        $this->authorizeReferral($referral);
+        if ($referral->isWithdrawn()) {
+            // Withdrawn by the Seeker: only the minimal record, also for the Adviser coordinating an emergency on the session.
+            $adviserId = app(AdviserScope::class)->actor()->id;
+            abort_unless(Referral::whereKey($referral->id)->forAdviser($adviserId)->exists()
+                || $referral->session?->emergencyAlerts()->where('adviser_id', $adviserId)->exists(), 403);
+        } else {
+            $this->authorizeReferral($referral);
+        }
         if (ctype_digit((string) $id) && strlen((string) $id) < 20) {
             return redirect()->route('adviser.referral.show', $referral->case_reference);
+        }
+        if ($referral->isWithdrawn()) {
+            return view('referral-withdrawals.show', ['referral' => $referral, 'canReview' => false, 'reviewAction' => null,
+                'backUrl' => route('adviser.referrals')]);
         }
 
         // Get the session report if exists

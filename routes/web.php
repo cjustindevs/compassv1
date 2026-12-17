@@ -556,6 +556,8 @@ Route::middleware(['auth', 'role:professional'])->prefix('professional')->name('
 
     // Referrals
     Route::get('/referrals', [ProfessionalReferralController::class, 'index'])->name('referrals');
+    Route::get('/withdrawals/{referral}', [\App\Http\Controllers\ReferralWithdrawalController::class, 'professionalShow'])->whereNumber('referral')->name('withdrawals.show');
+    Route::post('/withdrawals/{referral}/review', [\App\Http\Controllers\ReferralWithdrawalController::class, 'professionalReview'])->whereNumber('referral')->middleware('throttle:20,1')->name('withdrawals.review');
     Route::get('/referral/{id}', [ProfessionalReferralController::class, 'show'])->name('referral.show');
     Route::post('/referral/{id}/accept', [ProfessionalReferralController::class, 'accept'])->name('referral.accept');
     Route::get('/transfers/{id}', [\App\Http\Controllers\ProfessionalTransferController::class, 'show'])->name('transfer.show');
@@ -603,6 +605,10 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     // Dashboard
     Route::get('/dashboard', [ModeratorDashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/stats', [ModeratorDashboardController::class, 'stats'])->name('dashboard.stats');
+
+    // Referrals the Seeker withdrew: emergency safety reviews and the minimal history
+    Route::get('/referral-withdrawals', [\App\Http\Controllers\ReferralWithdrawalController::class, 'moderatorIndex'])->name('referral-withdrawals');
+    Route::post('/referral-withdrawals/{referral}/review', [\App\Http\Controllers\ReferralWithdrawalController::class, 'moderatorReview'])->whereNumber('referral')->middleware('throttle:20,1')->name('referral-withdrawals.review');
 
     // Incoming Queue
     Route::get('/queue', [ModeratorQueueController::class, 'index'])->name('queue');

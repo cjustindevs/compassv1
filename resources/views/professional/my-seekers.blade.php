@@ -287,6 +287,14 @@
             </div>
         </div>
 
+        @foreach($withdrawalReviews ?? [] as $review)
+            <section class="card mb-4" style="border-left:4px solid #d03b3b" role="alert">
+                <h3 style="font-weight:700;color:#982e2e">Safety review needed: referral #{{ $review->id }}</h3>
+                <p class="text-sm">The Seeker withdrew this emergency referral {{ $review->withdrawn_at?->diffForHumans() }}. Check on their safety and record the outcome before it closes.</p>
+                <a href="{{ route('professional.withdrawals.show', $review->id) }}" class="btn-primary" style="display:inline-flex;margin-top:8px">Record safety assessment</a>
+            </section>
+        @endforeach
+
         <div class="seeker-toolbar">
             <div class="pipeline-tabs" role="tablist" aria-label="My Seekers">
                 <a href="#new" class="pipeline-tab {{ $tab === 'new' ? 'active' : '' }}" data-tab="new" role="tab">
@@ -469,6 +477,27 @@
                 <div class="text-center py-12 text-gray-500">
                     <p class="text-lg font-medium text-gray-600">No completed referrals</p>
                     <p class="text-sm">Referrals you complete are listed here.</p>
+                </div>
+            @endif
+            @if(($withdrawn ?? collect())->isNotEmpty())
+                <div class="withdrawn-history" style="border-top:1px solid #e5ede8;margin-top:16px;padding-top:12px">
+                    <h4 style="font-weight:700;margin-bottom:4px">Withdrawn by Seeker</h4>
+                    <p class="text-sm text-gray-500" style="margin-bottom:8px">Only the referral ID and dates are kept for these referrals.</p>
+                    <div style="overflow-x:auto">
+                        <table style="width:100%;border-collapse:collapse;font-size:14px">
+                            <thead><tr style="text-align:left"><th style="padding:8px">Referral ID</th><th style="padding:8px">Referral date</th><th style="padding:8px">Withdrawal date</th><th style="padding:8px">Status</th></tr></thead>
+                            <tbody>
+                            @foreach($withdrawn as $record)
+                                <tr style="border-top:1px solid #e5ede8">
+                                    <td style="padding:8px"><a href="{{ route('professional.withdrawals.show', $record->id) }}">#{{ $record->id }}</a></td>
+                                    <td style="padding:8px">{{ ($record->referral_date ?? $record->created_at)?->timezone('Asia/Manila')->format('M j, Y') }}</td>
+                                    <td style="padding:8px">{{ $record->withdrawn_at?->timezone('Asia/Manila')->format('M j, Y') ?? '—' }}</td>
+                                    <td style="padding:8px">{{ \App\Models\Referral::statusLabel($record->status) }}</td>
+                                </tr>
+                            @endforeach
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             @endif
         </div>

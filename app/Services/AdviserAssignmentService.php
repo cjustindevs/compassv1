@@ -41,7 +41,7 @@ class AdviserAssignmentService
                         'message' => $target->full_name.' is now your Adviser.', 'link' => '/helper/dashboard']);
                 }
             }
-            $referrals = Referral::where('adviser_id', $from->id)->whereNotIn('status', ['completed', 'closed', 'declined', 'cancelled'])->lockForUpdate()->get();
+            $referrals = Referral::where('adviser_id', $from->id)->whereNotIn('status', ['completed', 'closed', 'declined', 'cancelled', 'withdrawal_review', 'withdrawn'])->lockForUpdate()->get();
             foreach ($referrals as $referral) {
                 $referral->update(['adviser_id' => $to->id]);
                 SupportAudit::record('referral_supervision_transferred', $referral, ['previous_adviser_id' => $from->id, 'adviser_id' => $to->id, 'reason' => $reason]);
@@ -94,7 +94,7 @@ class AdviserAssignmentService
                 $helper->assignmentReason=$reason;
                 $helper->update(['adviser_id' => $targetId]);
                 foreach (Referral::where('helper_id', $helper->id)->where('adviser_id', $actor->id)
-                    ->whereNotIn('status', ['completed', 'closed', 'declined'])->lockForUpdate()->get() as $referral) {
+                    ->whereNotIn('status', ['completed', 'closed', 'declined', 'withdrawal_review', 'withdrawn'])->lockForUpdate()->get() as $referral) {
                     $referral->update(['adviser_id' => $targetId]);
                     SupportAudit::record('referral_supervision_transferred', $referral, ['previous_adviser_id' => $actor->id, 'adviser_id' => $targetId, 'reason' => $reason]);
                 }

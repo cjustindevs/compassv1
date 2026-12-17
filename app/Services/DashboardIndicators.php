@@ -43,7 +43,7 @@ class DashboardIndicators
         abort_unless($user->is_active && $user->role === 'seeker' && $user->helpSeeker, 403);
         $sessions = Session::where('seeker_id', $user->helpSeeker->id)->where('is_test_record', false)->whereNull('duplicate_of_id');
         $referrals = Referral::whereIn('session_id', (clone $sessions)->select('id'));
-        $upcoming = ReferralAppointment::whereIn('referral_id', (clone $referrals)->where('help_seeker_consent', true)->whereNotIn('status', ['declined','closed','completed','cancelled'])->select('id'))
+        $upcoming = ReferralAppointment::whereIn('referral_id', (clone $referrals)->where('help_seeker_consent', true)->whereNotIn('status', ['declined','closed','completed','cancelled','withdrawal_review','withdrawn'])->select('id'))
             ->where('status', 'scheduled')->where('starts_at', '>=', now())->count();
         $completed = (clone $sessions)->whereIn('session_status', ['completed','evaluated'])->whereNotNull('start_time')->whereColumn('end_time', '>=', 'start_time');
         $current = (clone $sessions)->where('session_status', Session::STATUS_ACTIVE)->latest('start_time')->first()
@@ -63,7 +63,7 @@ class DashboardIndicators
     {
         abort_unless($user->is_active && $user->role === 'professional' && $user->psychologyProfessional, 403);
         $base = app(ProfessionalAnalytics::class)->base($user->psychologyProfessional->id);
-        $upcoming = ReferralAppointment::whereIn('referral_id', (clone $base)->whereNotIn('status', ['declined','closed','completed','cancelled'])->select('id'))
+        $upcoming = ReferralAppointment::whereIn('referral_id', (clone $base)->whereNotIn('status', ['declined','closed','completed','cancelled','withdrawal_review','withdrawn'])->select('id'))
             ->where('status', 'scheduled')->where('starts_at', '>=', now())->count();
         $cards = [
             $this->card('New referrals', $analytics['pending_now'] ?? null, 'Live · waiting for your answer', link: route('professional.referrals'), id: 'statPending') + ['attention'=>true],

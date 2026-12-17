@@ -171,6 +171,7 @@
             <div class="info-note">
 
                 <p>You choose whether to participate. Withdrawing consent closes current support requests. Past records are retained for authorized safety and recordkeeping; withdrawal does not delete them.</p>
+                <p>If you withdraw a referral, it is kept only as a minimal record (referral ID, referral date, withdrawal date and status) so there is documentation that it existed. Its details and your personal information are no longer shown in referral history.</p>
             </div>
 
             @if(session('success'))

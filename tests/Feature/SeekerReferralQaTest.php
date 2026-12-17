@@ -55,10 +55,11 @@ class SeekerReferralQaTest extends TestCase
     public function test_seeker_and_professional_are_notified_when_the_seeker_withdraws_a_referral(): void
     {
         [$su, $pu, $referral] = $this->fixture();
-        $referral->update(['help_seeker_consent' => false, 'status' => Referral::STATUS_CLOSED, 'closed_date' => now(), 'closure_notes' => 'Help Seeker withdrew referral consent.']);
+        $this->actingAs($su)->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => 'withdrawn', 'referral_id' => $referral->id])
+            ->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('notifications', ['user_account_id' => $su->id, 'title' => 'Referral withdrawn']);
-        $this->assertDatabaseHas('notifications', ['user_account_id' => $pu->id, 'title' => 'Referral withdrawn by the Seeker']);
+        $this->assertDatabaseHas('notifications', ['user_account_id' => $pu->id, 'title' => 'Referral withdrawn by Seeker']);
     }
 
     public function test_seeker_is_notified_when_staff_close_a_referral(): void
@@ -67,7 +68,7 @@ class SeekerReferralQaTest extends TestCase
         $referral->update(['status' => Referral::STATUS_CLOSED, 'closed_date' => now()]);
 
         $this->assertDatabaseHas('notifications', ['user_account_id' => $su->id, 'title' => 'Referral closed']);
-        $this->assertDatabaseMissing('notifications', ['user_account_id' => $pu->id, 'title' => 'Referral withdrawn by the Seeker']);
+        $this->assertDatabaseMissing('notifications', ['user_account_id' => $pu->id, 'title' => 'Referral withdrawn by Seeker']);
         $this->assertSame(1, Notification::where('user_account_id', $su->id)->count());
     }
 

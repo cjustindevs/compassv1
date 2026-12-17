@@ -116,7 +116,7 @@ class Session extends Model
      * Emergency cases for this chat that are still open: not resolved, closed or archived,
      * and not returned to the Helper as "not an emergency".
      */
-    private function openEmergencyCases()
+    public function openEmergencyCases()
     {
         return EmergencyAlert::query()
             ->where(fn ($query) => $query->where('session_id', $this->id)

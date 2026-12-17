@@ -37,7 +37,7 @@ class NotificationPopupDelivery
         }
         if (preg_match('#/(?:referral|referrals)/(\d+)(?:/|$)#', $notice->link ?? '', $match)) {
             $referral = Referral::find((int) $match[1]);
-            if ($referral && in_array($referral->status, ['declined', 'completed', 'closed', 'cancelled'], true)
+            if ($referral && in_array($referral->status, ['declined', 'completed', 'closed', 'cancelled', 'withdrawal_review', 'withdrawn'], true)
                 && !preg_match('/completed|completion|declined|closed|cancelled|withdrawn|resolved/i', $notice->title)) return false;
         }
         if ($notice->notification_type === 'assignment' && preg_match('#/helper/(?:session|cases)/(\d+)(?:/|$)#', $notice->link ?? '', $match)) {

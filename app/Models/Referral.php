@@ -76,6 +76,12 @@ class Referral extends Model
         'closed_date',
         'closure_notes',
         'decline_reason',
+        'withdrawn_at',
+        'withdrawal_reviewed_at',
+        'withdrawal_reviewed_by',
+        'withdrawal_review_outcome',
+        'withdrawal_review_notes',
+        'withdrawal_reminded_at',
     ];
 
     protected $casts = [
@@ -94,6 +100,10 @@ class Referral extends Model
         'closed_date' => 'datetime',
         'stage_started_at' => 'datetime',
         'aging_reminded_at' => 'datetime',
+        'withdrawn_at' => 'datetime',
+        'withdrawal_reviewed_at' => 'datetime',
+        'withdrawal_reminded_at' => 'datetime',
+        'withdrawal_review_notes' => 'encrypted',
         'help_seeker_consent' => 'boolean',
         'identity_disclosed' => 'boolean',
         'follow_up_required' => 'boolean',
@@ -124,6 +134,15 @@ class Referral extends Model
 
     const STATUS_NO_PROFESSIONAL_AVAILABLE = 'no_professional_available';
 
+    // The Seeker withdrew an emergency referral: a Professional or Moderator checks on their
+    // safety before it becomes "withdrawn".
+    const STATUS_WITHDRAWAL_REVIEW = 'withdrawal_review';
+
+    // Withdrawn by Seeker. Only the referral ID and dates stay visible in history.
+    const STATUS_WITHDRAWN = 'withdrawn';
+
+    const WITHDRAWN_STATUSES = [self::STATUS_WITHDRAWAL_REVIEW, self::STATUS_WITHDRAWN];
+
     /**
      * Every status the referrals table accepts, in workflow order. Filters,
      * dropdowns and label maps must read from this so a newly added status
@@ -141,6 +160,8 @@ class Referral extends Model
         self::STATUS_COMPLETED,
         self::STATUS_CLOSED,
         self::STATUS_DECLINED,
+        self::STATUS_WITHDRAWAL_REVIEW,
+        self::STATUS_WITHDRAWN,
     ];
 
     // Statuses treated as an "active case" for the professional
@@ -266,6 +287,38 @@ class Referral extends Model
         return in_array($this->status, self::SEEKER_WITHDRAWABLE, true);
     }
 
+    /** Withdrawn by the Seeker, or waiting for the safety review that comes before it. */
+    public function isWithdrawn(): bool
+    {
+        return in_array($this->status, self::WITHDRAWN_STATUSES, true);
+    }
+
+    public function awaitingWithdrawalReview(): bool
+    {
+        return $this->status === self::STATUS_WITHDRAWAL_REVIEW;
+    }
+
+    /** An emergency referral (or one whose session has an open emergency case) gets a safety review before it closes. */
+    public function needsSafetyReviewOnWithdrawal(): bool
+    {
+        return $this->priority_level === self::PRIORITY_EMERGENCY || (bool) $this->session?->hasOpenEmergencyCase();
+    }
+
+    public function scopeWithdrawn($query)
+    {
+        return $query->whereIn('status', self::WITHDRAWN_STATUSES);
+    }
+
+    public static function statusLabel(?string $status): string
+    {
+        return match ($status) {
+            self::STATUS_WITHDRAWN => 'Withdrawn by Seeker',
+            self::STATUS_WITHDRAWAL_REVIEW => 'Withdrawal requested – safety review',
+            self::STATUS_NO_PROFESSIONAL_AVAILABLE => 'No Professional available',
+            default => ucwords(str_replace('_', ' ', (string) $status)),
+        };
+    }
+
     public function isOpen(): bool
     {
         return in_array($this->status, [
@@ -294,9 +347,9 @@ class Referral extends Model
     }
 
     /**
-     * QA: the Seeker must be notified when a referral is withdrawn. Every path that closes a
-     * referral (Seeker withdrawing consent, staff closing it) goes through this hook, so the
-     * Seeker always hears about it. Declines already notify the Seeker in ReferralManagementService.
+     * QA: the Seeker must be notified when staff close a referral. Every path that closes one
+     * goes through this hook, so the Seeker always hears about it. A Seeker's own withdrawal is
+     * notified by ReferralWithdrawal. Declines already notify the Seeker in ReferralManagementService.
      */
     protected static function booted(): void
     {
@@ -313,27 +366,15 @@ class Referral extends Model
             if (! $referral->wasChanged('status') || $referral->status !== self::STATUS_CLOSED) {
                 return;
             }
+            // A Seeker's withdrawal has its own status and notices (ReferralWithdrawal).
             $seekerUserId = $referral->session?->seeker?->user_account_id;
-            $withdrawnBySeeker = $referral->help_seeker_consent === false
-                && str_contains(strtolower((string) $referral->closure_notes), 'withdrew');
             if ($seekerUserId) {
                 Notification::create([
                     'user_account_id' => $seekerUserId,
                     'notification_type' => 'referral',
-                    'title' => $withdrawnBySeeker ? 'Referral withdrawn' : 'Referral closed',
-                    'message' => $withdrawnBySeeker
-                        ? 'You withdrew referral #'.$referral->id.'. It is now closed and no further professional action will be taken. Peer support, self-help and crisis hotlines are still available.'
-                        : 'Referral #'.$referral->id.' was closed by the care team. Open My referrals to see the outcome.',
+                    'title' => 'Referral closed',
+                    'message' => 'Referral #'.$referral->id.' was closed by the care team. Open My referrals to see the outcome.',
                     'link' => '/seeker/referrals',
-                ]);
-            }
-            if ($withdrawnBySeeker && $referral->professional?->user_account_id) {
-                Notification::create([
-                    'user_account_id' => $referral->professional->user_account_id,
-                    'notification_type' => 'referral',
-                    'title' => 'Referral withdrawn by the Seeker',
-                    'message' => 'The Seeker withdrew consent for referral #'.$referral->id.'. Stop further action on this case.',
-                    'link' => '/professional/referrals',
                 ]);
             }
         });

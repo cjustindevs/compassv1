@@ -106,6 +106,30 @@
         </x-ui.card>
     @endif
 
+    @if(($withdrawnReferrals ?? null)?->isNotEmpty())
+        <x-ui.card title="Withdrawn referrals" subtitle="Withdrawn by the Seeker. Only the referral ID and dates are kept visible.">
+            <x-ui.table :stack="true">
+                <thead>
+                    <tr><th>Referral ID</th><th>Referral date</th><th>Withdrawal date</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach($withdrawnReferrals as $referral)
+                        <tr>
+                            <td data-label="Referral ID">#{{ $referral->id }}</td>
+                            <td data-label="Referral date">{{ ($referral->referral_date ?? $referral->created_at)?->timezone('Asia/Manila')->format('M d, Y') }}</td>
+                            <td data-label="Withdrawal date">{{ $referral->withdrawn_at?->timezone('Asia/Manila')->format('M d, Y') ?? '—' }}</td>
+                            <td data-label="Status"><x-ui.badge :tone="$referral->awaitingWithdrawalReview() ? 'amber' : 'neutral'">{{ \App\Models\Referral::statusLabel($referral->status) }}</x-ui.badge></td>
+                            <td class="ui-actions">
+                                <x-ui.icon-button icon="eye" label="View record" :href="route('adviser.referral.show', $referral->case_reference)" />
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </x-ui.table>
+            {{ $withdrawnReferrals->links('vendor.pagination.compass', ['noun' => 'referrals']) }}
+        </x-ui.card>
+    @endif
+
     <p class="rq-reason rq-foot">Quality supervision leads to quality support.</p>
 </div>
     <!-- Approve Modal -->

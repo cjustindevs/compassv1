@@ -554,6 +554,9 @@ class HelperSessionController extends Controller
         $referral = Referral::with(['session.seeker', 'adviser', 'professional'])
             ->where('helper_id', $helper->id)
             ->findOrFail($id);
+        if ($referral->isWithdrawn()) {
+            return view('helper.referral-withdrawn', compact('referral'));
+        }
 
         return view('helper.referral-status', compact('referral'));
     }

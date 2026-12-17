@@ -24,7 +24,7 @@ class AdviserScope
         abort_unless($session->helper?->adviser_id === $id || $session->review_adviser_id === $id
             || $session->emergencyAlerts()->where('adviser_id', $id)->exists()
             || Referral::where('session_id', $session->id)->where('adviser_id', $id)
-                ->whereNotIn('status', [Referral::STATUS_CLOSED, Referral::STATUS_DECLINED, Referral::STATUS_COMPLETED])->exists(), 403);
+                ->whereNotIn('status', [Referral::STATUS_CLOSED, Referral::STATUS_DECLINED, Referral::STATUS_COMPLETED, Referral::STATUS_WITHDRAWAL_REVIEW, Referral::STATUS_WITHDRAWN])->exists(), 403);
     }
 
     public function referral(Referral $referral): void

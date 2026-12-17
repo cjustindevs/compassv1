@@ -74,6 +74,9 @@ Schedule::call(fn () => app(DutySchedulingService::class)->remind())->hourly()->
 
 Schedule::call(fn () => app(StaleQueueRequests::class)->expire())
     ->everyMinute()->name('expire-stale-queue')->withoutOverlapping();
+// An emergency referral the Seeker withdrew: remind the Moderators every 15 minutes until its safety review is recorded.
+Schedule::call(fn () => app(\App\Services\ReferralWithdrawal::class)->remindPending())
+    ->everyMinute()->name('remind-withdrawal-safety-review')->withoutOverlapping();
 
 Schedule::call(fn () => app(\App\Services\DataRetention::class)->run('seeker_drafts'))
     ->hourly()->name('purge-expired-seeker-drafts')->withoutOverlapping();

@@ -32,7 +32,7 @@
                         </button>
                     </div>
 
-                @elseif ($referral->help_seeker_consent && !$referral->identity_disclosed && !in_array($referral->status, ['closed', 'declined', 'completed']))
+                @elseif ($referral->help_seeker_consent && !$referral->identity_disclosed && !in_array($referral->status, ['closed', 'declined', 'completed', 'withdrawal_review', 'withdrawn']))
                     <ol class="flex items-center gap-2 text-xs text-gray-400" aria-label="Referral progress">
                         <li class="flex items-center gap-2 text-green-700">Adviser approval</li>
                         <li class="w-4 h-px bg-gray-200"></li>

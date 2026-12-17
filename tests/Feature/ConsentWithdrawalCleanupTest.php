@@ -65,18 +65,18 @@ class ConsentWithdrawalCleanupTest extends TestCase
             'to_professional_id' => $other->id, 'requested_by' => $f['au']->id, 'reason' => encrypt('Synthetic transfer reason'), 'status' => 'pending', 'created_at' => now(), 'updated_at' => now()]);
 
         $this->actingAs($f['su'])->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => 'withdrawn', 'referral_id' => $f['r']->id])
-            ->assertRedirect(route('seeker.privacy'))->assertSessionHasNoErrors();
+            ->assertRedirect(route('seeker.referrals'))->assertSessionHasNoErrors();
 
-        $this->assertSame('closed', $f['r']->fresh()->status);
+        $this->assertSame('withdrawn', $f['r']->fresh()->status);
         $this->assertSame('cancelled', $upcoming->fresh()->status);
         $this->assertSame('scheduled', $past->fresh()->status, 'Appointments that already ended are left as recorded.');
         $this->assertSame('cancelled', DB::table('referral_professional_transfers')->where('id', $transfer)->value('status'));
         foreach ([$f['pu'], $otherUser] as $professional) {
-            $this->assertTrue(Notification::where('user_account_id', $professional->id)->where('title', 'Referral closed: consent withdrawn')->exists());
+            $this->assertTrue(Notification::where('user_account_id', $professional->id)->where('title', 'Referral withdrawn by Seeker')->exists());
         }
         $this->assertStringContainsString('Upcoming appointments were cancelled.',
-            Notification::where('user_account_id', $f['pu']->id)->where('title', 'Referral closed: consent withdrawn')->value('message'));
-        $this->assertTrue(Notification::where('user_account_id', $f['au']->id)->where('title', 'Referral consent withdrawn')->exists());
+            Notification::where('user_account_id', $f['pu']->id)->where('title', 'Referral withdrawn by Seeker')->value('message'));
+        $this->assertTrue(Notification::where('user_account_id', $f['au']->id)->where('title', 'Referral withdrawn by Seeker')->exists());
     }
 
     public function test_a_finished_referral_keeps_its_outcome(): void
@@ -90,7 +90,7 @@ class ConsentWithdrawalCleanupTest extends TestCase
         $this->assertSame('completed', $f['r']->fresh()->status);
         $this->assertTrue((bool) $f['r']->fresh()->help_seeker_consent);
         $this->assertDatabaseMissing('consent_records', ['referral_id' => $f['r']->id, 'decision' => 'withdrawn']);
-        $this->assertFalse(Notification::where('user_account_id', $f['pu']->id)->where('title', 'Referral closed: consent withdrawn')->exists());
+        $this->assertFalse(Notification::where('user_account_id', $f['pu']->id)->where('title', 'Referral withdrawn by Seeker')->exists());
     }
 
     public function test_withdrawing_consent_during_a_live_chat_tells_the_helper(): void

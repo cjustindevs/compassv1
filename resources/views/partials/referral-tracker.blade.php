@@ -4,7 +4,7 @@
     $trackerViewer = auth()->user()?->role;
     $trackerSeeker = $trackerViewer === 'seeker';
     $trackerStatus = $referral->status;
-    $trackerStopped = in_array($trackerStatus, ['declined', 'closed'], true);
+    $trackerStopped = in_array($trackerStatus, ['declined', 'closed', 'withdrawal_review', 'withdrawn'], true);
     $trackerWithProfessional = $referral->professional_id && in_array($trackerStatus, ['accepted', 'in_progress', 'completed'], true);
     $trackerDone = [true, (bool) $referral->approved_at, (bool) $referral->help_seeker_consent, (bool) $trackerWithProfessional, $trackerStatus === 'completed'];
     $trackerStage = collect($trackerDone)->search(fn ($done) => ! $done);

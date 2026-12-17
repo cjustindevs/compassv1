@@ -134,7 +134,7 @@ class IdentityVaultService
     private function approved(Referral $referral): bool
     {
         return (bool) ($referral->approved_at && $referral->help_seeker_consent
-            && ! in_array($referral->status, [Referral::STATUS_CLOSED, Referral::STATUS_DECLINED, Referral::STATUS_COMPLETED], true));
+            && ! in_array($referral->status, [Referral::STATUS_CLOSED, Referral::STATUS_DECLINED, Referral::STATUS_COMPLETED, Referral::STATUS_WITHDRAWAL_REVIEW, Referral::STATUS_WITHDRAWN], true));
     }
 
     public function hasCurrentSubmission(Referral $referral): bool
@@ -313,7 +313,7 @@ class IdentityVaultService
             $professionalId = $actor->psychologyProfessional?->id;
             $responder = in_array($actor->id, config('identity_vault.emergency_responder_ids'), true)
                 || ($professionalId && Referral::where('session_id', $session->id)->where('professional_id', $professionalId)
-                    ->whereIn('status', [Referral::STATUS_ACCEPTED, Referral::STATUS_IN_PROGRESS])->exists());
+                    ->whereIn('status', [Referral::STATUS_ACCEPTED, Referral::STATUS_IN_PROGRESS, Referral::STATUS_WITHDRAWAL_REVIEW])->exists());
         }
 
         return $responder && $session->risk_level === 'emergency' && $session->requires_immediate_action

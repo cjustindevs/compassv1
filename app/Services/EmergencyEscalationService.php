@@ -179,7 +179,7 @@ class EmergencyEscalationService
 
     private function linkExistingReferral(EmergencyAlert $alert, Session $session, ?int $referralId = null): void
     {
-        $referral = $session->referrals()->whereNotIn('status', ['closed', 'completed', 'cancelled', 'declined'])
+        $referral = $session->referrals()->whereNotIn('status', ['closed', 'completed', 'cancelled', 'declined', 'withdrawn'])
             ->when($referralId, fn ($q) => $q->whereKey($referralId))->latest('id')->first();
         if (! $referral) {
             return;

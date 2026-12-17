@@ -263,7 +263,7 @@ class UserController extends Controller
             if ($helper = $user->helper) {
                 $helper = Helper::lockForUpdate()->findOrFail($helper->id);
                 $pendingDocumentation = $helper->sessions()->whereNotNull('start_time')->whereIn('session_status', ['completed', 'evaluated', 'cancelled', 'no_show'])->where(fn ($q) => $q->whereNull('documentation_status')->orWhere('documentation_status', '!=', 'submitted'))->exists();
-                $pendingReferral = Referral::where('helper_id', $helper->id)->whereNotIn('status', ['completed', 'closed', 'cancelled', 'declined'])->exists();
+                $pendingReferral = Referral::where('helper_id', $helper->id)->whereNotIn('status', ['completed', 'closed', 'cancelled', 'declined', 'withdrawal_review', 'withdrawn'])->exists();
                 $pendingEmergency = EmergencyAlert::whereHas('session', fn ($q) => $q->where('helper_id', $helper->id))->whereNotIn('status', ['resolved', 'closed'])->exists();
                 if ($helper->activeSessions()->exists() || $pendingDocumentation || $pendingReferral || $pendingEmergency) {
                     throw ValidationException::withMessages(['account' => 'This Helper has an active assignment or pending documentation, referral, or emergency obligation. Complete or authorize a handoff before deactivation.']);
@@ -271,7 +271,7 @@ class UserController extends Controller
             }
             // Adviser resignation: their Helpers and open referrals move to the chosen Adviser first.
             if ($user->role === 'adviser' && ($adviser = $user->adviser)) {
-                $openReferrals = Referral::where('adviser_id', $adviser->id)->whereNotIn('status', ['completed', 'closed', 'declined', 'cancelled'])->exists();
+                $openReferrals = Referral::where('adviser_id', $adviser->id)->whereNotIn('status', ['completed', 'closed', 'declined', 'cancelled', 'withdrawal_review', 'withdrawn'])->exists();
                 $pendingReviews = \App\Models\Session::where('review_adviser_id', $adviser->id)->where('requires_adviser_review', true)->where('session_status', '!=', 'cancelled')->exists();
                 $openEmergencies = EmergencyAlert::where('adviser_id', $adviser->id)->whereNotIn('status', \App\Services\ModeratorEmergencyCases::TERMINAL)->whereNull('archived_at')->exists();
                 if (Helper::where('adviser_id', $adviser->id)->exists() || $openReferrals || $pendingReviews || $openEmergencies) {
@@ -336,7 +336,7 @@ class UserController extends Controller
             app(\App\Services\SeekerWorkflowService::class)->cancel($user, $session, false, true);
         }
         $referrals = Referral::whereHas('session', fn ($query) => $query->where('seeker_id', $seeker->id))
-            ->whereNotIn('status', [Referral::STATUS_COMPLETED, Referral::STATUS_CLOSED, Referral::STATUS_DECLINED])->lockForUpdate()->get();
+            ->whereNotIn('status', [Referral::STATUS_COMPLETED, Referral::STATUS_CLOSED, Referral::STATUS_DECLINED, Referral::STATUS_WITHDRAWAL_REVIEW, Referral::STATUS_WITHDRAWN])->lockForUpdate()->get();
         foreach ($referrals as $referral) {
             if ($adviserUser = $referral->adviser?->user_account_id) {
                 Notification::create(['user_account_id' => $adviserUser, 'title' => 'Referral Seeker deactivated', 'notification_type' => 'referral',

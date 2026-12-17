@@ -91,7 +91,7 @@
 
             @php
                 // Open referrals first; closed, declined and completed ones fold into "Past referrals" (QA Dec 12: less text at once).
-                [$pastReferrals, $openReferrals] = $referrals->partition(fn ($r) => in_array($r->status, ['closed', 'declined', 'completed'], true));
+                [$pastReferrals, $openReferrals] = $referrals->partition(fn ($r) => in_array($r->status, ['closed', 'declined', 'completed', 'withdrawn'], true));
             @endphp
             @if($openReferrals->isNotEmpty())
                 <h2 class="referrals-group-title">Needs your attention</h2>
@@ -107,7 +107,7 @@
                     <h2 class="referrals-group-title" id="past-referrals-title">Past referrals</h2>
                     @foreach($pastReferrals as $referral)
                         <details class="referral-past-item">
-                            <summary><strong>Referral #{{ $referral->id }}</strong><span class="referral-meta">{{ $referral->referral_date?->timezone('Asia/Manila')->format('M d, Y') }}</span><span class="status-badge muted">{{ ucwords(str_replace('_', ' ', $referral->status)) }}</span></summary>
+                            <summary><strong>Referral #{{ $referral->id }}</strong><span class="referral-meta">{{ $referral->referral_date?->timezone('Asia/Manila')->format('M d, Y') }}</span><span class="status-badge muted">{{ \App\Models\Referral::statusLabel($referral->status) }}</span></summary>
                             @include('seeker.partials.referral-card', ['referral' => $referral, 'referrals' => $referrals, 'past' => true])
                         </details>
                     @endforeach

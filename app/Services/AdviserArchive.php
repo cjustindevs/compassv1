@@ -21,7 +21,7 @@ class AdviserArchive
             return false;
         }
         return ! $record->emergencyAlerts->contains(fn ($alert) => ! in_array($alert->status, ['resolved', 'closed', 'cancelled', 'archived'], true))
-            && ! $record->referrals->contains(fn ($referral) => ! in_array($referral->status, ['closed', 'completed', 'declined'], true))
+            && ! $record->referrals->contains(fn ($referral) => ! in_array($referral->status, ['closed', 'completed', 'declined', 'withdrawal_review', 'withdrawn'], true))
             && ! $record->incidents()->open()->exists();
     }
 

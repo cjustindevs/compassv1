@@ -186,7 +186,7 @@ class ReferralCompletionReviewTest extends TestCase
         $this->actingAs($p)->post(route('referrals.completion.submit', $r), ['outcome' => '          ', 'follow_up_required' => false])->assertSessionHasErrors('outcome');
         $this->post(route('referrals.completion.submit', $r), ['outcome' => 'Synthetic valid summary.', 'follow_up_required' => true])->assertSessionHasErrors('follow_up_notes');
         $this->actingAs($seeker)->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => 'withdrawn', 'referral_id' => $r->id])->assertSessionHasNoErrors();
-        $this->assertSame('closed', $r->fresh()->status);
+        $this->assertSame('withdrawn', $r->fresh()->status);
         $this->actingAs($p)->post(route('referrals.completion.submit', $r), $payload)->assertSessionHasErrors('completion');
         $this->assertDatabaseCount('referral_completion_reviews', 0);
 

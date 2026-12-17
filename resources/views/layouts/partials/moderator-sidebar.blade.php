@@ -36,6 +36,11 @@
             <x-ui-icon name="warning"  /><span class="nav-text">Emergency Alerts</span>
             <span class="nav-badge danger" id="emergencyBadge" @if(!$emergencyCount) hidden style="display:none" @endif>{{ $emergencyCount }}</span>
         </a>
+        @php($withdrawalReviews = \App\Models\Referral::where('status', \App\Models\Referral::STATUS_WITHDRAWAL_REVIEW)->count())
+        <a href="{{ route('moderator.referral-withdrawals') }}" class="nav-item {{ request()->routeIs('moderator.referral-withdrawals*') ? 'active' : '' }}" title="Withdrawn referrals">
+            <x-ui-icon name="file-shield"  /><span class="nav-text">Withdrawn referrals</span>
+            @if($withdrawalReviews > 0)<span class="nav-badge danger">{{ $withdrawalReviews }}</span>@endif
+        </a>
 
         <div class="nav-section">People</div>
         <a href="{{ route('moderator.manage') }}" class="nav-item {{ request()->routeIs('moderator.manage*') ? 'active' : '' }}" title="Manage">

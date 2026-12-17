@@ -9,6 +9,9 @@
     $contactShared = ! $referral->canProvideIdentity() || app(\App\Services\IdentityVaultService::class)->hasCurrentSubmission($referral);
     $needsContact = ! $contactShared && in_array($referral->status, [\App\Models\Referral::STATUS_PENDING_PROFESSIONAL, \App\Models\Referral::STATUS_NO_PROFESSIONAL_AVAILABLE], true);
 @endphp
+@if($referral->isWithdrawn())
+    @include('seeker.partials.referral-withdrawn-card')
+@else
 <article class="referral-card" aria-labelledby="referral-title-{{ $referral->id }}">
     @unless($past)
     <header class="referral-heading">
@@ -106,3 +109,4 @@
     @endif
     @include('partials.referral-appointments')
 </article>
+@endif

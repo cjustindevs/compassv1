@@ -46,7 +46,14 @@ class ProfessionalSeekerList
         $completed = $referrals->whereIn('status', Referral::COMPLETED_STATUSES)->values();
         $declined = $referrals->where('status', Referral::STATUS_DECLINED)->values();
 
+        // Withdrawn by the Seeker: only the ID and dates, never the case details.
+        $withdrawn = Referral::where('professional_id', $professional->id)->withdrawn()
+            ->select(['id', 'status', 'referral_date', 'created_at', 'withdrawn_at', 'withdrawal_reviewed_at'])
+            ->orderByDesc('withdrawn_at')->limit(100)->get();
+
         return [
+            'withdrawalReviews' => $withdrawn->where('status', Referral::STATUS_WITHDRAWAL_REVIEW)->values(),
+            'withdrawn' => $withdrawn->where('status', Referral::STATUS_WITHDRAWN)->values(),
             'referrals' => $referrals,
             'pending' => $pending,
             'accepted' => $accepted,

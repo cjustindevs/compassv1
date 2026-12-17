@@ -637,7 +637,7 @@ class ConsentReferralEmergencyTest extends TestCase
 
         // Withdrawing the referral closes only the referral; general consent can then be withdrawn.
         $this->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => 'withdrawn', 'referral_id' => $referral->id])->assertSessionHasNoErrors();
-        $this->assertSame('closed', $referral->fresh()->status);
+        $this->assertSame('withdrawn', $referral->fresh()->status);
         $this->assertSame('active', $session->fresh()->session_status);
         $this->get(route('seeker.privacy'))->assertDontSee('data-consent-locked', false);
         $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])->assertSessionHasNoErrors();
@@ -658,8 +658,8 @@ class ConsentReferralEmergencyTest extends TestCase
                 ->assertSee('name="referral_id" value="'.$referral->id.'"', false);
             $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])->assertSessionHasErrors('purpose');
             $this->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => 'withdrawn', 'referral_id' => $referral->id])
-                ->assertRedirect(route('seeker.privacy'))->assertSessionHasNoErrors();
-            $this->assertSame('closed', $referral->fresh()->status, $status.' referral is closed by the Seeker');
+                ->assertRedirect(route('seeker.referrals'))->assertSessionHasNoErrors();
+            $this->assertSame('withdrawn', $referral->fresh()->status, $status.' referral is withdrawn by the Seeker');
         }
         $this->post(route('seeker.privacy.decision'), ['purpose' => 'informed_consent', 'decision' => 'withdrawn'])->assertSessionHasNoErrors();
     }

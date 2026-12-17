@@ -22,18 +22,26 @@ class SeekerConsentController extends Controller {
         if ($data['purpose']!=='referral' && $this->openReferral($request->user()->helpSeeker->id)) {
             return redirect()->route('seeker.privacy')->withErrors(['purpose'=>'You have an open referral. Withdraw the referral first from Referrals and appointments; you can then withdraw this consent.']);
         }
-        DB::transaction(function () use($request,$data) {
+        $withdrawn = DB::transaction(function () use($request,$data) {
             if ($data['purpose']==='referral') {
                 $referral=Referral::lockForUpdate()->findOrFail($data['referral_id'] ?? 0); Gate::authorize('update',$referral);
                 abort_unless($referral->seekerCanWithdraw(),409,'This referral is no longer open, so there is nothing to withdraw.');
-                app(ConsentService::class)->decide($request->user(),'referral',$data['decision'],$referral->session_id,$referral->id);
-                $referral->update(['help_seeker_consent'=>false,'status'=>'closed','closed_date'=>now()]);
+                // Declining an open referral here is a withdrawal. ConsentService sets the status:
+                // Withdrawn by Seeker, or a safety review first for an emergency referral.
+                app(ConsentService::class)->decide($request->user(),'referral','withdrawn',$referral->session_id,$referral->id);
+                return $referral->refresh();
             } else {
                 app(ConsentService::class)->decide($request->user(),$data['purpose'],$data['decision']);
                 Session::where('seeker_id',$request->user()->helpSeeker->id)->whereNotIn('session_status',['completed','evaluated','cancelled','no_show'])->get()
                     ->each(fn($s)=>app(SeekerWorkflowService::class)->cancel($request->user(),$s));
             }
+            return null;
         });
+        if ($withdrawn) {
+            return redirect()->route('seeker.referrals')->with('success', $withdrawn->awaitingWithdrawalReview()
+                ? 'Your withdrawal was received. Because this was an emergency referral, a Professional or Moderator will check on your safety before it closes. If you are in danger now, call 911 or the NCMH crisis line 1553.'
+                : 'Referral #'.$withdrawn->id.' was withdrawn. No further professional action will be taken. Peer support and the self-help tools are still available.');
+        }
         return redirect()->route('seeker.privacy')->with('success','Your decision was recorded. Past records are retained for authorized safety, referral and institutional recordkeeping; withdrawal does not erase past records.');
     }
     public function referrals(Request $request) {
