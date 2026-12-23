@@ -410,7 +410,7 @@
                     @error('support_mode')
                         <p class="text-red-500 text-sm mt-1">{{ $message }}</p>
                     @enderror
-                    <p class="request-review-note"><x-ui-icon name="info" /> A COMPASS Adviser may read your chat, listen live to your call, or review its recording, and a COMPASS Moderator may read your chat or listen live while it happens, to keep support safe and of good quality. Voice calls are recorded; text chat is not.</p>
+                    <p class="request-review-note"><x-ui-icon name="info" /> A COMPASS Adviser may read your chat, listen live to your call, or review its recording, and a COMPASS Moderator may read your chat or listen live while it happens, to keep support safe and of good quality. A COMPASS Moderator may assist or continue your chat to keep it safe. Voice calls are recorded; text chat is not.</p>
                 </div>
 
                 <!-- ============================================ -->

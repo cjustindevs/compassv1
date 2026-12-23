@@ -38,7 +38,7 @@ class MessageSent implements ShouldBroadcastNow
         return [
             'id' => $this->message->id,
             'message' => $this->message->message_text,
-            'sender_id' => $this->message->sender_id,
+            'sender_id' => $this->message->publicSenderId(),
             'sender' => $this->message->sender_role,
             'sender_role' => $this->message->sender_role,
             'sender_name' => $this->message->senderName(),

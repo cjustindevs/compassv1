@@ -29,7 +29,7 @@
     <x-ui.card :title="'Moderators ('.$moderators->total().')'">
         @if($moderators->isNotEmpty())
             <x-ui.table :stack="true">
-                <thead><tr><th>Moderator</th><th>Assigned shift</th><th>Account</th><th>Added</th></tr></thead>
+                <thead><tr><th>Moderator</th><th>Paired Helpers</th><th>Next duty</th><th>Account</th><th>Added</th></tr></thead>
                 <tbody>
                     @foreach($moderators as $moderator)
                         <tr>
@@ -39,7 +39,9 @@
                                     <span><strong>{{ $moderator->full_name }}</strong><small>{{ $moderator->email }}</small></span>
                                 </div>
                             </td>
-                            <td data-label="Assigned shift">{{ $moderator->assigned_shift ?: 'Not set yet' }}</td>
+                            @php($paired = $pairings->get($moderator->id, collect()))
+                            <td data-label="Paired Helpers">@if($paired->isEmpty())None yet @else<strong>{{ $paired->count() }} of {{ \App\Models\ModeratorPairing::MAX_HELPERS }}</strong><small>{{ $paired->map(fn ($p) => $p->helper?->full_name)->filter()->join(', ') }}</small>@endif</td>
+                            <td data-label="Next duty">@if($duty = $nextDuty->get($moderator->id)){{ $duty->date->format('M j') }}, {{ $duty->label() }}@else Not scheduled @endif</td>
                             <td data-label="Account"><x-ui.badge :tone="$tone[$moderator->account_state] ?? 'neutral'">{{ $moderator->account_state }}</x-ui.badge>@if($moderator->account_state === 'Awaiting activation')<small>Has not set a password yet</small>@endif</td>
                             <td data-label="Added">{{ $moderator->created_at?->timezone('Asia/Manila')->format('M j, Y') ?? '—' }}</td>
                         </tr>

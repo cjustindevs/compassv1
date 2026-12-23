@@ -76,7 +76,7 @@ class AdviserLiveSessionController extends Controller
                 'id' => $m->id,
                 'from' => $m->is_helper ? 'helper' : 'seeker',
                 // Alias only for the Seeker; the Helper is shown by name to their own Adviser and to Moderators.
-                'name' => $m->is_helper ? ($session->helper?->full_name ?? 'Helper') : ($session->seeker?->generated_alias ?? 'Seeker'),
+                'name' => $m->staffSenderLabel(),
                 'text' => $m->message_text,
                 'time' => ($m->sent_datetime ?? $m->created_at)?->copy()->timezone('Asia/Manila')->format('g:i A'),
             ]) : collect();

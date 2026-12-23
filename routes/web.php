@@ -380,6 +380,7 @@ Route::middleware(['auth', 'role:helper', 'ensure.helper.profile', 'ensure.helpe
     Route::get('/chat', [HelperChatController::class, 'index'])->name('chat');
     Route::get('/chat/{id}', [HelperChatController::class, 'show'])->name('chat.show');
     Route::get('/chat/{id}/coach-notes', [HelperChatController::class, 'coachNotes'])->whereNumber('id')->name('chat.coach-notes');
+    Route::post('/chat/{id}/ask-help', [HelperChatController::class, 'askHelp'])->whereNumber('id')->middleware('throttle:10,1')->name('chat.ask-help');
 });
 
 // Helper routes that must be reachable regardless of readiness: the readiness
@@ -630,6 +631,12 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     Route::get('/live/{id}/listen/{listen}', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'listenState'])->whereNumber(['id', 'listen'])->name('live.listen.state');
     Route::post('/live/{id}/listen/{listen}/signal', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'listenSignal'])->whereNumber(['id', 'listen'])->middleware('throttle:240,1')->name('live.listen.signal');
     Route::post('/live/{id}/listen/{listen}/stop', [\App\Http\Controllers\Adviser\AdviserLiveSessionController::class, 'listenStop'])->whereNumber(['id', 'listen'])->name('live.listen.stop');
+    // Take over a chat and hand it back, answer a Helper's request for help, guide the Helper (Dec 23).
+    Route::post('/live/{id}/takeover', [\App\Http\Controllers\Moderator\ModeratorLiveActionsController::class, 'takeover'])->whereNumber('id')->middleware('throttle:10,1')->name('live.takeover');
+    Route::post('/live/{id}/takeover/send', [\App\Http\Controllers\Moderator\ModeratorLiveActionsController::class, 'send'])->whereNumber('id')->middleware('throttle:60,1')->name('live.takeover.send');
+    Route::post('/live/{id}/takeover/end', [\App\Http\Controllers\Moderator\ModeratorLiveActionsController::class, 'handBack'])->whereNumber('id')->name('live.handback');
+    Route::post('/live/{id}/help', [\App\Http\Controllers\Moderator\ModeratorLiveActionsController::class, 'answerHelp'])->whereNumber('id')->name('live.help.answer');
+    Route::post('/live/{id}/guide', [\App\Http\Controllers\Moderator\ModeratorLiveActionsController::class, 'guide'])->whereNumber('id')->middleware('throttle:30,1')->name('live.guide');
 
     // Schedule Management
     Route::get('/schedules', [ModeratorScheduleController::class, 'index'])->name('schedules');
@@ -637,6 +644,18 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     Route::get('/schedules/workload', [ModeratorScheduleController::class, 'workload'])->name('schedules.workload');
     Route::post('/schedules', [ModeratorScheduleController::class, 'store'])->name('schedules.store');
     Route::post('/schedules/destroy', [ModeratorScheduleController::class, 'destroy'])->name('schedules.destroy');
+    // Moderator duty days (Dec 23): same Schedules page; an absent Moderator can name a cover.
+    Route::post('/duties', [\App\Http\Controllers\Moderator\ModeratorDutyController::class, 'store'])->name('duties.store');
+    Route::post('/duties/{duty}/absent', [\App\Http\Controllers\Moderator\ModeratorDutyController::class, 'absent'])->whereNumber('duty')->name('duties.absent');
+    Route::post('/duties/{duty}/remove', [\App\Http\Controllers\Moderator\ModeratorDutyController::class, 'destroy'])->whereNumber('duty')->name('duties.destroy');
+
+    // My Helpers (Dec 23): pairing for the semester, private guidance notes, and evaluating paired Helpers' sessions.
+    Route::get('/my-helpers', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'index'])->name('my-helpers');
+    Route::post('/pairings', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'pair'])->middleware('throttle:30,1')->name('pairings.store');
+    Route::post('/pairings/{pairing}/end', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'endPairing'])->whereNumber('pairing')->name('pairings.end');
+    Route::post('/my-helpers/{helper}/notes', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'storeNote'])->whereNumber('helper')->middleware('throttle:30,1')->name('guidance.store');
+    Route::get('/evaluate/{report}', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'evaluate'])->whereNumber('report')->name('evaluate');
+    Route::post('/evaluate/{report}', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'storeEvaluation'])->whereNumber('report')->name('evaluate.store');
 
     // Manage (Helpers & Advisers)
     Route::get('/manage', [ModeratorManageController::class, 'index'])->name('manage');

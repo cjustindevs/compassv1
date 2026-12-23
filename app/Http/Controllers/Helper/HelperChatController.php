@@ -85,7 +85,7 @@ class HelperChatController extends Controller
                 'id' => $m->id,
                 'sender' => $m->is_helper ? 'helper' : 'seeker',
                 'sender_role' => $m->is_helper ? 'helper' : 'seeker',
-                'sender_id' => $m->sender_id,
+                'sender_id' => $m->publicSenderId(),
                 'sender_name' => $m->senderName(),
                 'message' => $m->message_text,
                 'time' => $m->time_formatted,
@@ -126,7 +126,7 @@ class HelperChatController extends Controller
                 'id' => $m->id,
                 'sender' => $m->is_helper ? 'helper' : 'seeker',
                 'sender_role' => $m->is_helper ? 'helper' : 'seeker',
-                'sender_id' => $m->sender_id,
+                'sender_id' => $m->publicSenderId(),
                 'sender_name' => $m->senderName(),
                 'message' => $m->message_text,
                 'time' => $m->time_formatted,
@@ -177,6 +177,15 @@ class HelperChatController extends Controller
         ]);
 
         abort_unless($session->isActive() && $session->helper_accepted_at, 409, 'This session is not ready for chat.');
+        // While a Moderator continues the chat, the Helper reads along (one writer on the Helper's side).
+        if ($takeover = app(\App\Services\SessionTakeovers::class)->active($session)) {
+            $who = $takeover->moderatorUser?->moderator?->full_name ?? 'A Moderator';
+            if ($request->wantsJson() || $request->expectsJson()) {
+                return response()->json(['error' => $who.' is continuing this chat. You can read along; they will hand it back to you.'], 409);
+            }
+
+            return back()->with('error', $who.' is continuing this chat. You can read along; they will hand it back to you.');
+        }
 
         $message = Message::create([
             'session_id' => $session->id,
@@ -199,7 +208,7 @@ class HelperChatController extends Controller
                 'message' => [
                     'id' => $message->id,
                     'message' => $message->message_text,
-                    'sender_id' => $message->sender_id,
+                    'sender_id' => $message->publicSenderId(),
                     'sender' => 'helper',
                     'sender_role' => 'helper',
                     'sender_name' => $message->senderName(),
@@ -219,10 +228,28 @@ class HelperChatController extends Controller
         $helper = Auth::user()->helper;
         $session = Session::where('helper_id', $helper?->id)->findOrFail($id);
         $after = (int) request()->query('after', 0);
-        $notes = \App\Models\SessionCoachNote::with('adviser')->where('session_id', $session->id)->where('helper_id', $helper->id)->where('is_private', false)
+        $notes = \App\Models\SessionCoachNote::with('adviser', 'moderator')->where('session_id', $session->id)->where('helper_id', $helper->id)->where('is_private', false)
             ->where('id', '>', $after)->orderBy('id')->get();
         \App\Models\SessionCoachNote::whereIn('id', $notes->whereNull('read_at')->pluck('id'))->update(['read_at' => now()]);
 
-        return response()->json(['notes' => $notes->map->toFeed()->values()]);
+        $takeover = app(\App\Services\SessionTakeovers::class)->active($session);
+        $help = \App\Models\HelperHelpRequest::with('answeredBy.moderator')->where('session_id', $session->id)->latest('id')->first();
+
+        return response()->json(['notes' => $notes->map->toFeed()->values(),
+            'takeover' => $takeover ? ['moderator' => $takeover->moderatorUser?->moderator?->full_name ?? 'A Moderator'] : null,
+            'help' => $help ? ['open' => $help->status === \App\Models\HelperHelpRequest::OPEN,
+                'answered_by' => $help->answeredBy ? ($help->answeredBy->moderator?->full_name ?? 'A Moderator') : null] : null]);
+    }
+
+    /** Ask Moderator for help: alerts the paired Moderator (or whoever covers). Asking twice keeps one request. */
+    public function askHelp(Request $request, int $id): \Illuminate\Http\JsonResponse
+    {
+        abort_unless(auth()->user()?->role === 'helper' && auth()->user()?->is_active, 403);
+        $session = Session::where('helper_id', Auth::user()->helper?->id)->findOrFail($id);
+        $data = $request->validate(['message' => 'nullable|string|max:300']);
+        $help = app(\App\Services\HelperHelpRequests::class)->ask($session, $data['message'] ?? null);
+
+        return response()->json(['ok' => true, 'status' => $help->status,
+            'message' => 'Your Moderator was alerted. Keep supporting the Seeker; they will join or guide you shortly.']);
     }
 }

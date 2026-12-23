@@ -93,6 +93,9 @@ class AdviserEvaluationController extends Controller
             ->findOrFail($id);
 
         $this->authorizeReport($report);
+        if ($wait = app(\App\Services\ModeratorEvaluations::class)->waitingFor($report)) {
+            return redirect()->route('adviser.evaluations')->with('info', $wait);
+        }
 
         // Check if already evaluated
         $existingFeedback = AdviserFeedback::where('report_id', $report->id)
@@ -182,6 +185,10 @@ class AdviserEvaluationController extends Controller
         }
         unset($validated['recommended_action_other']);
 
+        // The paired Moderator still has time: say so instead of an error screen.
+        if ($wait = app(\App\Services\ModeratorEvaluations::class)->waitingFor($report)) {
+            return redirect()->route('adviser.evaluations')->with('info', $wait);
+        }
         $service = app(AdviserEvaluationService::class);
         $service->save($report, $validated);
 

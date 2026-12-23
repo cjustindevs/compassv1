@@ -141,12 +141,42 @@ class Message extends Model
      */
     public function senderName(): string
     {
+        // A Moderator continuing the chat writes on the Helper's side, under the Helper's name (Dec 23).
+        if ($this->is_helper) {
+            return $this->session?->helper?->public_alias ?: ($this->senderUser?->role === 'helper' ? $this->senderUser->displayName() : 'Peer Helper');
+        }
         if ($this->senderUser) {
             return $this->senderUser->displayName();
         }
 
-        return $this->is_helper
-            ? ($this->session?->helper?->public_alias ?: 'Peer Helper')
-            : ($this->session?->seeker?->generated_alias ?: 'Seeker');
+        return $this->session?->seeker?->generated_alias ?: 'Seeker';
+    }
+
+    /** The sender id chat pages receive: a Moderator's message on the Helper's side carries the Helper's account. */
+    public function publicSenderId(): ?int
+    {
+        if ($this->is_helper && $this->takenOver()) {
+            return $this->session?->helper?->user_account_id;
+        }
+
+        return $this->sender_id;
+    }
+
+    /** True when someone other than the session's Helper wrote this Helper-side message (a Moderator takeover). */
+    public function takenOver(): bool
+    {
+        $helperUserId = $this->session?->helper?->user_account_id;
+
+        return $this->is_helper && $this->sender_id && $helperUserId && (int) $this->sender_id !== (int) $helperUserId;
+    }
+
+    /** For staff pages only: who really wrote it. */
+    public function staffSenderLabel(): string
+    {
+        if ($this->takenOver()) {
+            return ($this->senderUser?->moderator?->full_name ?? 'Moderator').' (Moderator, for '.($this->session?->helper?->full_name ?? 'the Helper').')';
+        }
+
+        return $this->is_helper ? ($this->session?->helper?->full_name ?? 'Helper') : ($this->session?->seeker?->generated_alias ?? 'Seeker');
     }
 }

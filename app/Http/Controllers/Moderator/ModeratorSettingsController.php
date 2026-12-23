@@ -24,15 +24,14 @@ class ModeratorSettingsController extends Controller
         $moderator = $user->moderator ?? new \App\Models\Moderator(['user_account_id'=>$user->id,'first_name'=>$user->name,'last_name'=>'','email'=>$user->email]);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $user->id,
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
-        ] + \App\Models\Moderator::shiftRules(), \App\Models\Moderator::shiftMessages());
+        ]);
 
         \DB::transaction(function () use ($user, $moderator, $validated) {
         $user->update([
-            'name' => $validated['name'],
+            'name' => trim($validated['first_name'].' '.$validated['last_name']),
             'email' => $validated['email'],
         ]);
 
@@ -40,8 +39,6 @@ class ModeratorSettingsController extends Controller
             'first_name' => $validated['first_name'],
             'last_name' => $validated['last_name'],
             'email' => $validated['email'],
-            'assigned_shift' => \App\Models\Moderator::shiftLabel($validated['shift_start'], $validated['shift_end']),
-            'shift_start' => $validated['shift_start'], 'shift_end' => $validated['shift_end'],
         ]);
 
         });

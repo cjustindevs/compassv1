@@ -177,3 +177,6 @@ Artisan::command('emergencies:sync-notifications', function () {
     app(EmergencyStaffNotifications::class)->reconcileOpen();
     $this->info('Open emergency notifications synchronized for all active Advisers and Moderators.');
 })->purpose('Deliver missing notices for open emergency cases without duplicating existing notices');
+
+// Dec 23: Moderator-Helper pairings end at the semester end or when either account is deactivated.
+Schedule::call(fn () => app(\App\Services\ModeratorPairings::class)->endStale())->dailyAt('00:10')->timezone('Asia/Manila')->name('end-stale-moderator-pairings')->withoutOverlapping();

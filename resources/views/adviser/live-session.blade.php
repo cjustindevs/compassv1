@@ -6,7 +6,7 @@
 @php($roleWord = $role === 'moderator' ? 'a Moderator' : 'an Adviser')
 <div class="adviser-page-content lw-page {{ $role === 'moderator' ? 'lw-page--watch' : '' }}" data-live-feed="{{ route($role.'.live.feed', $session->id) }}" @if($role === 'adviser') data-live-notes="{{ route('adviser.live.notes', $session->id) }}" @endif>
     @php($risk = $session->risk_level ?? 'low')
-    <x-ui.page-header title="Live session" description="Read-only supervision, recorded in the audit log. Reading the chat is not shown to the participants; when you listen to a call, they see that {{ $roleWord }} is listening." :back-href="$role === 'moderator' ? route('moderator.sessions') : route('adviser.live.index')" :back-label="$role === 'moderator' ? 'Back to Active Sessions' : 'Back to Live sessions'" />
+    <x-ui.page-header title="Live session" description="{{ $role === 'moderator' ? 'Watch, guide the Helper, or continue the chat for them. Everything is recorded in the audit log.' : 'Read-only supervision, recorded in the audit log.' }} Reading the chat is not shown to the participants; when you listen to a call, they see that {{ $roleWord }} is listening." :back-href="$role === 'moderator' ? route('moderator.sessions') : route('adviser.live.index')" :back-label="$role === 'moderator' ? 'Back to Active Sessions' : 'Back to Live sessions'" />
 
     <x-ui.card>
         <dl class="ui-summary">
@@ -18,6 +18,10 @@
             <div><dt>Started</dt><dd>{{ $session->start_time?->copy()->timezone('Asia/Manila')->format('g:i A') }} PHT</dd></div>
         </dl>
     </x-ui.card>
+
+    @if($role === 'moderator')
+        @include('moderator.partials.live-actions')
+    @endif
 
     {{-- Live voice supervision: listen receive-only (your microphone is never used; listening adds no recording of its own). --}}
     <section class="ui-card lw-listen" data-voice-listen="{{ route($role.'.live.listen.start', $session->id) }}" data-listen-state="idle" aria-labelledby="lwListenTitle">

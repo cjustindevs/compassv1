@@ -50,6 +50,11 @@ class ChatController extends Controller
             return response()->json(['error' => 'This session is not ready for chat.'], 409);
         }
 
+        // While a Moderator continues the chat, the Helper reads along.
+        if ($isHelper && ($takeover = app(\App\Services\SessionTakeovers::class)->active($session))) {
+            return response()->json(['error' => ($takeover->moderatorUser?->moderator?->full_name ?? 'A Moderator').' is continuing this chat. You can read along; they will hand it back to you.'], 409);
+        }
+
         // Typed messages remain available as a fallback in voice sessions. Audio is never uploaded here.
         abort_if($request->boolean('is_voice') || $request->filled('audio_url') || !in_array($session->session_type,['chat','voice'],true),422,'Audio upload is unavailable.');
         $message = Message::create([
@@ -82,7 +87,7 @@ class ChatController extends Controller
             'message' => [
                 'id' => $message->id,
                 'message' => $message->message_text,
-                'sender_id' => $message->sender_id,
+                'sender_id' => $message->publicSenderId(),
                 'sender' => $message->sender_role,
                 'sender_role' => $message->sender_role,
                 'sender_name' => $user->displayName(),
@@ -152,7 +157,7 @@ class ChatController extends Controller
             ->map(fn (Message $message) => [
                 'id' => $message->id,
                 'message' => $message->message_text,
-                'sender_id' => $message->sender_id,
+                'sender_id' => $message->publicSenderId(),
                 'sender' => $message->sender_role,
                 'sender_role' => $message->sender_role,
                 'sender_name' => $message->senderName(),

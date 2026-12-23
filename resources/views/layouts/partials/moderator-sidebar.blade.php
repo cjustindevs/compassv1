@@ -43,6 +43,9 @@
         </a>
 
         <div class="nav-section">People</div>
+        <a href="{{ route('moderator.my-helpers') }}" class="nav-item {{ request()->routeIs('moderator.my-helpers', 'moderator.evaluate*') ? 'active' : '' }}" title="My Helpers">
+            <x-ui-icon name="handshake"  /><span class="nav-text">My Helpers</span>
+        </a>
         <a href="{{ route('moderator.manage') }}" class="nav-item {{ request()->routeIs('moderator.manage*') ? 'active' : '' }}" title="Manage">
             <x-ui-icon name="users"  /><span class="nav-text">Manage</span>
         </a>

@@ -85,11 +85,6 @@
                 @method('PUT')
                 <div class="settings-grid two">
                     <div>
-                        <label for="field-name" class="form-label">Display Name</label>
-                        <input id="field-name" type="text" name="name" class="form-input {{ $errors->has('name') ? 'error' : '' }}" value="{{ old('name', $user->name) }}" required>
-                        @error('name') <p class="error-text">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
                         <label for="field-email" class="form-label">Email</label>
                         <input id="field-email" type="email" name="email" class="form-input {{ $errors->has('email') ? 'error' : '' }}" value="{{ old('email', $user->email) }}" required>
                         @error('email') <p class="error-text">{{ $message }}</p> @enderror
@@ -102,17 +97,7 @@
                         <label for="field-last-name" class="form-label">Last Name</label>
                         <input id="field-last-name" type="text" name="last_name" class="form-input" value="{{ old('last_name', $moderator->last_name) }}" required>
                     </div>
-                    <div>
-                        <label for="field-shift-start" class="form-label">Shift starts</label>
-                        <input id="field-shift-start" type="time" name="shift_start" class="form-input" value="{{ old('shift_start', $moderator->shiftInput('shift_start')) }}" required aria-describedby="shiftHelp">
-                        @error('shift_start')<p class="error-text" role="alert">{{ $message }}</p>@enderror
-                    </div>
-                    <div>
-                        <label for="field-shift-end" class="form-label">Shift ends</label>
-                        <input id="field-shift-end" type="time" name="shift_end" class="form-input" value="{{ old('shift_end', $moderator->shiftInput('shift_end')) }}" required aria-describedby="shiftHelp">
-                        @error('shift_end')<p class="error-text" role="alert">{{ $message }}</p>@enderror
-                    </div>
-                    <p id="shiftHelp" class="settings-hint">Philippine Time. An end time before the start time means an overnight shift.@if($moderator->assigned_shift && ! $moderator->shift_start) Your current shift is "{{ $moderator->assigned_shift }}"; set the times to keep it.@endif</p>
+                    <p class="settings-hint">Your duty days are on the Schedules page.</p>
                 </div>
                 <div class="ui-save-bar{{ $errors->any() ? ' is-visible' : '' }}" data-save-bar><p class="ui-save-bar-text">You have unsaved changes.</p><button type="submit" class="btn-primary"><x-ui-icon name="save" class="mr-1" /> Save Profile</button></div>
             </form>

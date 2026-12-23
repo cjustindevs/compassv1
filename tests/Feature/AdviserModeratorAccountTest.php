@@ -32,7 +32,7 @@ class AdviserModeratorAccountTest extends TestCase
             ->assertDontSee('id="addModeratorDialog"', false)->assertSee(route('adviser.moderators'), false);
         $this->get(route('adviser.moderators'))->assertOk()->assertSee('Manage Moderators')
             ->assertSee('data-dialog-open="addModeratorDialog"', false)->assertSee('id="addModeratorDialog"', false)
-            ->assertSee('name="shift_start"', false)->assertSee('Create Moderator account')->assertSee(route('adviser.moderators.store'), false);
+            ->assertDontSee('name="shift_start"', false)->assertSee('Create Moderator account')->assertSee(route('adviser.moderators.store'), false);
         // Old links open the dialog on the new page.
         $this->get(route('adviser.moderators.create'))->assertRedirect(route('adviser.moderators', ['add' => 'moderator']));
     }
@@ -40,7 +40,7 @@ class AdviserModeratorAccountTest extends TestCase
     public function test_a_new_moderator_is_not_available_until_they_activate_their_account(): void
     {
         $adviser = $this->adviser();
-        $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'Nina', 'last_name' => 'Reyes', 'email' => 'nina.reyes@gmail.com', 'shift_start' => '18:00', 'shift_end' => '23:00'])->assertSessionHasNoErrors();
+        $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'Nina', 'last_name' => 'Reyes', 'email' => 'nina.reyes@gmail.com'])->assertSessionHasNoErrors();
         $moderator = Moderator::where('email', 'nina.reyes@gmail.com')->firstOrFail();
         $this->assertSame(Moderator::AWAITING_ACTIVATION, $moderator->status);
         $this->get(route('adviser.moderators'))->assertOk()->assertSee('Nina Reyes')->assertSee('Has not set a password yet');
@@ -54,51 +54,41 @@ class AdviserModeratorAccountTest extends TestCase
         $this->actingAs($adviser)->get(route('adviser.moderators'))->assertOk()->assertSee('Active')->assertDontSee('Has not set a password yet');
     }
 
-    public function test_the_shift_is_required_as_start_and_end_times(): void
+    public function test_add_moderator_asks_for_account_details_only(): void
     {
+        // Dec 23: duty days are set on the Schedules page, so the form has no shift fields.
         $html = $this->actingAs($this->adviser())->get(route('adviser.moderators'))->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/<input id="mcShiftStart" type="time" name="shift_start" value="" required/', $html);
-        $this->assertMatchesRegularExpression('/<input id="mcShiftEnd" type="time" name="shift_end" value="" required/', $html);
-        $this->assertStringNotContainsString('name="assigned_shift"', $html);
+        foreach (['shift_start', 'shift_end', 'assigned_shift'] as $field) {
+            $this->assertStringNotContainsString('name="'.$field.'"', $html);
+        }
     }
 
     public function test_a_mistake_reopens_only_the_dialog_it_came_from_with_the_entries_kept(): void
     {
         $adviser = $this->adviser();
         $this->actingAs($adviser)->from(route('adviser.moderators'))
-            ->post(route('adviser.moderators.store'), ['_form' => 'add-moderator', 'first_name' => 'Karla', 'last_name' => 'Uy', 'email' => 'not-an-email', 'shift_start' => '08:00', 'shift_end' => '12:00'])
+            ->post(route('adviser.moderators.store'), ['_form' => 'add-moderator', 'first_name' => 'Karla', 'last_name' => 'Uy', 'email' => 'not-an-email'])
             ->assertRedirect(route('adviser.moderators'))->assertSessionHasErrors('email');
         $html = $this->get(route('adviser.moderators'))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/id="addModeratorDialog"[^>]*data-open-on-load/', $html);
-        $this->assertStringContainsString('name="shift_start" value="08:00"', $html);
         $this->assertStringContainsString('value="Karla"', $html);
     }
 
-    public function test_the_shift_times_are_saved_and_shown_in_words(): void
+    public function test_a_new_moderator_has_no_shift_and_is_told_where_duty_days_are(): void
     {
         $adviser = $this->adviser();
         $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'Shift', 'last_name' => 'Mod', 'email' => 'shift.mod@gmail.com', 'shift_start' => '18:00', 'shift_end' => '23:00'])->assertSessionHasNoErrors();
         $moderator = Moderator::where('email', 'shift.mod@gmail.com')->firstOrFail();
-        $this->assertSame('6:00 PM to 11:00 PM', $moderator->assigned_shift);
-        $this->assertSame(['18:00', '23:00'], [$moderator->shiftInput('shift_start'), $moderator->shiftInput('shift_end')]);
-        $this->assertSame(Moderator::AWAITING_ACTIVATION, $moderator->fresh()->status);
-        $this->assertStringContainsString('Assigned shift: 6:00 PM to 11:00 PM', Notification::where('user_account_id', $moderator->user_account_id)->value('message'));
-        $this->get(route('adviser.moderators'))->assertSee('6:00 PM to 11:00 PM');
-
-        $this->post(route('adviser.moderators.store'), ['first_name' => 'Night', 'last_name' => 'Mod', 'email' => 'night.mod@gmail.com', 'shift_start' => '22:00', 'shift_end' => '06:00'])->assertSessionHasNoErrors();
-        $this->assertSame('10:00 PM to 6:00 AM (overnight)', Moderator::where('email', 'night.mod@gmail.com')->value('assigned_shift'));
-
-        $this->post(route('adviser.moderators.store'), ['first_name' => 'No', 'last_name' => 'Shift', 'email' => 'no.shift@gmail.com'])
-            ->assertSessionHasErrors(['shift_start' => 'Enter when the shift starts.', 'shift_end' => 'Enter when the shift ends.']);
-        $this->post(route('adviser.moderators.store'), ['first_name' => 'Same', 'last_name' => 'Time', 'email' => 'same.time@gmail.com', 'shift_start' => '09:00', 'shift_end' => '09:00'])
-            ->assertSessionHasErrors(['shift_end' => 'The shift must end at a different time than it starts.']);
-        $this->assertFalse(Moderator::whereIn('email', ['no.shift@gmail.com', 'same.time@gmail.com'])->exists());
+        $this->assertNull($moderator->assigned_shift);
+        $this->assertNull($moderator->shift_start);
+        $this->assertStringContainsString('Your duty days are on the Schedules page.', Notification::where('user_account_id', $moderator->user_account_id)->value('message'));
+        $this->get(route('adviser.moderators'))->assertSee('Not scheduled')->assertSee('None yet');
     }
 
     public function test_adviser_creates_an_active_moderator_who_gets_a_set_password_email(): void
     {
         $adviser = $this->adviser();
-        $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'Karla', 'last_name' => 'Uy', 'email' => 'Karla.Uy@Gmail.com', 'shift_start' => '18:00', 'shift_end' => '23:00'])
+        $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'Karla', 'last_name' => 'Uy', 'email' => 'Karla.Uy@Gmail.com'])
             ->assertRedirect(route('adviser.moderators'))->assertSessionHas('success');
 
         $user = User::where('email', 'karla.uy@gmail.com')->firstOrFail();
@@ -118,7 +108,7 @@ class AdviserModeratorAccountTest extends TestCase
     {
         $adviser = $this->adviser();
         User::factory()->create(['email' => 'taken@gmail.com']);
-        $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'TAKEN@gmail.com', 'shift_start' => '18:00', 'shift_end' => '23:00'])->assertSessionHasErrors('email');
+        $this->actingAs($adviser)->post(route('adviser.moderators.store'), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'TAKEN@gmail.com'])->assertSessionHasErrors('email');
         $this->post(route('adviser.moderators.store'), ['first_name' => '', 'last_name' => 'B', 'email' => 'not-an-email'])->assertSessionHasErrors(['first_name', 'email']);
         $this->assertDatabaseCount('moderators', 0);
     }

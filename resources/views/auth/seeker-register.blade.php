@@ -273,6 +273,7 @@
                                 <ul>
                                     <li> This service is <strong>NOT</strong> a form of professional counseling, psychotherapy, diagnosis, or treatment.</li>
                                     <li> The listener is a <strong>trained psychology student helper</strong> under faculty supervision.</li>
+                                    <li> A COMPASS Moderator may assist or continue your chat to keep it safe.</li>
                                     <li> Your participation is <strong>voluntary</strong> — you may end the session at any time.</li>
                                     <li> All conversations are <strong>confidential</strong>.</li>
                                     <li> In emergencies, authorized personnel may access information to <strong>protect life or safety</strong>.</li>

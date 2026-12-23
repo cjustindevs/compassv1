@@ -93,9 +93,13 @@
                     </div>
                     <div class="ui-eval-actions">
                         <x-ui.icon-button icon="eye" label="View Session" :href="route('adviser.session.show', $report->session_id)" />
-                        <a href="{{ route('adviser.evaluate', $report->id) }}" class="btn-primary">
-                            <x-ui-icon name="check" /> Evaluate
-                        </a>
+                        @if($moderatorWait = app(\App\Services\ModeratorEvaluations::class)->waitingFor($report))
+                            <small class="ui-list-sub" data-moderator-evaluating>{{ $moderatorWait }}</small>
+                        @else
+                            <a href="{{ route('adviser.evaluate', $report->id) }}" class="btn-primary">
+                                <x-ui-icon name="check" /> Evaluate
+                            </a>
+                        @endif
                     </div>
                 </div>
             @endforeach

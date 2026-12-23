@@ -370,8 +370,13 @@
 
         {{-- Private notes from the supervising Adviser (never shown to the Seeker). --}}
         @if($session->session_status === 'active')
+        <div class="takeover-banner" data-takeover-banner role="status" hidden></div>
+        <div class="ask-help" data-ask-help="{{ route('helper.chat.ask-help', $session->id) }}">
+            <button type="button" class="btn btn-outline" data-ask-help-button><x-ui-icon name="help" /> Ask Moderator for help</button>
+            <span data-ask-help-status role="status" aria-live="polite"></span>
+        </div>
         <section class="coach-panel" data-coach-notes="{{ route('helper.chat.coach-notes', $session->id) }}" aria-labelledby="coachPanelTitle" hidden>
-            <header><h3 id="coachPanelTitle">Coach notes from your Adviser</h3><span>Only you can see these</span></header>
+            <header><h3 id="coachPanelTitle">Guidance from your Adviser or Moderator</h3><span>Only you can see these</span></header>
             <ul data-coach-list aria-live="polite"></ul>
         </section>
         @endif
@@ -416,6 +421,9 @@
         .coach-panel ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; max-height: 140px; overflow-y: auto; }
         .coach-panel li { font-size: 13px; color: #22405f; line-height: 1.45; }
         .coach-panel li small { color: #4d6a8a; margin-right: 6px; }
+        .ask-help { margin: 0 16px 10px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .ask-help [data-ask-help-status] { font-size: 14px; color: #334155; }
+        .takeover-banner { margin: 0 16px 10px; background: #fff7e6; border: 1px solid #f3d08a; border-left: 4px solid #b45309; border-radius: 12px; padding: 10px 14px; font-size: 15px; color: #5b3a07; }
     </style>
     <script>
     (() => {
@@ -428,16 +436,47 @@
             try {
                 const res = await fetch(panel.dataset.coachNotes + '?after=' + after, { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
                 if (!res.ok) return;
-                const { notes } = await res.json();
+                const { notes, takeover, help } = await res.json();
+                showTakeover(takeover);
+                showHelp(help);
                 notes.forEach((n) => {
                     const li = document.createElement('li');
-                    const time = document.createElement('small'); time.textContent = n.time;
+                    const time = document.createElement('small'); time.textContent = n.time + ' · ' + n.adviser;
                     li.append(time, document.createTextNode(n.note));
                     list.append(li); after = Math.max(after, n.id);
                 });
                 if (notes.length) { panel.hidden = false; list.scrollTop = list.scrollHeight; }
             } catch (_) { /* try again on the next tick */ }
         }
+        // A Moderator continuing the chat: the Helper reads along until it is handed back.
+        const banner = document.querySelector('[data-takeover-banner]');
+        const input = document.getElementById('messageInput');
+        const send = document.getElementById('sendButton');
+        function showTakeover(takeover) {
+            if (!banner) return;
+            banner.hidden = !takeover;
+            banner.textContent = takeover ? takeover.moderator + ' (Moderator) is continuing this chat. You can read along; they will hand it back to you.' : '';
+            if (input) { input.disabled = !!takeover; input.placeholder = takeover ? 'A Moderator is continuing this chat' : 'Type a message...'; }
+            if (send) send.disabled = !!takeover;
+        }
+        const ask = document.querySelector('[data-ask-help]');
+        const askButton = ask?.querySelector('[data-ask-help-button]');
+        const askStatus = ask?.querySelector('[data-ask-help-status]');
+        function showHelp(help) {
+            if (!askStatus || !help) return;
+            if (help.open) { askStatus.textContent = 'Waiting for your Moderator…'; askButton.disabled = true; }
+            else if (help.answered_by) { askStatus.textContent = help.answered_by + ' is with you.'; askButton.disabled = false; }
+        }
+        askButton?.addEventListener('click', async () => {
+            askButton.disabled = true;
+            try {
+                const res = await fetch(ask.dataset.askHelp, { method: 'POST', credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '' }, body: '{}' });
+                const data = await res.json().catch(() => ({}));
+                askStatus.textContent = res.ok ? data.message : (data.message || data.error || 'Could not reach a Moderator. Try again.');
+                if (!res.ok) askButton.disabled = false;
+            } catch (_) { askStatus.textContent = 'Could not reach a Moderator. Try again.'; askButton.disabled = false; }
+        });
         poll();
         setInterval(poll, 6000);
     })();
