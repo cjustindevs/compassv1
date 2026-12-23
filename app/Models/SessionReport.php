@@ -33,6 +33,10 @@ class SessionReport extends Model
         'created_date',
         'documented_at',
         'documentation_late',
+        'review_result',
+        'review_closing_comment',
+        'review_closed_by',
+        'review_closed_at',
     ];
 
     protected $casts = [
@@ -48,6 +52,7 @@ class SessionReport extends Model
         'documented_at' => 'datetime',
         'documentation_late' => 'boolean',
         'skills_applied' => 'array',
+        'review_closed_at' => 'datetime',
     ];
 
     /** Reports currently offered in the Adviser's evaluation queue. */
@@ -61,6 +66,23 @@ class SessionReport extends Model
             ->whereHas('session', fn (Builder $q) => $q
                 ->whereIn('session_status', [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED])
                 ->whereHas('helper', fn (Builder $helper) => $helper->where('adviser_id', $adviserId)));
+    }
+
+    public const REVIEW_RESULTS = ['satisfactory' => 'Satisfactory', 'needs_improvement' => 'Needs improvement'];
+
+    public function reviewClosed(): bool
+    {
+        return $this->review_closed_at !== null;
+    }
+
+    public function reviewResultLabel(): ?string
+    {
+        return self::REVIEW_RESULTS[$this->review_result] ?? null;
+    }
+
+    public function reviewCloser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'review_closed_by');
     }
 
     public function session(): BelongsTo

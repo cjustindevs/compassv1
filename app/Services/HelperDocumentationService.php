@@ -19,6 +19,9 @@ class HelperDocumentationService
             $session = Session::lockForUpdate()->findOrFail($session->id);
             abort_unless($session->helper_id === $actor->helper->id && $session->start_time, 409, 'Only a session you have conducted can be documented.');
             $report = SessionReport::firstOrNew(['session_id' => $session->id]);
+            if ($report->reviewClosed()) {
+                throw ValidationException::withMessages(['correction_reason' => ReviewClosing::CLOSED_MESSAGE]);
+            }
 
             $documentationFields = ['help_seeker_condition', 'session_summary', 'observations', 'actions_taken', 'session_result', 'follow_up_plan', 'risk_level_assessed'];
             $reflectionFields = ['personal_reflection', 'skills_applied'];

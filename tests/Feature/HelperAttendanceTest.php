@@ -187,7 +187,7 @@ class HelperAttendanceTest extends TestCase
         }
         $this->at('23:30');
         $this->actingAs($this->adviser->user)->get(route('adviser.helper-progress'))->assertOk()
-            ->assertSee('Lia Helper')->assertSee('4.50 h')->assertSee('Average 3.50 / 5')->assertSee('Latest 4.00');
+            ->assertSee('Lia Helper')->assertSee('4.50 h')->assertSee('Average 3.50')->assertSee('(2 evaluations)', false)->assertSee('Latest 4.00');
         $this->actingAs($this->moderator())->get(route('moderator.helper-progress'))->assertOk()->assertSee('Lia Helper');
     }
 

@@ -14,6 +14,7 @@
     </dl>
 </x-ui.card>
 
+@include('partials.correction-log', ['report' => $report])
 <form method="POST" action="{{ route('moderator.evaluate.store', $report->id) }}">
     @csrf
     <x-ui.card title="Rate each skill from 1 to 5" subtitle="5 Excellent · 4 Good · 3 Satisfactory · 2 Needs attention · 1 Unsatisfactory. The weighted total is calculated for you.">

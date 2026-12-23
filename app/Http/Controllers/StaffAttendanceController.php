@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Helper;
 use App\Models\HelperAttendance;
-use App\Models\HelperCompetencyHistory;
 use App\Models\Session;
 use App\Models\TrainingRecord;
 use App\Services\AdviserScope;
@@ -88,7 +87,7 @@ class StaffAttendanceController extends Controller
         $attendance = app(HelperAttendanceService::class)->totals($ids, $semesterStart, now('Asia/Manila')->toDateString());
         $training = TrainingRecord::whereIn('helper_id', $ids)->where('status', 'verified')->selectRaw('helper_id, SUM(hours) as hours, COUNT(*) as records')->groupBy('helper_id')->get()->keyBy('helper_id');
         $sessions = Session::whereIn('helper_id', $ids)->whereIn('session_status', [Session::STATUS_COMPLETED, Session::STATUS_EVALUATED])->selectRaw('helper_id, COUNT(*) as total')->groupBy('helper_id')->pluck('total', 'helper_id');
-        $evaluations = HelperCompetencyHistory::whereIn('helper_id', $ids)->orderBy('evaluation_date')->orderBy('id')->get(['helper_id', 'overall_score', 'competency_level', 'evaluation_date'])->groupBy('helper_id');
+        $evaluations = app(\App\Services\CompetencySummary::class)->forHelpers($ids);
         $pairedWith = \App\Models\ModeratorPairing::current()->with('moderator')->whereIn('helper_id', $ids)->get()->keyBy('helper_id');
 
         return view('staff.helper-progress', compact('helpers', 'attendance', 'training', 'sessions', 'evaluations', 'pairedWith', 'semesterStart'));

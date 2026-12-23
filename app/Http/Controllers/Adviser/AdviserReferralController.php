@@ -134,7 +134,11 @@ class AdviserReferralController extends Controller
         // Get the session report if exists
         $sessionReport = $referral->session->report ?? null;
 
-        $available = PsychologyProfessional::where('is_available', true)->whereHas('user', fn ($q) => $q->where('is_active', true)->where('role', 'professional'))->get();
+        // Panel, Dec 23: available Professionals who are online now are listed first, then by name.
+        $onlineSince = now()->subMinutes(\App\Services\ReferralMessages::ONLINE_MINUTES);
+        $available = PsychologyProfessional::with('user')->where('is_available', true)->whereHas('user', fn ($q) => $q->where('is_active', true)->where('role', 'professional'))->get()
+            ->sortBy([fn ($a, $b) => (int) ($b->user?->last_seen_at?->gte($onlineSince) ?? false) <=> (int) ($a->user?->last_seen_at?->gte($onlineSince) ?? false),
+                fn ($a, $b) => strcmp((string) $a->full_name, (string) $b->full_name)])->values();
         // Professionals at their maximum caseload are left out of every choice on this page.
         $professionals = $available->reject(fn ($professional) => $professional->isFull())->values();
         $fullProfessionals = $available->count() - $professionals->count();

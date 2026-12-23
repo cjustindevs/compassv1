@@ -29,6 +29,8 @@ class AdviserEvaluationService
         return DB::transaction(function () use ($report, $data, $actor, $moderator) {
             $report = SessionReport::lockForUpdate()->findOrFail($report->id);
             $rules = app(ModeratorEvaluations::class);
+            // A closed review stays as the Adviser closed it.
+            abort_if($report->reviewClosed(), 409, ReviewClosing::CLOSED_MESSAGE);
             if ($moderator) {
                 if ($rules->evaluated($report)) {
                     $this->lastSaveWasUnchanged = true;

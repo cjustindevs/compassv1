@@ -12,11 +12,10 @@
 
 <x-ui.card :title="'Helpers ('.$helpers->count().')'">
     <div class="at-table"><table>
-        <thead><tr><th>Helper</th><th>Moderator</th><th>Verified training</th><th>Verified duty hours</th><th>Late</th><th>Absent</th><th>Completed sessions</th><th>Competency</th></tr></thead>
+        <thead><tr><th>Helper</th><th>Moderator</th><th>Verified training</th><th>Verified duty hours</th><th>Late</th><th>Absent</th><th>Completed sessions</th><th>Competency (1-5)</th></tr></thead>
         <tbody>
         @forelse($helpers as $helper)
             @php($att = $attendance->get($helper->id))
-            @php($evals = $evaluations->get($helper->id, collect()))
             <tr>
                 <td><strong>{{ $helper->full_name }}</strong><small>{{ $helper->user?->is_active ? 'Active' : 'Deactivated' }}</small></td>
                 <td>{{ $pairedWith->get($helper->id)?->moderator?->full_name ?? 'Not paired' }}</td>
@@ -25,7 +24,7 @@
                 <td>{{ $att['late'] ?? 0 }}</td>
                 <td>{{ $att['absent'] ?? 0 }}</td>
                 <td>{{ (int) $sessions->get($helper->id, 0) }}</td>
-                <td>@if($evals->isEmpty())Not evaluated yet @else Average {{ number_format($evals->avg('overall_score'), 2) }} / 5<small>Latest {{ number_format((float) $evals->last()->overall_score, 2) }} ({{ $evals->count() }} {{ \Illuminate\Support\Str::plural('evaluation', $evals->count()) }})</small>@endif</td>
+                <td><x-competency-summary :summary="$evaluations->get($helper->id)" /></td>
             </tr>
         @empty
             <tr><td colspan="8">No Helpers yet.</td></tr>

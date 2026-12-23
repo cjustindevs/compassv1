@@ -129,15 +129,25 @@ class HelperMatchingService
         };
     }
 
+    /**
+     * Panel, Dec 23: among the Helpers who are free, the highest competency gets the Seeker (the average of all
+     * their evaluations, or the current score before the first one). Specialty, language and workload only break ties.
+     */
     protected function rankHelpers(Collection $helpers, string $riskLevel, ?string $concernCategory, ?string $language): Collection
     {
-        return $helpers->map(function (Helper $helper) use ($riskLevel, $concernCategory, $language) {
+        $competency = app(CompetencySummary::class)->forHelpers($helpers->pluck('id'));
+
+        return $helpers->map(function (Helper $helper) use ($riskLevel, $concernCategory, $language, $competency) {
             $matchingScore = $helper->calculateMatchingScore($riskLevel, $concernCategory, $language);
+            $helper->ranking_competency = round((float) ($competency->get($helper->id)['average'] ?? $helper->competency_score), 2);
+            $helper->ranking_specialty = $helper->getSpecialtyMatchScore($concernCategory ?? '');
+            $helper->ranking_language = $helper->getLanguageMatchScore($language ?? '');
 
             $helper->current_shift_sessions = \App\Support\ProgramRules::sessionsPerDuty() - $helper->getRemainingCapacity();
             $helper->matching_score = $matchingScore;
             $helper->matching_details = [
                 'competency_score' => ((float) $helper->competency_score / 5) * 100,
+                'ranking_competency' => $helper->ranking_competency,
                 'workload_score' => $helper->calculateWorkloadScore(),
                 'specialty_score' => $helper->getSpecialtyMatchScore($concernCategory ?? ''),
                 'language_score' => $helper->getLanguageMatchScore($language ?? ''),
@@ -147,7 +157,7 @@ class HelperMatchingService
             ];
 
             return $helper;
-        })->sortBy([['matching_score', 'desc'], ['current_shift_sessions', 'asc'], ['available_since', 'asc'], ['id', 'asc']])->values();
+        })->sortBy([['ranking_competency', 'desc'], ['ranking_specialty', 'desc'], ['ranking_language', 'desc'], ['current_shift_sessions', 'asc'], ['available_since', 'asc'], ['id', 'asc']])->values();
     }
 
     public function getMatchingDetails(Helper $helper): array

@@ -435,6 +435,7 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::get('/evaluations', [AdviserEvaluationController::class, 'index'])->name('evaluations');
     Route::get('/evaluate/{id}', [AdviserEvaluationController::class, 'show'])->name('evaluate');
     Route::post('/evaluate/{id}', [AdviserEvaluationController::class, 'store'])->name('evaluate.store');
+    Route::post('/evaluate/{id}/close', [AdviserEvaluationController::class, 'closeReview'])->whereNumber('id')->middleware('throttle:20,1')->name('evaluate.close');
     // Review the session's chat and call recording from the evaluation (one logged reason, ten minutes).
     Route::post('/evaluate/{id}/review-access', [AdviserEvaluationController::class, 'reviewAccess'])->whereNumber('id')->middleware('throttle:20,1')->name('evaluate.review-access');
     // Helper attendance and progress (Dec 23), read-only for Advisers.

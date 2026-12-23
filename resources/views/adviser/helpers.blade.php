@@ -55,7 +55,7 @@
         @if($helperData->isNotEmpty())
             <x-ui.table :stack="true" class="ui-table--wide">
                 <thead>
-                    <tr><th>Helper</th><th>Status</th><th>Level</th><th>Score</th><th>Duty / capacity</th><th>Actions</th></tr>
+                    <tr><th>Helper</th><th>Status</th><th>Level</th><th>Competency (1-5)</th><th>Duty / capacity</th><th>Actions</th></tr>
                 </thead>
                 <tbody>
                     @foreach($helperData as $row)
@@ -69,7 +69,7 @@
                             </td>
                             <td data-label="Status"><x-ui.badge :tone="$statusTone[$row['status']] ?? 'neutral'">{{ ucfirst($row['status']) }}</x-ui.badge></td>
                             <td data-label="Level"><x-ui.badge :tone="$levelTone[strtolower($row['level'])] ?? 'neutral'">{{ $row['level'] }}</x-ui.badge></td>
-                            <td data-label="Score"><strong>{{ $row['competency_score'] > 0 ? $row['competency_score'] : '—' }}</strong></td>
+                            <td data-label="Competency (1-5)"><x-competency-summary :summary="$row['competency']" /></td>
                             <td data-label="Duty / capacity"><x-helper-capacity :helper="$helper" /></td>
                             <td data-label="Actions" class="ui-actions">
                                 <x-ui.icon-button icon="eye" label="View Helper" :href="route('adviser.helper.show', ['id' => $helper->id])" />

@@ -55,10 +55,10 @@
         <dl class="hd-facts">
             <div><dt>Readiness</dt><dd>{{ $readiness }}</dd></div>
             <div><dt>Availability</dt><dd>{{ $availability }}</dd></div>
-            <div><dt>Level</dt><dd>{{ $levelName }} · Score {{ $latest->overall_score ?? 'N/A' }}</dd></div>
+            <div><dt>Level</dt><dd>{{ $levelName }}</dd></div>
             <div><dt>Assigned adviser</dt><dd>{{ $adviserName ?? 'None' }}</dd></div>
             <div><dt>Active sessions</dt><dd>{{ $helper->sessions->count() }}</dd></div>
-            <div><dt>Evaluations</dt><dd>{{ $competencyHistory->count() }}</dd></div>
+            <div><dt>Competency (1-5)</dt><dd><x-competency-summary :summary="app(\App\Services\CompetencySummary::class)->forHelper($helper->id)" /></dd></div>
         </dl>
         <div class="hd-stack">
             <div><x-helper-capacity :helper="$helper" /></div>

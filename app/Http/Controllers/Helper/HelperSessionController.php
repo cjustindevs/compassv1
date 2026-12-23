@@ -32,6 +32,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use App\Support\DocumentationGuide;
 
 class HelperSessionController extends Controller
 {
@@ -268,13 +269,12 @@ class HelperSessionController extends Controller
             ->findOrFail($id);
 
         $report = $session->report;
-        $revisions = $report ? DB::table('session_report_revisions')->where('report_id', $report->id)->latest('id')->get() : collect();
 
         $skills = collect(HelperReadinessService::SKILLS)
             ->mapWithKeys(fn (string $skill) => [$skill => ucwords(str_replace('_', ' ', $skill))])
             ->all();
 
-        return view('helper.notes', compact('session', 'report', 'skills', 'revisions'));
+        return view('helper.notes', compact('session', 'report', 'skills'));
     }
 
     /**
@@ -285,16 +285,16 @@ class HelperSessionController extends Controller
         $validated = $request->validate([
             'help_seeker_condition' => 'nullable|string|max:500',
             'session_summary' => 'required|string|max:2000',
-            'observations' => 'required|string|max:2000',
+            'observations' => DocumentationGuide::rules('observations'),
             'actions_taken' => 'required|string|max:2000',
             'risk_level_assessed' => 'nullable|in:low,moderate,high,emergency',
             'session_result' => 'required|in:stable,needs_follow_up,needs_referral',
             'follow_up_plan' => ['nullable', 'string', 'max:2000', Rule::requiredIf(in_array($request->input('session_result'), ['needs_follow_up', 'needs_referral'], true))],
-            'personal_reflection' => 'nullable|string|max:2000',
+            'personal_reflection' => DocumentationGuide::rules('personal_reflection', false),
             'skills_applied' => 'nullable|array',
             'skills_applied.*' => ['string', 'max:50', Rule::in(HelperReadinessService::SKILLS)],
             'correction_reason' => 'nullable|string|max:1000',
-        ]);
+        ], DocumentationGuide::messages());
 
         $session = Session::where('helper_id', Auth::user()->helper->id)->findOrFail($id);
 
@@ -316,11 +316,11 @@ class HelperSessionController extends Controller
     public function storeReflection(Request $request, int $id)
     {
         $validated = $request->validate([
-            'personal_reflection' => 'required|string|max:2000',
+            'personal_reflection' => DocumentationGuide::rules('personal_reflection'),
             'skills_applied' => 'required|array|min:1',
             'skills_applied.*' => ['string', 'max:50', Rule::in(HelperReadinessService::SKILLS)],
             'correction_reason' => 'nullable|string|max:1000',
-        ]);
+        ], DocumentationGuide::messages());
 
         $session = Session::where('helper_id', Auth::user()->helper->id)->findOrFail($id);
 

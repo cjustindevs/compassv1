@@ -39,6 +39,7 @@
                 @else<x-ui.badge tone="neutral">Not available</x-ui.badge>@endif
             </header>
             <p class="mh-meta">Adviser: {{ $helper->adviser?->full_name ?? 'not assigned' }} · paired until {{ $card['pairing']->ends_on->format('M d, Y') }} ({{ $card['pairing']->semester }})</p>
+            <p class="mh-meta">Competency (1-5): <x-competency-summary :summary="$card['competency']" /></p>
             @if($card['live'])
                 <a class="btn-primary" href="{{ route('moderator.live.show', $card['live']->id) }}">Watch live peer support</a>
             @endif

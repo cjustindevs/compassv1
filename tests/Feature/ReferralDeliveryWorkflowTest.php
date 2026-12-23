@@ -336,7 +336,7 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $session = $this->makeSession($helper, $this->seekerUser());
         $payload = ['summary' => 'Professional follow-up recommended.', 'form_version' => 'referral-v4',
             'indicators' => ['Help seeker requested professional assistance'], 'session_summary' => 'Private factual summary.',
-            'observations' => 'Persistent distress reported.', 'actions_taken' => 'Active listening and support.',
+            'observations' => 'Persistent distress reported. They spoke more openly as the session went on.', 'actions_taken' => 'Active listening and support.',
             'receiving_office' => 'DWCC Guidance Office', 'referral_explained' => 'yes', 'recommended_urgency' => 'priority'];
         $this->post(route('helper.session.referral.consent', $session->id), $payload)->assertSessionHasNoErrors();
         $referral = $session->referrals()->firstOrFail();
@@ -876,6 +876,24 @@ class ReferralDeliveryWorkflowTest extends TestCase
         $this->assertNull($referral->fresh()->approved_at);
 
         $professional->update(['max_caseload' => 2]);
-        $this->get(route('adviser.referral.show', $referral->case_reference))->assertSee('Professional One · 1 of 2 Seekers · Tue 10:00 AM–12:00 PM');
+        $this->get(route('adviser.referral.show', $referral->case_reference))->assertSee('Professional One · Not seen yet · 1 of 2 Seekers · Tue 10:00 AM–12:00 PM');
+    }
+
+    public function test_available_professionals_who_are_online_are_listed_first_with_their_last_seen(): void
+    {
+        Event::fake();
+        [, $helper] = $this->readyHelper();
+        $away = $this->professional();
+        $away->update(['first_name' => 'Amy', 'last_name' => 'Away']);
+        $away->user->forceFill(['last_seen_at' => now()->subHours(3)])->save();
+        $online = PsychologyProfessional::create(['user_account_id' => User::factory()->create(['role' => 'professional', 'is_active' => true])->id,
+            'first_name' => 'Zed', 'last_name' => 'Online', 'email' => 'zed@example.com', 'is_available' => true]);
+        $online->user->forceFill(['last_seen_at' => now()->subMinute()])->save();
+
+        $session = $this->makeSession($helper, $this->seekerUser(), Session::STATUS_EVALUATED);
+        $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $session->id), ['summary' => 'A Professional can help more.']);
+        $referral = Referral::where('session_id', $session->id)->firstOrFail();
+        $this->actingAs($helper->adviser->user)->get(route('adviser.referral.show', $referral->case_reference))->assertOk()
+            ->assertSeeInOrder(['Zed Online · Online now', 'Amy Away · Last seen']);
     }
 }

@@ -185,6 +185,9 @@ class AdviserEvaluationController extends Controller
         }
         unset($validated['recommended_action_other']);
 
+        if ($report->reviewClosed()) {
+            return redirect()->route('adviser.evaluate', $report->id)->with('info', \App\Services\ReviewClosing::CLOSED_MESSAGE);
+        }
         // The paired Moderator still has time: say so instead of an error screen.
         if ($wait = app(\App\Services\ModeratorEvaluations::class)->waitingFor($report)) {
             return redirect()->route('adviser.evaluations')->with('info', $wait);
@@ -199,6 +202,20 @@ class AdviserEvaluationController extends Controller
 
         return redirect()->route('adviser.evaluations')
             ->with('success', 'Competency evaluation submitted successfully!');
+    }
+
+    /** Panel, Dec 23: the Adviser closes the review with a final remark and a closing comment. */
+    public function closeReview(Request $request, $id)
+    {
+        $report = SessionReport::findOrFail($id);
+        $this->authorizeReport($report);
+        $data = $request->validate(['review_result' => 'required|in:'.implode(',', array_keys(SessionReport::REVIEW_RESULTS)),
+            'review_closing_comment' => 'required|string|min:'.\App\Services\ReviewClosing::COMMENT_MIN.'|max:'.\App\Services\ReviewClosing::COMMENT_MAX],
+            ['review_result.required' => 'Choose Satisfactory or Needs improvement.', 'review_closing_comment.required' => 'Write a closing comment for the Helper.',
+                'review_closing_comment.min' => 'Write at least '.\App\Services\ReviewClosing::COMMENT_MIN.' characters so the Helper knows why.']);
+        $closed = app(\App\Services\ReviewClosing::class)->close($report, $request->user(), $data['review_result'], $data['review_closing_comment']);
+
+        return redirect()->route('adviser.evaluate', $closed->id)->with('success', 'Review closed: '.$closed->reviewResultLabel().'. The Helper was told.');
     }
 
     private function authorizeReport(SessionReport $report): void

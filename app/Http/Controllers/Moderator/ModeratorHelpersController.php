@@ -40,8 +40,10 @@ class ModeratorHelpersController extends Controller
         $helperIds = $pairings->pluck('helper_id');
         $live = Session::whereIn('helper_id', $helperIds)->where('session_status', Session::STATUS_ACTIVE)->get()->keyBy('helper_id');
         $eligibility = app(HelperEligibilityService::class);
+        $competency = app(\App\Services\CompetencySummary::class)->forHelpers($helperIds);
         $cards = $pairings->map(fn (ModeratorPairing $pairing) => [
             'pairing' => $pairing,
+            'competency' => $competency->get($pairing->helper_id),
             'helper' => $pairing->helper,
             'live' => $live->get($pairing->helper_id),
             'available' => $pairing->helper ? $eligibility->allows($pairing->helper) : false,

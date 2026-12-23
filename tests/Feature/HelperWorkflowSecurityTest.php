@@ -140,7 +140,7 @@ class HelperWorkflowSecurityTest extends TestCase
 
     private function summary(array $overrides = []): array
     {
-        return array_replace(['session_summary' => 'Peer support discussion.', 'observations' => 'Seeker described academic stress.', 'actions_taken' => 'Listened and discussed resources.', 'session_result' => 'stable'], $overrides);
+        return array_replace(['session_summary' => 'Peer support discussion.', 'observations' => 'Seeker described academic stress. They spoke more openly as the session went on.', 'actions_taken' => 'Listened and discussed resources.', 'session_result' => 'stable'], $overrides);
     }
 
     public function test_unverified_helpers_can_use_portal_but_cannot_receive_assignments(): void
@@ -190,13 +190,13 @@ class HelperWorkflowSecurityTest extends TestCase
         $report = $session->report()->firstOrFail();
         $this->assertNull($report->reflection_submitted_at);
         $this->assertNotNull($report->reassessment_requested_at);
-        $this->post(route('helper.reflection.submit', $session->id), ['personal_reflection' => 'I can improve my listening.', 'skills_applied' => ['active_listening']])->assertSessionHasNoErrors();
+        $this->post(route('helper.reflection.submit', $session->id), ['personal_reflection' => 'I can improve my listening. I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.', 'skills_applied' => ['active_listening']])->assertSessionHasNoErrors();
         $this->assertSame('submitted', $session->fresh()->documentation_status);
         $this->post(route('helper.session.notes.store', $session->id), $this->summary(['session_summary' => 'Corrected summary.']))->assertSessionHasErrors('correction_reason');
         $this->post(route('helper.session.notes.store', $session->id), $this->summary(['session_summary' => 'Corrected summary.', 'correction_reason' => 'Corrected inaccurate wording.']))->assertSessionHasNoErrors();
         $snapshot = json_decode(DB::table('session_report_revisions')->where('report_id', $report->id)->value('snapshot'), true);
         $this->assertSame('Peer support discussion.', $snapshot['session_summary']);
-        $this->assertSame('I can improve my listening.', $report->fresh()->personal_reflection);
+        $this->assertSame('I can improve my listening. I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.', $report->fresh()->personal_reflection);
     }
 
     public function test_reflection_can_be_submitted_before_the_summary(): void
@@ -205,7 +205,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $session = $this->supportSession($helper);
 
         $this->post(route('helper.reflection.submit', $session->id), [
-            'personal_reflection' => 'I listened actively and stayed present.',
+            'personal_reflection' => 'I listened actively and stayed present. I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.',
             'skills_applied' => ['active_listening', 'empathy'],
         ])->assertSessionHasNoErrors();
 
@@ -232,7 +232,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $session = $this->supportSession($helper);
         $this->post(route('helper.session.notes.store', $session->id), $this->summary(['session_result' => 'diagnosed']))->assertSessionHasErrors('session_result');
         $this->post(route('helper.session.notes.store', $session->id), $this->summary(['session_result' => 'needs_follow_up']))->assertSessionHasErrors('follow_up_plan');
-        $this->post(route('helper.reflection.submit', $session->id), ['personal_reflection' => 'Reflection'])->assertSessionHasErrors('skills_applied');
+        $this->post(route('helper.reflection.submit', $session->id), ['personal_reflection' => 'Reflection I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.'])->assertSessionHasErrors('skills_applied');
     }
 
     public function test_foreign_helper_cannot_access_or_modify_session_records(): void
@@ -348,10 +348,10 @@ class HelperWorkflowSecurityTest extends TestCase
         $this->post(route('helper.session.notes.store', $session->id), $this->summary(['skills_applied' => ['validation']]))
             ->assertSessionHasErrors('skills_applied.0');
 
-        $this->post(route('helper.session.notes.store', $session->id), ['personal_reflection' => 'Reflection', 'skills_applied' => ['problem_solving']])
+        $this->post(route('helper.session.notes.store', $session->id), ['personal_reflection' => 'Reflection I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.', 'skills_applied' => ['problem_solving']])
             ->assertSessionHasErrors('skills_applied.0');
 
-        $this->post(route('helper.reflection.submit', $session->id), ['personal_reflection' => 'Reflection', 'skills_applied' => ['active_listening', 'summarizing']])
+        $this->post(route('helper.reflection.submit', $session->id), ['personal_reflection' => 'Reflection I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.', 'skills_applied' => ['active_listening', 'summarizing']])
             ->assertSessionHasNoErrors();
     }
 
@@ -470,7 +470,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $helper = $this->helper();
         $session = $this->supportSession($helper);
         $session->update(['session_status' => 'completed', 'end_time' => now()]);
-        $report = SessionReport::create(['session_id' => $session->id, 'session_summary' => 'Summary', 'personal_reflection' => 'Reflection']);
+        $report = SessionReport::create(['session_id' => $session->id, 'session_summary' => 'Summary', 'personal_reflection' => 'Reflection I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.']);
         $data = ['active_listening' => 5, 'empathy' => 4, 'respect_professionalism' => 3, 'ethical_practices' => 2, 'referral_accuracy' => 1, 'recommended_action' => 'mentoring', 'recommendations' => 'Review active-listening exercises.'];
         $this->actingAs($helper->adviser->user)->post(route('adviser.evaluate.store', $report->id), $data)->assertSessionHasNoErrors();
         $this->post(route('adviser.evaluate.store', $report->id), $data)->assertRedirect();
@@ -494,7 +494,7 @@ class HelperWorkflowSecurityTest extends TestCase
         $helper = $this->helper();
         $session = $this->supportSession($helper);
         $session->update(['session_status' => 'completed', 'end_time' => now()]);
-        $report = SessionReport::create(['session_id' => $session->id, 'session_summary' => 'Summary', 'personal_reflection' => 'Reflection']);
+        $report = SessionReport::create(['session_id' => $session->id, 'session_summary' => 'Summary', 'personal_reflection' => 'Reflection I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.']);
         Message::create(['session_id' => $session->id, 'sender_id' => $helper->user_account_id, 'sender' => 'helper', 'message_text' => 'Used grounding for anxiety.', 'transcript' => 'Used grounding for anxiety.', 'is_transcript' => true, 'sent_datetime' => now()->subMinutes(3)]);
         Message::create(['session_id' => $session->id, 'sender_id' => $session->seeker->user_account_id, 'sender' => 'seeker', 'message_text' => 'That helped me feel calmer.', 'transcript' => 'That helped me feel calmer.', 'is_transcript' => true, 'sent_datetime' => now()->subMinute()]);
 

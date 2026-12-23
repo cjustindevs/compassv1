@@ -966,7 +966,7 @@ class HelperModuleTest extends TestCase
         $response = $this->actingAs($this->helperUser)->from($url)
             ->followingRedirects()->post(route('helper.session.notes.store', $session->id), [
                 'session_summary' => 'Discussed grounding techniques.',
-                'observations' => 'Seeker felt calmer.',
+                'observations' => 'Seeker felt calmer. They spoke more openly as the session went on.',
                 'actions_taken' => 'Listened and shared resources.',
                 'session_result' => 'stable',
             ])->assertOk();
@@ -994,10 +994,10 @@ class HelperModuleTest extends TestCase
             ->post(route('helper.session.notes.store', ['id' => $session->id]), [
                 'help_seeker_condition' => 'Anxious but cooperative.',
                 'session_summary' => 'We discussed grounding techniques.',
-                'observations' => 'Seeker sounded calmer after grounding.',
+                'observations' => 'Seeker sounded calmer after grounding. They spoke more openly as the session went on.',
                 'actions_taken' => 'Used validation and box breathing.',
                 'risk_level_assessed' => 'moderate',
-                'personal_reflection' => 'Went well.',
+                'personal_reflection' => 'Went well. I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.',
                 'skills_applied' => ['active_listening', 'summarizing'],
                 'session_result'=>'stable',
             ])
@@ -1006,7 +1006,7 @@ class HelperModuleTest extends TestCase
         $this->assertDatabaseHas('session_reports', [
             'session_id' => $session->id,
             'session_summary' => 'We discussed grounding techniques.',
-            'observations' => 'Seeker sounded calmer after grounding.',
+            'observations' => 'Seeker sounded calmer after grounding. They spoke more openly as the session went on.',
             'actions_taken' => 'Used validation and box breathing.',
             'risk_level_assessed' => 'moderate',
         ]);
@@ -1037,10 +1037,10 @@ class HelperModuleTest extends TestCase
         $this->actingAs($this->helperUser)
             ->post(route('helper.session.notes.store', ['id' => $session->id]), [
                 'session_summary' => 'Late documentation after the session ended.',
-                'observations' => 'Late observation.',
+                'observations' => 'Late observation. They spoke more openly as the session went on.',
                 'actions_taken' => 'Late action.',
                 'session_result'=>'stable',
-                'personal_reflection' => 'I will follow up promptly and document earlier next time.',
+                'personal_reflection' => 'I will follow up promptly and document earlier next time. I stayed calm, summarised their worries before advising, and next time I will ask open questions earlier.',
             ])
             ->assertRedirect();
 

@@ -17,10 +17,14 @@
                 <div class="card-header">
                     <h3>Session Documentation</h3>
                     @if($report)
-                        <span class="pill">{{ $report->adviser_reviewed ? 'Reviewed by adviser' : 'Pending adviser review' }}</span>
+                        <span class="pill">{{ $report->reviewClosed() ? 'Review closed' : ($report->adviser_reviewed ? 'Evaluated' : 'Waiting for evaluation') }}</span>
                     @endif
                 </div>
 
+                @if($report?->reviewClosed())
+                    <div class="alert alert-success" role="status" style="font-size:16px"><strong>Review closed: {{ $report->reviewResultLabel() }}</strong> &middot; {{ $report->reviewCloser?->name ?? 'Your Adviser' }}, {{ $report->review_closed_at->timezone('Asia/Manila')->format('M j, Y g:i A') }} PHT
+                        <p style="margin:6px 0 0;white-space:pre-wrap">{{ $report->review_closing_comment }}</p><p style="margin:6px 0 0;font-size:14px">This documentation can no longer be corrected.</p></div>
+                @endif
                 <form class="form-container form-maximized" method="POST" action="{{ route('helper.session.notes.store', ['id' => $session->id]) }}">
                     @csrf
 
@@ -49,7 +53,8 @@
 
                     <div class="form-group">
                         <label class="form-label" for="observations">Observations <span style="color:var(--red-600);">*</span></label>
-                        <textarea id="observations" name="observations" required class="form-control" placeholder="Record objective observations, emotional cues, and relevant context" maxlength="2000">{{ old('observations', $report->observations ?? '') }}</textarea>
+                        <textarea id="observations" name="observations" required class="form-control" placeholder="Describe what you noticed, in full sentences" minlength="{{ \App\Support\DocumentationGuide::min('observations') }}" maxlength="{{ \App\Support\DocumentationGuide::max('observations') }}" data-char-counter>{{ old('observations', $report->observations ?? '') }}</textarea>
+                        @include('partials.documentation-guide', ['field' => 'observations'])
                     </div>
 
                     <div class="form-group">
@@ -84,7 +89,8 @@
                     <div class="form-row">
                     <div class="form-group form-span-all">
                         <label class="form-label" for="personal_reflection">Personal reflection</label>
-                        <textarea id="personal_reflection" name="personal_reflection" class="form-control" placeholder="Your personal reflection on the session (not shared with the seeker)" maxlength="2000">{{ old('personal_reflection', $report->personal_reflection ?? '') }}</textarea>
+                        <textarea id="personal_reflection" name="personal_reflection" class="form-control" placeholder="Your reflection on the session, in full sentences (not shared with the Seeker)" minlength="{{ \App\Support\DocumentationGuide::min('personal_reflection') }}" maxlength="{{ \App\Support\DocumentationGuide::max('personal_reflection') }}" data-char-counter>{{ old('personal_reflection', $report->personal_reflection ?? '') }}</textarea>
+                        @include('partials.documentation-guide', ['field' => 'personal_reflection'])
                         <small style="font-size:12px;color:var(--gray-400)">Private between you and your adviser; not shared with the seeker.</small>
                     </div>
 
@@ -104,7 +110,7 @@
                     </div>
                     </fieldset>
 
-                    @if($report?->session_summary || $report?->personal_reflection)
+                    @if(($report?->session_summary || $report?->personal_reflection) && ! $report?->reviewClosed())
                         <div class="form-group"><label class="form-label">Reason for correction <span style="color:var(--red-600);">*</span></label><input name="correction_reason" class="form-control" maxlength="1000" required></div>
                     @endif
                     <script>
@@ -113,7 +119,7 @@
                             result?.addEventListener('change', sync); if (result && star && plan) sync(); })();
                     </script>
                     <p style="margin:0 0 10px;font-size:13px;color:var(--gray-500)"><span style="color:var(--red-600);">*</span> Required</p>
-                    <button type="submit" class="btn btn-primary"><x-ui-icon name="save"  /> Submit session documentation</button>
+                    <button type="submit" class="btn btn-primary" @disabled($report?->reviewClosed())><x-ui-icon name="save"  /> Submit session documentation</button>
                 </form>
             </div>
         </div>
@@ -176,15 +182,6 @@
         </div>
 
     </div>
-    @if($revisions->isNotEmpty())
-    <div class="card mt-6"><div class="card-header"><h3>Correction history</h3></div>
-        @foreach($revisions as $revision)
-        @php($previous=json_decode($revision->snapshot,true))
-        <details class="border border-gray-200 rounded-xl p-4 mb-3"><summary class="cursor-pointer text-sm font-semibold">{{ \Illuminate\Support\Carbon::parse($revision->created_at)->timezone('Asia/Manila')->format('M d, Y h:i A') }} &middot; {{ $revision->reason }}</summary>
-            <p class="text-sm text-gray-600 mt-3"><strong>Previous summary:</strong> {{ $previous['session_summary'] ?? 'Not submitted' }}</p>
-            <p class="text-sm text-gray-600 mt-3"><strong>Previous reflection:</strong> {{ $previous['personal_reflection'] ?? 'Not submitted' }}</p>
-        </details>
-        @endforeach
-    </div>
-    @endif
+    @include('partials.correction-log', ['report' => $report])
+    @include('partials.char-counter')
 @endsection

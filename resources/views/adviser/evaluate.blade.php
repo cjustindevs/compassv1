@@ -127,6 +127,9 @@
     @if(session('success'))
         <div class="flash-success"> {{ session('success') }}</div>
     @endif
+    @if(session('info'))
+        <div class="flash-success" role="status">{{ session('info') }}</div>
+    @endif
     @if(session('error'))
         <div class="flash-error"> {{ session('error') }}</div>
     @endif
@@ -230,6 +233,10 @@
         @endif
     </x-ui.card>
 
+    @include('partials.correction-log', ['report' => $report])
+    <div class="mt-4"></div>
+    @include('adviser.partials.close-review')
+    @unless($report->reviewClosed())
     <form class="form-maximized" method="POST" action="{{ route('adviser.evaluate.store', $report->id) }}">
         @csrf
         {{-- QA Nov 24: a short checklist; the 1–5 descriptors are one click away. --}}
@@ -383,6 +390,8 @@
             </button>
         </div>
     </form>
+    @endunless
+    @include('partials.char-counter')
 
     {{-- One reason opens the chat and the call recording; the access is logged as competency assessment. --}}
     @php($reviewFailed = $errors->has('reason') && old('open'))

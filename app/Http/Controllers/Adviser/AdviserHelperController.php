@@ -34,12 +34,10 @@ class AdviserHelperController extends Controller
 
         $helperIds = $helpers->pluck('id');
 
-        $avgScores = HelperCompetencyHistory::whereIn('helper_id', $helperIds)
-            ->selectRaw('helper_id, AVG(CASE WHEN overall_score > 5 THEN overall_score / 20.0 ELSE overall_score END) as avg_score')
-            ->groupBy('helper_id')
-            ->pluck('avg_score', 'helper_id');
+        // Panel, Dec 23: the average of all evaluations and the latest one, each labelled.
+        $competency = app(\App\Services\CompetencySummary::class)->forHelpers($helperIds);
 
-        $helperData = $helpers->map(function (Helper $helper) use ($avgScores) {
+        $helperData = $helpers->map(function (Helper $helper) use ($competency) {
             $readiness = $helper->latestReadiness;
             $status = $this->getHelperStatus($helper);
 
@@ -48,7 +46,7 @@ class AdviserHelperController extends Controller
                 'initials' => $this->getInitials($helper->first_name, $helper->last_name),
                 'level' => $this->getCompetencyLevel($helper->competency_level),
                 'competency_score' => $helper->latest_competency_overall_score ? round($helper->latest_competency_overall_score > 5 ? $helper->latest_competency_overall_score / 20 : $helper->latest_competency_overall_score, 1) : 0,
-                'average_rating' => round((float) ($avgScores->get($helper->id, 0)), 1),
+                'competency' => $competency->get($helper->id),
                 'active_cases' => $helper->active_cases,
                 'status' => $status,
                 'is_available' => $status === 'available',
@@ -62,7 +60,7 @@ class AdviserHelperController extends Controller
             $helperData = $helperData->where('status', $statusFilter);
         }
 
-        $helperData = $helperData->sortByDesc('competency_score')->values();
+        $helperData = $helperData->sortBy([fn ($a, $b) => ($b['competency']['average'] ?? 0) <=> ($a['competency']['average'] ?? 0), fn ($a, $b) => $b['competency_score'] <=> $a['competency_score']])->values();
 
         $totalHelpers = $helpers->count();
         $highCompetency = $helpers->filter(fn (Helper $helper) => $helper->competency_level >= 4)->count();
