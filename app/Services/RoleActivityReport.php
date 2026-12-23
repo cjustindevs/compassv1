@@ -115,7 +115,8 @@ class RoleActivityReport
             $performance = app(SessionPerformance::class)->summarize($performanceSessions->when($data['case_status'] ?? null, fn ($q, $v) => $q->where('session_status', $v))->get(), $helperIds, $performancePeriod);
             foreach (['response_minutes'=>['Average Helper Response Time',' min'], 'waiting_minutes'=>['Average waiting time',' min'],
                 'helpfulness'=>['Helpfulness rating (1–5)',''], 'competency'=>['Competency score (1–5)',''], 'completion_rate'=>['Session completion rate','%'],
-                'duty_hours'=>['Scheduled duty hours',' hr'], 'documentation_rate'=>['Documentation completion rate','%']] as $key=>[$label,$unit]) {
+                'duty_hours'=>['Scheduled duty hours',' hr'], 'attended_hours'=>['Verified duty hours',' hr'], 'late_count'=>['Late time-ins',''], 'absent_count'=>['Absences',''],
+                'documentation_rate'=>['Documentation completion rate','%']] as $key=>[$label,$unit]) {
                 $summary[$label] = SessionPerformance::display($performance['metrics'][$key], $unit);
             }
             $summary['Completed cases'] = $performance['metrics']['completed'];

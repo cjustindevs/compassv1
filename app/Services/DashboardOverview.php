@@ -61,7 +61,9 @@ class DashboardOverview
                 'Emergency escalation rate' => ['emergency_rate', '%', 'Unique emergency-flagged requests / requests in the selected activity cohort.'],
                 'Average Helper workload' => ['workload', '', 'Sessions completed in the period / Helpers with a recorded start or completion in the period.'],
                 'Scheduled duty hours' => ['duty_hours', ' hr', 'Planned active shifts overlapping the selected dates; not verified attendance.'],
-                'Attended duty hours' => ['attended_hours', ' hr', 'Time Helpers were marked available inside their own scheduled shifts. Breaks and unavailable time are not counted.'],
+                'Verified duty hours' => ['attended_hours', ' hr', 'Time a Moderator verified from Helpers\' time in and time out. Unverified duties do not count.'],
+                'Late time-ins' => ['late_count', '', 'Duties timed in more than 15 minutes after the start.'],
+                'Absences' => ['absent_count', '', 'Duties with no time in by the time they ended.'],
                 'Documentation completion rate' => ['documentation_rate', '%', 'Required ended sessions with both submitted summary and reflection. Not an on-time rate.'],
             ] as $label => [$key, $unit, $definition]) {
                 $add($label, SessionPerformance::display($metrics[$key], $unit), $definition);

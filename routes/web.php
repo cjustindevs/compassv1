@@ -396,6 +396,9 @@ Route::middleware(['auth', 'role:helper', 'ensure.helper.profile'])->prefix('hel
     Route::get('/readiness/status', [HelperReadinessController::class, 'status'])->name('readiness.status');
     Route::post('/readiness', [HelperReadinessController::class, 'store'])->name('readiness.store');
     Route::get('/readiness/history', [HelperReadinessController::class, 'history'])->name('readiness.history');
+    // Attendance (Dec 23): time in and time out of a duty. Reachable before readiness.
+    Route::post('/attendance/time-in', [\App\Http\Controllers\Helper\HelperAttendanceController::class, 'timeIn'])->middleware('throttle:10,1')->name('attendance.in');
+    Route::post('/attendance/time-out', [\App\Http\Controllers\Helper\HelperAttendanceController::class, 'timeOut'])->middleware('throttle:10,1')->name('attendance.out');
 
     // Self-help tools (usable while not ready)
     Route::get('/self-help', [HelperSelfHelpController::class, 'index'])->name('self-help');
@@ -434,6 +437,9 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
     Route::post('/evaluate/{id}', [AdviserEvaluationController::class, 'store'])->name('evaluate.store');
     // Review the session's chat and call recording from the evaluation (one logged reason, ten minutes).
     Route::post('/evaluate/{id}/review-access', [AdviserEvaluationController::class, 'reviewAccess'])->whereNumber('id')->middleware('throttle:20,1')->name('evaluate.review-access');
+    // Helper attendance and progress (Dec 23), read-only for Advisers.
+    Route::get('/attendance', [\App\Http\Controllers\StaffAttendanceController::class, 'index'])->name('attendance');
+    Route::get('/helper-progress', [\App\Http\Controllers\StaffAttendanceController::class, 'progress'])->name('helper-progress');
 
     // Referral Queue
     Route::get('/referrals', [AdviserReferralController::class, 'index'])->name('referrals');
@@ -656,6 +662,10 @@ Route::middleware(['auth', 'role:moderator'])->prefix('moderator')->name('modera
     Route::post('/my-helpers/{helper}/notes', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'storeNote'])->whereNumber('helper')->middleware('throttle:30,1')->name('guidance.store');
     Route::get('/evaluate/{report}', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'evaluate'])->whereNumber('report')->name('evaluate');
     Route::post('/evaluate/{report}', [\App\Http\Controllers\Moderator\ModeratorHelpersController::class, 'storeEvaluation'])->whereNumber('report')->name('evaluate.store');
+    // Helper attendance (Dec 23): Moderators verify each duty; only verified hours count.
+    Route::get('/attendance', [\App\Http\Controllers\StaffAttendanceController::class, 'index'])->name('attendance');
+    Route::post('/attendance/{record}/verify', [\App\Http\Controllers\StaffAttendanceController::class, 'verify'])->whereNumber('record')->middleware('throttle:60,1')->name('attendance.verify');
+    Route::get('/helper-progress', [\App\Http\Controllers\StaffAttendanceController::class, 'progress'])->name('helper-progress');
 
     // Manage (Helpers & Advisers)
     Route::get('/manage', [ModeratorManageController::class, 'index'])->name('manage');

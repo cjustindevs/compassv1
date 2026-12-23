@@ -44,6 +44,9 @@
         'Competency score (1–5)' => ['star', 'From Adviser evaluations'],
         'Session completion rate' => ['check-circle', 'Started sessions that finished'],
         'Scheduled duty hours' => ['calendar', 'Planned coverage, not attendance'],
+        'Verified duty hours' => ['clock', 'Time in to time out, verified by a Moderator'],
+        'Late time-ins' => ['clock', 'More than 15 minutes after the start'],
+        'Absences' => ['calendar-minus', 'Duties with no time in'],
         'Documentation completion rate' => ['file-text', 'Summary and reflection submitted'],
         'Pending documentation' => ['clipboard', 'Notes still to complete'],
     ];
@@ -60,7 +63,7 @@
         @endforeach
     </dl>
     <details class="hf-metric-notes"><summary>How these are calculated</summary>
-        <p>Same definitions as your dashboard. Response is submission to your first actual message. Scheduled hours are planned coverage, not attendance. Documentation requires both summary and reflection; this is not an on-time rate. Scores use a 1–5 scale. The selected date range includes archived history.</p>
+        <p>Same definitions as your dashboard. Response is submission to your first actual message. Scheduled hours are planned coverage. Verified duty hours come from your time in and time out, once a Moderator verifies them; Late is more than 15 minutes after the start. Documentation requires both summary and reflection; this is not an on-time rate. Scores use a 1–5 scale. The selected date range includes archived history.</p>
     </details>
 </section>
 <style>

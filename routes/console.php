@@ -180,3 +180,6 @@ Artisan::command('emergencies:sync-notifications', function () {
 
 // Dec 23: Moderator-Helper pairings end at the semester end or when either account is deactivated.
 Schedule::call(fn () => app(\App\Services\ModeratorPairings::class)->endStale())->dailyAt('00:10')->timezone('Asia/Manila')->name('end-stale-moderator-pairings')->withoutOverlapping();
+
+// Dec 23: time out Helpers still timed in when their duty ends, and mark duties with no time in as Absent.
+Schedule::call(fn () => app(\App\Services\HelperAttendanceService::class)->sweep())->everyFiveMinutes()->name('helper-attendance-sweep')->withoutOverlapping();

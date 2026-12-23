@@ -112,7 +112,7 @@ class RoleGapsTest extends TestCase
         $reviewed = Session::create(['seeker_id' => $seeker->id, 'session_type' => 'chat', 'session_status' => 'completed', 'requires_adviser_review' => false,
             'review_adviser_id' => $leaving->id, 'risk_level' => 'low', 'created_date' => now()->subWeek()]);
         $open = EmergencyAlert::create(['session_id' => $review->id, 'seeker_id' => $seeker->id, 'adviser_id' => $leaving->id, 'trigger_reason' => 'Synthetic emergency',
-            'triggered_at' => now(), 'status' => 'acknowledged', 'acknowledged_at' => now()]);
+            'triggered_at' => now(), 'status' => 'notified', 'acknowledged_at' => now()]);
         $resolved = EmergencyAlert::create(['session_id' => $reviewed->id, 'seeker_id' => $seeker->id, 'adviser_id' => $leaving->id, 'trigger_reason' => 'Synthetic emergency',
             'triggered_at' => now()->subWeek(), 'status' => 'resolved', 'resolved_at' => now()->subWeek()]);
 
@@ -141,24 +141,24 @@ class RoleGapsTest extends TestCase
         $this->assertFalse($adviser->user->fresh()->is_active);
     }
 
-    public function test_attended_duty_hours_count_available_time_inside_scheduled_shifts(): void
+    public function test_only_verified_attendance_counts_as_duty_hours(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-11-20 23:30', 'Asia/Manila'));
         $adviser = $this->adviser();
         $helper = $this->helper($adviser);
-        // Shift 18:00-22:00 Manila; available 17:00-19:30, break 19:30-20:00, available 20:00-23:00.
-        HelperSchedule::create(['helper_id' => $helper->id, 'date' => '2026-11-20', 'shift_start' => '18:00', 'shift_end' => '22:00', 'is_active' => true, 'created_by' => $adviser->user_account_id]);
-        $log = fn ($status, $prev, $at) => HelperAvailabilityLog::create(['helper_id' => $helper->id, 'previous_status' => $prev, 'new_status' => $status,
-            'changed_at' => CarbonImmutable::parse('2026-11-20 '.$at, 'Asia/Manila')->utc()]);
-        $log('available', 'unavailable', '17:00');
-        $log('break', 'available', '19:30');
-        $log('available', 'break', '20:00');
-        $log('unavailable', 'available', '23:00');
+        $verified = HelperSchedule::create(['helper_id' => $helper->id, 'date' => '2026-11-20', 'shift_start' => '18:00', 'shift_end' => '22:00', 'is_active' => true, 'created_by' => $adviser->user_account_id]);
+        $other = HelperSchedule::create(['helper_id' => $helper->id, 'date' => '2026-11-19', 'shift_start' => '06:00', 'shift_end' => '08:00', 'is_active' => true, 'created_by' => $adviser->user_account_id]);
+        \App\Models\HelperAttendance::create(['helper_id' => $helper->id, 'helper_schedule_id' => $verified->id, 'time_in' => CarbonImmutable::parse('2026-11-20 18:20', 'Asia/Manila'),
+            'time_out' => CarbonImmutable::parse('2026-11-20 22:00', 'Asia/Manila'), 'minutes_late' => 20, 'verified_at' => now(), 'verified_minutes' => 210]);
+        // Recorded but not verified: does not count.
+        \App\Models\HelperAttendance::create(['helper_id' => $helper->id, 'helper_schedule_id' => $other->id, 'time_in' => CarbonImmutable::parse('2026-11-19 06:00', 'Asia/Manila'),
+            'time_out' => CarbonImmutable::parse('2026-11-19 08:00', 'Asia/Manila')]);
 
-        $period = new AnalyticsPeriod(CarbonImmutable::parse('2026-11-20 00:00', 'Asia/Manila'), CarbonImmutable::parse('2026-11-21 00:00', 'Asia/Manila'));
+        $period = new AnalyticsPeriod(CarbonImmutable::parse('2026-11-19 00:00', 'Asia/Manila'), CarbonImmutable::parse('2026-11-21 00:00', 'Asia/Manila'));
         $performance = app(SessionPerformance::class);
-        $this->assertSame(4.0, $performance->scheduledHours(collect([$helper->id]), $period));
-        $this->assertSame(3.5, $performance->attendedHours(collect([$helper->id]), $period), '18:00-19:30 plus 20:00-22:00.');
+        $this->assertSame(6.0, $performance->scheduledHours(collect([$helper->id]), $period));
+        $this->assertSame(3.5, $performance->attendedHours(collect([$helper->id]), $period));
+        $this->assertSame(['late' => 1, 'absent' => 0], $performance->attendanceCounts(collect([$helper->id]), $period));
         $this->assertSame(0.0, $performance->attendedHours(collect(), $period));
     }
 
@@ -173,6 +173,6 @@ class RoleGapsTest extends TestCase
             'created_date' => now()->subHours(2), 'start_time' => now()->subHours(2), 'end_time' => now()->subHour()]);
 
         $this->actingAs($adviser->user)->get(route('adviser.dashboard'))->assertOk()
-            ->assertSee('Helper workload')->assertSee('Busy Helper')->assertSee('Attended duty hours');
+            ->assertSee('Helper workload')->assertSee('Busy Helper')->assertSee('Verified duty hours')->assertSee('Late time-ins');
     }
 }

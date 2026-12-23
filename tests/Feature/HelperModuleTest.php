@@ -47,7 +47,7 @@ class HelperModuleTest extends TestCase
 
         $reports = $this->get(route('helper.reports'))->assertOk()->getContent();
         $this->assertStringContainsString('class="hf-metric-grid"', $reports);
-        $this->assertSame(8, substr_count($reports, 'class="hf-metric"'));
+        $this->assertSame(11, substr_count($reports, 'class="hf-metric"'));
         $this->assertStringContainsString('How these are calculated', $reports);
         $this->assertStringNotContainsString('Performance metrics and calculation notes', $reports);
 

@@ -80,7 +80,7 @@ class SessionPerformance
             'helpfulness' => self::average($helpful->map(fn ($r) => EvaluationInstrument::scale('helpfulness_score', $r->answers['helpfulness_score']))->filter(fn ($v) => $v !== null)->all()),
             'feedback_coverage' => self::ratio($completed->filter(fn ($s) => $feedbackByCutoff->contains('session_id', $s->id))->count(), $completed->count()), 'competency' => self::average($evaluations->pluck('normalized_score')->all()),
             'workload' => $served ? round($completed->count() / $served, 2) : null,
-            'duty_hours' => $this->scheduledHours($helperIds, $period), 'attended_hours' => $this->attendedHours($helperIds, $period), 'documentation_pending' => $required->count() - $documented->count(),
+            'duty_hours' => $this->scheduledHours($helperIds, $period), 'attended_hours' => $this->attendedHours($helperIds, $period), 'late_count' => ($counts = $this->attendanceCounts($helperIds, $period))['late'], 'absent_count' => $counts['absent'], 'documentation_pending' => $required->count() - $documented->count(),
             'documentation_rate' => self::ratio($documented->count(), $required->count()), 'emergency_rate' => self::ratio($emergencies, $activityRows->count()),
         ];
         $samples = ['response_minutes' => count($response), 'waiting_minutes' => count($wait), 'duration_minutes' => count($duration),
@@ -94,59 +94,38 @@ class SessionPerformance
     }
 
     /**
-     * Attended duty hours: time each Helper was marked available (availability log) inside their own
-     * scheduled shifts in the period. Breaks and unavailable time are not counted.
+     * Verified duty hours (Dec 23): time a Moderator verified from each Helper's time in and time out,
+     * for duties dated in the period. Unverified duties do not count.
      */
     public function attendedHours(Collection $helperIds, AnalyticsPeriod $period): float
     {
         return round($this->attendedHoursByHelper($helperIds, $period)->sum(), 2);
     }
 
-    /** Attended duty hours per Helper id; Helpers without attended hours are left out. */
+    /** Verified duty hours per Helper id; Helpers without verified hours are left out. */
     public function attendedHoursByHelper(Collection $helperIds, AnalyticsPeriod $period): Collection
     {
-        $hours = collect();
         if ($helperIds->isEmpty()) {
-            return $hours;
-        }
-        $end = $period->end->min(\Carbon\CarbonImmutable::now('UTC'));
-        $shifts = HelperSchedule::whereIn('helper_id', $helperIds)->where('is_active', true)
-            ->whereDate('date', '>=', $period->start->timezone('Asia/Manila')->toDateString())
-            ->whereDate('date', '<', $period->end->timezone('Asia/Manila')->toDateString())->get()->groupBy('helper_id');
-        $allLogs = \App\Models\HelperAvailabilityLog::whereIn('helper_id', $shifts->keys())->where('changed_at', '<', $end)
-            ->orderBy('changed_at')->orderBy('id')->get()->groupBy('helper_id');
-        foreach ($shifts as $helperId => $helperShifts) {
-            // Available intervals: from each switch to "available" until the next change.
-            $intervals = [];
-            $openedAt = null;
-            foreach ($allLogs[$helperId] ?? [] as $log) {
-                if ($log->new_status === 'available' && ! $openedAt) {
-                    $openedAt = Carbon::parse($log->changed_at);
-                } elseif ($log->new_status !== 'available' && $openedAt) {
-                    $intervals[] = [$openedAt, Carbon::parse($log->changed_at)];
-                    $openedAt = null;
-                }
-            }
-            if ($openedAt) {
-                $intervals[] = [$openedAt, Carbon::instance($end)];
-            }
-            $total = 0;
-            foreach ($helperShifts as $shift) {
-                [$a, $b] = $this->shiftBounds($shift, $period->start, $end);
-                foreach ($intervals as [$from, $to]) {
-                    $start = $from->copy()->max($a);
-                    $stop = $to->copy()->min($b);
-                    if ($stop->gt($start)) {
-                        $total += $start->diffInSeconds($stop) / 3600;
-                    }
-                }
-            }
-            if ($total > 0) {
-                $hours[$helperId] = $total;
-            }
+            return collect();
         }
 
-        return $hours;
+        return $this->attendance($helperIds, $period)->whereNotNull('verified_at')->groupBy('helper_id')
+            ->map(fn (Collection $rows) => round($rows->sum('verified_minutes') / 60, 2))->filter(fn ($hours) => $hours > 0);
+    }
+
+    /** Late time-ins and absences for duties dated in the period. */
+    public function attendanceCounts(Collection $helperIds, AnalyticsPeriod $period): array
+    {
+        $rows = $helperIds->isEmpty() ? collect() : $this->attendance($helperIds, $period);
+
+        return ['late' => $rows->filter->isLate()->count(), 'absent' => $rows->where('absent', true)->count()];
+    }
+
+    private function attendance(Collection $helperIds, AnalyticsPeriod $period): Collection
+    {
+        return \App\Models\HelperAttendance::whereIn('helper_id', $helperIds)
+            ->whereHas('schedule', fn ($q) => $q->whereDate('date', '>=', $period->start->timezone('Asia/Manila')->toDateString())
+                ->whereDate('date', '<', $period->end->timezone('Asia/Manila')->toDateString()))->get();
     }
 
     public function scheduledHours(Collection $helperIds, AnalyticsPeriod $period): float

@@ -3,7 +3,9 @@
         <div><h2 class="font-semibold">Today’s duty</h2><div data-duty-today>
             @forelse($dutySummary['today'] as $duty)<article class="helper-duty-item"><strong>{{ $duty['status'] }}</strong><p>{{ $duty['date'] }} · {{ $duty['time'] }}</p>@if($duty['notes'])<small>{{ $duty['notes'] }}</small>@endif</article>
             @empty<p>No duty scheduled today. Contact your Moderator.</p>@endforelse
-        </div></div>
+        </div>
+        @include('helper.partials.attendance-card')
+        </div>
         {{-- QA Dec 6: Readiness sits next to Today's duty; Upcoming duties has its own card on the dashboard. --}}
         <div><h2 class="font-semibold helper-duty-heading">Readiness <strong data-dashboard-readiness class="hf-status {{ $helper->isReady() ? '' : 'hf-status-warning' }}">{{ $helper->getReadinessStatus()==='ready' ? 'Ready' : ($helper->getReadinessStatus()==='not_ready' ? 'Not ready' : 'Readiness required') }}</strong></h2>
             <p class="hf-muted" data-dashboard-readiness-until>@if($currentReadiness?->assessment_result==='ready')Valid until {{ $currentReadiness->valid_until?->copy()->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT.@else Complete a current readiness check before accepting cases.@endif</p>

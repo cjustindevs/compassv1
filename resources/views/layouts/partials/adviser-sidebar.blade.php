@@ -38,6 +38,12 @@
         <a href="{{ route('adviser.schedule') }}" class="nav-item {{ request()->routeIs('adviser.schedule*') ? 'active' : '' }}" title="Helper Schedules">
             <x-ui-icon name="clock"  /><span class="nav-text">Helper Schedules</span>
         </a>
+        <a href="{{ route('adviser.attendance') }}" class="nav-item {{ request()->routeIs('adviser.attendance') ? 'active' : '' }}" title="Helper Attendance">
+            <x-ui-icon name="calendar-days"  /><span class="nav-text">Helper Attendance</span>
+        </a>
+        <a href="{{ route('adviser.helper-progress') }}" class="nav-item {{ request()->routeIs('adviser.helper-progress') ? 'active' : '' }}" title="Helper Progress">
+            <x-ui-icon name="chart-line"  /><span class="nav-text">Helper Progress</span>
+        </a>
         <a href="{{ route('adviser.moderators') }}" class="nav-item {{ request()->routeIs('adviser.moderators*') ? 'active' : '' }}" title="Manage Moderators">
             <x-ui-icon name="shield"  /><span class="nav-text">Manage Moderators</span>
         </a>
