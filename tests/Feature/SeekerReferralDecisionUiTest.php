@@ -61,7 +61,7 @@ class SeekerReferralDecisionUiTest extends TestCase
         $this->assertSame('triggered',$alert->fresh()->status);
         $this->assertDatabaseHas('notifications',['user_account_id'=>$referral->adviser->user_account_id,'title'=>'Referral consent updated']);
         $this->get(route('seeker.referrals'))->assertOk()->assertSee('You declined this referral. Your decision was recorded.')->assertDontSee('data-referral-decision=',false);
-        $this->post(route('referrals.consent',$referral),['consent_given'=>'0'])->assertConflict();
+        $this->post(route('referrals.consent',$referral),['consent_given'=>'0'])->assertRedirect()->assertSessionHas('error');
         $this->assertSame(1,$referral->consentRecords()->where('purpose','referral')->count());
     }
 

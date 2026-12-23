@@ -92,7 +92,7 @@ class EmergencyCoordinationPageTest extends TestCase
         $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
         $this->actingAs($other)->get(route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()
             ->assertSee('Resolved after')->assertDontSee('Message the coordinator');
-        $this->post(route('adviser.emergency.message', ['emergency_alerts', $alert->id]), ['kind' => 'backup'])->assertStatus(409);
+        $this->post(route('adviser.emergency.message', ['emergency_alerts', $alert->id]), ['kind' => 'backup'])->assertRedirect()->assertSessionHas('error');
     }
 
     public function test_anyone_on_the_case_records_an_action_that_everyone_sees_and_the_coordinator_is_told(): void
@@ -111,7 +111,7 @@ class EmergencyCoordinationPageTest extends TestCase
 
         // A concluded case takes no more actions and shows no action bar.
         $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
-        $this->post(route('adviser.emergency.record', ['emergency_alerts', $alert->id]), ['action' => 'called_ncmh'])->assertStatus(409);
+        $this->post(route('adviser.emergency.record', ['emergency_alerts', $alert->id]), ['action' => 'called_ncmh'])->assertRedirect()->assertSessionHas('error');
         $this->get($url)->assertOk()->assertDontSee('aria-label="Emergency actions"', false)->assertSee('Called emergency services (911)');
     }
 
@@ -131,7 +131,7 @@ class EmergencyCoordinationPageTest extends TestCase
 
         // No Helper on a finished session: nothing to guide.
         $session->update(['session_status' => 'completed']);
-        $this->post(route('moderator.emergency.guide', ['emergency_alerts', $alert->id]), ['guidance' => 'stay'])->assertStatus(409);
+        $this->post(route('moderator.emergency.guide', ['emergency_alerts', $alert->id]), ['guidance' => 'stay'])->assertRedirect()->assertSessionHas('error');
     }
 
     public function test_the_coordinator_works_the_emergency_in_four_steps_on_one_page(): void

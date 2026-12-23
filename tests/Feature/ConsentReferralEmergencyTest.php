@@ -205,7 +205,7 @@ class ConsentReferralEmergencyTest extends TestCase
             'referral_id' => $referral->id,
             'referral_reason' => 'Ongoing severe anxiety affecting study and sleep.',
             'priority_level' => 'high',
-        ])->assertStatus(409);
+        ])->assertRedirect()->assertSessionHas('error');
 
         $referral->refresh();
         $this->assertSame(Referral::STATUS_PENDING_ADVISER, $referral->status);
@@ -367,7 +367,7 @@ class ConsentReferralEmergencyTest extends TestCase
             'referral_id' => $referral->id,
             'referral_reason' => 'Should not be accepted.',
             'priority_level' => 'high',
-        ])->assertStatus(409);
+        ])->assertRedirect()->assertSessionHas('error');
     }
 
     public function test_re_request_after_decline_creates_a_fresh_referral(): void

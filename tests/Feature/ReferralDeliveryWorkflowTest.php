@@ -190,7 +190,7 @@ class ReferralDeliveryWorkflowTest extends TestCase
 
         $this->post(route('helper.session.referral.consent', $session->id), [
             'summary' => 'This should never be accepted.',
-        ])->assertStatus(409);
+        ])->assertRedirect()->assertSessionHas('error');
 
         $this->assertDatabaseCount('referrals', 0);
     }
@@ -255,7 +255,7 @@ class ReferralDeliveryWorkflowTest extends TestCase
         // A repeat recommendation must not drag an accepted case back to review.
         $this->actingAs($helper->user)->post(route('helper.session.referral.consent', $referral->session_id), [
             'summary' => 'Late duplicate submission.',
-        ])->assertStatus(409);
+        ])->assertRedirect()->assertSessionHas('error');
 
         $this->assertSame(Referral::STATUS_IN_PROGRESS, $referral->fresh()->status);
         $this->assertSame(1, Referral::where('session_id', $referral->session_id)->count());
@@ -724,7 +724,7 @@ class ReferralDeliveryWorkflowTest extends TestCase
 
         // Concluded work must not accrue new clinical notes.
         $this->actingAs($professionalUser)->post(route('professional.cases.notes', $referral->id), $payload)
-            ->assertStatus(409);
+            ->assertRedirect()->assertSessionHas('error');
 
         $this->assertSame(1, ProfessionalNote::where('referral_id', $referral->id)->count());
     }

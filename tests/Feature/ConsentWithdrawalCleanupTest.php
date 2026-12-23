@@ -85,7 +85,7 @@ class ConsentWithdrawalCleanupTest extends TestCase
 
         foreach (['withdrawn', 'declined'] as $decision) {
             $this->actingAs($f['su'])->post(route('seeker.privacy.decision'), ['purpose' => 'referral', 'decision' => $decision, 'referral_id' => $f['r']->id])
-                ->assertStatus(409);
+                ->assertRedirect()->assertSessionHas('error');
         }
         $this->assertSame('completed', $f['r']->fresh()->status);
         $this->assertTrue((bool) $f['r']->fresh()->help_seeker_consent);

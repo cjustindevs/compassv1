@@ -41,7 +41,7 @@ class AdviserCompletionTest extends TestCase {
         [$user,$helper,$session,$report]=$this->records();
         $evaluation=app(AdviserEvaluationService::class)->save($report,$this->scores());
         $task=app(TrainingRecommendationService::class)->create(['evaluation_id'=>$evaluation->id,'criterion'=>'referral_accuracy','reason'=>'Review documented gaps in referral judgments.','activity'=>'Read the institutional referral protocol','priority'=>'normal']);
-        $this->actingAs($helper->user)->patch(route('helper.training.update',$task),['status'=>'reviewed','review_notes'=>'Self approval'])->assertStatus(409);
+        $this->actingAs($helper->user)->patch(route('helper.training.update',$task),['status'=>'reviewed','review_notes'=>'Self approval'])->assertRedirect()->assertSessionHas('error');
         $this->patch(route('helper.training.update',$task),['status'=>'in_progress'])->assertRedirect();
         $this->patch(route('helper.training.update',$task),['status'=>'completed','completion_evidence'=>'Completed protocol review and discussion notes.'])->assertRedirect();
         $this->assertNull($task->fresh()->reviewed_at);
@@ -74,7 +74,7 @@ class AdviserCompletionTest extends TestCase {
         $this->post($url,['action'=>'coordination','notes'=>'Coordinated the approved institutional response.'])->assertRedirect();
         $this->post(route('adviser.emergencies.resolve',$alert->id),['resolution_outcome' => 'seeker_safe', 'resolution_notes'=>'Documented follow up and resolution.'])->assertRedirect();
         $this->assertDatabaseCount('emergency_review_actions',3);
-        $this->post($url,['action'=>'instruction','notes'=>'Too late'])->assertStatus(409);
+        $this->post($url,['action'=>'instruction','notes'=>'Too late'])->assertRedirect()->assertSessionHas('error');
     }
     public function test_legacy_referral_can_be_returned_revised_and_approved_without_resolving_emergency(): void {
         [$user, $helper, $session] = $this->records();

@@ -50,7 +50,7 @@ class TrainingRecordTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'training_record_verified']);
         $this->assertTrue(Notification::where('user_account_id', $helperUser->id)->where('title', 'Training record verified')->exists());
 
-        $this->patch(route('adviser.training-records.review', $record), ['decision' => 'rejected', 'review_note' => 'Late'])->assertStatus(409);
+        $this->patch(route('adviser.training-records.review', $record), ['decision' => 'rejected', 'review_note' => 'Late'])->assertRedirect()->assertSessionHas('error');
         $this->actingAs($helperUser)->get(route('helper.training'))->assertOk()->assertSee('4.0')->assertSee('Verified');
     }
 

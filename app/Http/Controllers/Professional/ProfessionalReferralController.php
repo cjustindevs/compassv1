@@ -61,9 +61,12 @@ class ProfessionalReferralController extends Controller
     {
         $professional = Auth::user()->psychologyProfessional;
 
-        $referral = Referral::professionalAuthorized()->where('professional_id', $professional->id)
-            ->where('status', Referral::STATUS_PENDING_PROFESSIONAL)
-            ->findOrFail($id);
+        $referral = Referral::professionalAuthorized()->where('professional_id', $professional->id)->findOrFail($id);
+        // A second click, or a second tab: the referral was already accepted.
+        if ($referral->status !== Referral::STATUS_PENDING_PROFESSIONAL) {
+            return redirect()->route('professional.referral.show', $referral->id)->with('info', $referral->status === Referral::STATUS_IN_PROGRESS
+                ? 'You already accepted this referral. Its case is open.' : 'This referral is no longer waiting for you, so nothing was changed.');
+        }
 
         app(\App\Services\ReferralManagementService::class)->acceptReferral($referral, $professional, $request->only(['starts_at','ends_at','meeting_format','meeting_details']));
 

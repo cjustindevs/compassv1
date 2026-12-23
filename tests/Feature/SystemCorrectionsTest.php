@@ -86,7 +86,7 @@ class SystemCorrectionsTest extends TestCase {
  $adviser=$h->adviser->user;
  $this->actingAs($adviser)->post(route('adviser.emergencies.action',$alert),['action'=>'rejected','notes'=>'Clarify observations and follow the support protocol.'])->assertSessionHasNoErrors();
  $alert->refresh();$this->assertSame('rejected',$alert->review_decision);$this->assertNull($alert->resolved_at);$this->assertSame($adviser->id,$alert->rejected_by);
- $this->post(route('adviser.emergencies.action',$alert),['action'=>'rejected','notes'=>'Repeated decision'])->assertStatus(409);
+ $this->post(route('adviser.emergencies.action',$alert),['action'=>'rejected','notes'=>'Repeated decision'])->assertRedirect()->assertSessionHas('error');
  $this->assertDatabaseHas('audit_logs',['action'=>'emergency_rejected']);
  $this->actingAs($su)->post(route('adviser.emergencies.resolve',$alert),['resolution_outcome' => 'seeker_safe', 'resolution_notes'=>'Attempted self resolution'])->assertForbidden();
  }

@@ -125,9 +125,9 @@ class EmergencyOwnershipTest extends TestCase
         $this->assertSame($count, Notification::count());
         $this->actingAs($next)->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Private fixture narrative.');
         $this->get(route('adviser.session.show', $alert->session_id))->assertOk();
-        $this->actingAs($owner)->post(route('adviser.emergencies.coordinator', $alert), array_replace($payload, ['adviser_id' => $other->adviser->id]))->assertStatus(409);
+        $this->actingAs($owner)->post(route('adviser.emergencies.coordinator', $alert), array_replace($payload, ['adviser_id' => $other->adviser->id]))->assertRedirect()->assertSessionHas('error');
         $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
-        $this->actingAs($next)->post(route('adviser.emergencies.coordinator', $alert), array_replace($payload, ['adviser_id' => $owner->adviser->id, 'expected_adviser_id' => $next->adviser->id]))->assertStatus(409);
+        $this->actingAs($next)->post(route('adviser.emergencies.coordinator', $alert), array_replace($payload, ['adviser_id' => $owner->adviser->id, 'expected_adviser_id' => $next->adviser->id]))->assertRedirect()->assertSessionHas('error');
     }
 
     public function test_follow_up_targets_coordinator_supervisor_and_moderator_instead_of_other_advisers(): void

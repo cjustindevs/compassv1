@@ -287,7 +287,7 @@ class AdviserEvaluationQueueTest extends TestCase
 
         $this->actingAs($adviserUser)
             ->post(route('adviser.evaluate.store', $report->id), $this->scores())
-            ->assertStatus(409);
+            ->assertRedirect()->assertSessionHas('error');
 
         $this->assertFalse((bool) $report->fresh()->adviser_reviewed);
     }

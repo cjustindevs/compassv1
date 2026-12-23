@@ -54,7 +54,7 @@ class ProfessionalTransferService
             $professional = PsychologyProfessional::lockForUpdate()->findOrFail($row->to_professional_id);
             $referral = Referral::lockForUpdate()->findOrFail($row->referral_id);
             $transfer = DB::table('referral_professional_transfers')->where('id', $row->id)->lockForUpdate()->first();
-            abort_unless($transfer->status === 'pending' && $referral->professional_id === $transfer->from_professional_id && in_array($referral->status, Referral::ACTIVE_STATUSES, true) && ! $referral->hasPendingCompletion() && $referral->help_seeker_consent && app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id), 409, 'This transfer is no longer actionable. Refresh the referral status.');
+            abort_unless($transfer->status === 'pending' && $referral->professional_id === $transfer->from_professional_id && in_array($referral->status, Referral::ACTIVE_STATUSES, true) && ! $referral->hasPendingCompletion() && $referral->help_seeker_consent && app(ConsentService::class)->valid($referral->session->seeker, 'referral', $referral->id), 409, 'This transfer was already answered or the referral changed. Refresh the referral to see who is responsible now.');
             if ($accept) {
                 abort_unless($professional->is_available, 409, 'Set your Professional availability before accepting a transfer.');
                 $appointments = ReferralAppointment::where('referral_id', $referral->id)->where('status', 'scheduled')->lockForUpdate()->get();

@@ -77,7 +77,7 @@ class EscalationOperationsTest extends TestCase
         $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
         $this->get(route('moderator.emergency'))->assertOk()->assertSee('No active emergency cases');
         $this->get(route('moderator.emergency', ['tab' => 'completed']))->assertOk()->assertSee('Completed Emergency Cases')->assertSee('Emergency #'.$alert->id);
-        $this->post(route('moderator.emergency.assign', $route), ['helper_id' => $helper->id])->assertConflict();
+        $this->post(route('moderator.emergency.assign', $route), ['helper_id' => $helper->id])->assertRedirect()->assertSessionHas('error');
     }
 
     public function test_failed_readiness_cannot_be_replaced_before_thirty_minutes_even_across_refresh(): void
@@ -131,7 +131,7 @@ class EscalationOperationsTest extends TestCase
         $this->assertSame($next->id, $referral->fresh()->professional_id);
         $this->assertFalse($referral->fresh()->identity_disclosed);
         $this->actingAs($old->user)->get(route('professional.referral.show', $referral->id))->assertNotFound();
-        $this->actingAs($next->user)->post(route('professional.transfer.respond', $transfer->id), ['decision' => 'accept'])->assertConflict();
+        $this->actingAs($next->user)->post(route('professional.transfer.respond', $transfer->id), ['decision' => 'accept'])->assertRedirect()->assertSessionHas('error');
         $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->adviser->user_account_id, 'title' => 'Professional transfer accepted']);
     }
 

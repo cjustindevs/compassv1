@@ -45,5 +45,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 && str_contains($e->getMessage(), 'accept the current consent documents')) {
                 return redirect()->route('request.screening')->with('status', 'Please review and accept the Terms and Privacy first to continue your request.');
             }
+            // Panel, Dec 23 (two people at once): when a form loses a race (the record changed after the page was
+            // opened), the person goes back to the page with a plain message instead of an error page.
+            // API and JSON callers still receive the 409.
+            if ($e->getStatusCode() === 409 && ! $request->isMethod('GET') && ! $request->expectsJson()) {
+                return redirect()->back()->withInput()->with('error', $e->getMessage() !== '' ? $e->getMessage() : \App\Support\RaceMessages::CHANGED);
+            }
         });
     })->create();
