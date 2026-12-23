@@ -177,6 +177,7 @@
             <span>Oldest wait <strong data-metric="oldest_wait">{{ $stats['oldest_wait'] }}</strong></span>
             <span class="queue-note">Unmatched requests expire after 24 hours; history is retained.</span>
         </div>
+        @include('partials.follow-up-rule')
     </x-ui.card>
 
     <x-ui.card class="queue-card" title="Service targets by priority class">

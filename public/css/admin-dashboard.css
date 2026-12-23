@@ -1449,6 +1449,8 @@ a.sidebar-link:hover, a.sidebar-link:focus-visible { background: var(--compass-g
 .admin-app .retention-data, .admin-app .retention-last { display: grid; gap: 3px; }
 .admin-app .retention-data strong { color: var(--admin-text); font-size: 14px; }
 .admin-app .retention-data span, .admin-app .retention-last small, .admin-app .retention-muted { color: var(--admin-muted); font-size: 13px; line-height: 1.45; }
+.admin-app .retention-why { color: var(--admin-muted); font-size: 13px; line-height: 1.5; max-width: 340px; }
+.admin-app .retention-kept-list dd.retention-why { margin-top: 4px; }
 .admin-app .retention-last > span:first-child { white-space: nowrap; }
 .admin-app .retention-kept > header h2 { font-size: 18px; }
 .admin-app .retention-kept-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin: 0; padding: 6px 22px 10px; }

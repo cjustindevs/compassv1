@@ -166,7 +166,7 @@ class IdentityVaultService
                 'seeker_alias' => $seeker->generated_alias, 'referral_id' => $referral->id,
                 'identity_version' => ($existing?->identity_version ?? 0) + 1,
                 'referral_consent_obtained' => true, 'consent_obtained_at' => $referral->consent_obtained_at,
-                'is_active' => true, 'data_expires_at' => now()->addDays(config('identity_vault.retention_days')),
+                'is_active' => true, 'data_expires_at' => now()->addDays(DataRetention::days('identity_vault.retention_days')),
                 'data_deleted_at' => null, 'identity_released' => false,
                 'created_by' => Auth::id(), 'updated_by' => Auth::id(),
                 'created_at' => $existing?->created_at ?? now(), 'updated_at' => now(),
@@ -419,7 +419,7 @@ class IdentityVaultService
             } else {
                 $db->table('idv_identities')->insert($values + [
                     'pseudo_id' => $seeker->pseudo_id, 'seeker_alias' => $seeker->generated_alias,
-                    'data_expires_at' => now()->addDays(config('identity_vault.retention_days')),
+                    'data_expires_at' => now()->addDays(DataRetention::days('identity_vault.retention_days')),
                     'created_by' => 'legacy_migration', 'updated_by' => 'legacy_migration', 'created_at' => now(), 'updated_at' => now(),
                 ]);
             }

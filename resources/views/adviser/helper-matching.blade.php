@@ -24,6 +24,8 @@
         @endforeach
     </x-ui.kpi-grid>
 
+    <x-ui.card>@include('partials.follow-up-rule')</x-ui.card>
+
     <x-ui.card title="Update Competency">
         <form class="hm-form" method="POST" action="{{ route('adviser.helper.competency.update', $helper->id) }}">
             @csrf

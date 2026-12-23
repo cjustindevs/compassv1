@@ -88,7 +88,7 @@ class CompassImplementationTest extends TestCase
 
         $this->actingAs($adviserUser)->get(route('adviser.settings'))->assertOk();
         $this->actingAs($adviserUser)->put(route('adviser.settings.profile'), [
-            'name' => 'Adv Iser', 'email' => 'adv@compass.test',
+            'email' => 'adv@compass.test',
             'first_name' => 'Adv', 'last_name' => 'Iser',
         ])->assertRedirect();
         $this->assertSame('Adv Iser', $adviserUser->fresh()->name);

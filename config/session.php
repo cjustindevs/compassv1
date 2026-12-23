@@ -114,7 +114,8 @@ return [
     |
     */
 
-    'lottery' => [2, 100],
+    // Off: expired sign-ins are kept 30 days and removed by Admin > Data Retention (they cannot be used again).
+    'lottery' => [0, 100],
 
     /*
     |--------------------------------------------------------------------------

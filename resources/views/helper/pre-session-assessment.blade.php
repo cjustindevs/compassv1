@@ -132,7 +132,7 @@
                 @if($history['total'] === 0)
                     <p class="brief-text">This is their first COMPASS session.</p>
                 @else
-                    <p class="brief-text">{{ $history['total'] }} earlier {{ \Illuminate\Support\Str::plural('session', $history['total']) }}{{ $history['with_you'] ? ', '.$history['with_you'].' with you' : '' }}.</p>
+                    <p class="brief-text">{{ \App\Services\SeekerHistoryService::label($history['total'], $history['with_you']) }}</p>
                     @if($history['emergencies'] || $history['referrals'])
                         <p class="brief-text brief-history-flags">{{ collect([$history['emergencies'] ? $history['emergencies'].' with an emergency report' : null, $history['referrals'] ? $history['referrals'].' with a referral to a Professional' : null])->filter()->implode('; ') }}.</p>
                     @endif
@@ -169,7 +169,8 @@
                         <p class="brief-muted">Showing the {{ count($history['sessions']) }} most recent.</p>
                     @endif
                 @endif
-                <p class="brief-muted">Shows how earlier sessions ended and the follow-up plan. Chat content and private reflections stay private.</p>
+                <p class="brief-muted">{{ \App\Services\SeekerHistoryService::SUMMARY_ONLY }}</p>
+                @include('partials.follow-up-rule')
             </section>
         </div>
 

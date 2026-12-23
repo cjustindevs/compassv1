@@ -24,14 +24,14 @@ class AdviserSettingsController extends Controller
         $adviser = $user->adviser;
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email,' . $user->id,
             'first_name' => 'required|string|max:100',
             'last_name' => 'required|string|max:100',
         ]);
 
+        // The name shown across COMPASS is the first and last name (no separate Display Name to keep in step).
         $user->update([
-            'name' => $validated['name'],
+            'name' => trim($validated['first_name'].' '.$validated['last_name']),
             'email' => $validated['email'],
         ]);
 

@@ -23,12 +23,27 @@ class SeekerHistoryService
         return 'helper_brief_seen.'.$sessionId;
     }
 
-    /** Finished earlier sessions per Seeker, for the Helper's request list. */
-    public function earlierCounts(array $seekerIds): array
+    /**
+     * Finished sessions per Seeker for the Helper's request list: all of them, and how many were with $helperId.
+     *
+     * @return array<int, array{total: int, with_you: int}>
+     */
+    public function earlierCounts(array $seekerIds, ?int $helperId = null): array
     {
         return Session::whereIn('seeker_id', array_unique(array_filter($seekerIds)))->whereIn('session_status', self::FINISHED)
-            ->selectRaw('seeker_id, COUNT(*) as total')->groupBy('seeker_id')->pluck('total', 'seeker_id')->map(fn ($n) => (int) $n)->all();
+            ->selectRaw('seeker_id, COUNT(*) as total, SUM(CASE WHEN helper_id = ? THEN 1 ELSE 0 END) as with_you', [(int) $helperId])
+            ->groupBy('seeker_id')->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->seeker_id => ['total' => (int) $row->total, 'with_you' => (int) $row->with_you]])->all();
     }
+
+    /** "Earlier sessions: 3 (with you: 1)", the same words on the request list and both briefs. */
+    public static function label(int $total, int $withYou): string
+    {
+        return 'Earlier sessions: '.$total.' (with you: '.$withYou.')';
+    }
+
+    /** Helpers read every earlier session, with any Helper, as a summary only. */
+    public const SUMMARY_ONLY = 'You see every earlier session, including those with other Helpers, as a summary only: the concern, how it ended and the follow-up plan. Chat messages and private reflections are never shown.';
 
     public const RESULTS = ['stable' => 'Stable', 'needs_follow_up' => 'Needs follow-up', 'needs_referral' => 'Needs referral'];
 

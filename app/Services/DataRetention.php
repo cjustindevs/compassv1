@@ -34,7 +34,19 @@ class DataRetention
     {
     }
 
-    /** @return array<string, array{label: string, what: string, kept: string, when: string}> */
+    /**
+     * Panel, Dec 23: nothing is kept for less than this many days, and no setting can lower it. Voice call
+     * connection messages and password reset links are the only exceptions, kept short for security.
+     */
+    public const MIN_DAYS = 30;
+
+    /** A keeping period in days from config, never below MIN_DAYS. */
+    public static function days(string $configKey, int $default = 365): int
+    {
+        return max(self::MIN_DAYS, (int) config($configKey, $default));
+    }
+
+    /** @return array<string, array{label: string, what: string, kept: string, why: string, when: string}> */
     public function definitions(): array
     {
         $rules = [
@@ -42,20 +54,23 @@ class DataRetention
                 'label' => 'Unsent request drafts',
                 'what' => 'Answers a Help Seeker started in the request form but did not send.',
                 'kept' => SeekerRequestDraft::RETENTION_DAYS.' days after they were last saved',
+                'why' => 'A month gives a Seeker time to come back and finish, even in a busy school month. A draft left longer is rarely finished, and private answers should not stay longer than needed.',
                 'when' => 'Every hour',
             ],
             'voice_signals' => [
                 'label' => 'Voice call connection messages',
                 'what' => 'Short messages that let two browsers start a voice call. They never hold audio or chat.',
                 'kept' => '2 minutes',
+                'why' => 'Kept short for security. They are only needed for the seconds it takes to connect a call; keeping them longer adds nothing and leaves call details lying around.',
                 'when' => 'Every minute',
             ],
         ];
         if ($this->sessionsInDatabase()) {
             $rules['sign_in_sessions'] = [
                 'label' => 'Expired sign-ins',
-                'what' => 'Browser sign-ins idle past the sign-in timeout, with their IP address and browser name.',
-                'kept' => $this->duration((int) config('session.lifetime', 120)).' after the last activity',
+                'what' => 'Sign-ins that timed out after '.$this->duration((int) config('session.lifetime', 120)).' without activity, with their IP address and browser name. Signing out ends a sign-in at once, as before.',
+                'kept' => self::MIN_DAYS.' days after the last activity',
+                'why' => 'A month lets an Administrator look into a sign-in someone reports as suspicious. An expired sign-in cannot be used to get back in.',
                 'when' => 'Every day',
             ];
         }
@@ -63,24 +78,28 @@ class DataRetention
             'label' => 'Password reset links',
             'what' => 'Links sent by email to set or reset a password.',
             'kept' => $this->duration($this->resetMinutes()).' after they are sent',
+            'why' => 'Kept short for security. A reset link opens the account, so it stops working and is removed soon after it is sent. A new link can be requested anytime.',
             'when' => 'Every day',
         ];
         $rules['identity_vault'] = [
             'label' => 'Identity Vault records',
             'what' => "Seekers' real names and contact details shared for a referral. The vault history keeps who used a record and when, without the details.",
-            'kept' => (int) config('identity_vault.retention_days', 365).' days, then the details are erased',
+            'kept' => self::days('identity_vault.retention_days').' days, then the details are erased',
+            'why' => "A full year covers a referral's appointments and follow-up through the school year. After that the real name is erased and the case keeps only the alias.",
             'when' => 'Every day',
         ];
         $rules['voice_recordings'] = [
             'label' => 'Voice call recordings',
             'what' => 'Encrypted recordings of voice sessions, kept for supervision and review. The record that a recording existed stays, without the audio.',
-            'kept' => max(1, (int) config('voice.recording.retention_days', 365)).' days, then the audio is deleted',
+            'kept' => self::days('voice.recording.retention_days').' days, then the audio is deleted',
+            'why' => 'A full year covers supervision, evaluation and any complaint review in the school year. The audio stays encrypted while it is kept.',
             'when' => 'Every day',
         ];
         $rules['health_samples'] = [
             'label' => 'System Health checks',
             'what' => 'The 5-minute checks behind the availability figures. No personal data.',
             'kept' => AvailabilityHistory::KEEP_DAYS.' days',
+            'why' => 'The availability figures cover the last month, so older checks are not needed. They hold no personal data.',
             'when' => 'Every day',
         ];
 
@@ -187,7 +206,7 @@ class DataRetention
     {
         return match ($rule) {
             'seeker_drafts', 'voice_signals' => fn ($q) => $q->where('expires_at', '<=', now()),
-            'sign_in_sessions' => fn ($q) => $q->where('last_activity', '<', now()->subMinutes((int) config('session.lifetime', 120))->getTimestamp()),
+            'sign_in_sessions' => fn ($q) => $q->where('last_activity', '<', now()->subDays(self::MIN_DAYS)->getTimestamp()),
             'password_resets' => fn ($q) => $q->where('created_at', '<', now()->subMinutes($this->resetMinutes())),
             'identity_vault' => fn ($q) => $q->where('is_active', true)->where('data_expires_at', '<=', now()),
             'health_samples' => fn ($q) => $q->where('sampled_at', '<', now()->subDays(AvailabilityHistory::KEEP_DAYS)),

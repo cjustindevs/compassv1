@@ -1,0 +1,99 @@
+/* Panel, Dec 23: larger text and buttons that look clickable, for every role.
+   Loaded from partials/ui-assets after the other screen styles, so the type tokens below win.
+   Sizes stay on the DESIGN.md type scale (11/12/13/14/15/16/18/20/24/28/32/40px). */
+
+:root {
+    /* One step up across the board: the smallest text was 11-12px. */
+    --text-2xs: 12px;
+    --text-xs: 13px;
+    --text-sm: 14px;
+    --text-caption: 15px;
+    --text-base: 16px;
+    --cs-section: 20px;
+    --cs-sub: 16px;
+    --cs-body: 15px;
+    --cs-small: 14px;
+    --cs-th: 14px;
+    --cs-td: 15px;
+    --cs-control: 44px;
+    --click-ink: #0b6b3a;
+    --click-fill: #f1f8f4;
+    --click-fill-hover: #dff0e6;
+}
+
+/* Body copy and small print inside every page area. */
+html.compass-ui :is(.workspace-content, .main-content, .admin-content) :is(p, li, dd, label, td) { line-height: 1.55; }
+html.compass-ui :is(.workspace-content, .main-content, .admin-content) .text-xs { font-size: 13px; line-height: 1.5; }
+html.compass-ui :is(.workspace-content, .main-content, .admin-content) .text-sm { font-size: 15px; }
+html.compass-ui :is(.workspace-content, .main-content, .admin-content) small { font-size: 13px; }
+html.compass-ui .admin-app :is(.admin-content, .admin-dialog-body) :is(p, li, dd, td) { font-size: 15px; }
+
+/* Text links inside sentences are underlined, so they read as links and not as coloured words. */
+html.compass-ui :is(.workspace-content, .main-content, .admin-content) :is(p, li, dd) a:not([class]) {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* ---------- Buttons look like buttons ---------- */
+html.compass-ui :is(.btn, .btn-primary, .btn-secondary, .btn-outline, .btn-danger, .btn-outline-danger, .ui-button, .admin-button, .av-button, .mo-button) {
+    cursor: pointer;
+    font-weight: 600;
+}
+html.compass-ui :is(.btn, .btn-primary, .btn-secondary, .btn-outline, .btn-danger, .btn-outline-danger, .ui-button, .admin-button, .av-button, .mo-button):disabled {
+    cursor: not-allowed;
+}
+/* Primary: a solid fill with a firm lower edge. */
+html.compass-ui:not(.compass-ui-admin) :is(.btn-primary, .ui-button-primary) {
+    box-shadow: 0 2px 0 rgba(15, 23, 42, .22);
+}
+/* Secondary and outline buttons had a pale grey border and read as plain boxes:
+   a green border, a light green fill and a lower edge show they can be pressed. */
+html.compass-ui:not(.compass-ui-admin) :is(.btn-secondary, .btn-outline, .ui-button-secondary) {
+    border: 2px solid var(--click-ink);
+    background: var(--click-fill);
+    color: var(--click-ink);
+    box-shadow: 0 2px 0 rgba(15, 23, 42, .12);
+}
+html.compass-ui:not(.compass-ui-admin) :is(.btn-secondary, .btn-outline, .ui-button-secondary):hover:not(:disabled) {
+    background: var(--click-fill-hover);
+    border-color: var(--click-ink);
+}
+html.compass-ui:not(.compass-ui-admin) :is(.btn-danger, .btn-outline-danger, .ui-button-danger) {
+    border: 2px solid #b91c1c;
+    box-shadow: 0 2px 0 rgba(15, 23, 42, .12);
+}
+/* Small buttons are still easy to hit and read. */
+html.compass-ui:not(.compass-ui-admin) .btn-sm { min-height: 36px; font-size: 14px; }
+
+/* Admin buttons used 12px text. */
+html.compass-ui .admin-app .admin-button { font-size: 14px; box-shadow: 0 2px 0 rgba(15, 23, 42, .12); }
+html.compass-ui .admin-app .admin-button-secondary { border: 2px solid #64748b; }
+html.compass-ui .admin-app .admin-button-secondary:hover:not(:disabled) { border-color: #334155; background: #eef2f6; }
+
+/* Pressing a button moves it down a little; keyboard focus is a clear ring. */
+html.compass-ui :is(.btn, .btn-primary, .btn-secondary, .btn-outline, .btn-danger, .btn-outline-danger, .ui-button, .admin-button):active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: none;
+}
+html.compass-ui :is(a, button, .btn, .admin-button, input, select, textarea, summary):focus-visible {
+    outline: 3px solid var(--click-ink);
+    outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    html.compass-ui :is(.btn, .btn-primary, .btn-secondary, .btn-outline, .btn-danger, .btn-outline-danger, .ui-button, .admin-button):active:not(:disabled) { transform: none; }
+}
+
+/* ---------- Follow-up rule note (partials/follow-up-rule) ---------- */
+.follow-up-rule {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-left: 4px solid var(--click-ink);
+    border-radius: 8px;
+    background: var(--click-fill);
+    color: #1f2937;
+    font-size: 14px;
+    line-height: 1.55;
+}
+.follow-up-rule p { margin: 0; }
+.follow-up-rule .follow-up-rule-title { margin-bottom: 4px; color: var(--click-ink); }
+.handoff-note { color: #64748b; font-size: 14px; }

@@ -41,7 +41,7 @@ class IdentityVaultOverview
             'available' => false,
             'keySet' => $this->keySet(),
             'separateDatabase' => $this->separateDatabase(),
-            'retentionDays' => (int) config('identity_vault.retention_days'),
+            'retentionDays' => DataRetention::days('identity_vault.retention_days'),
         ];
         if (! $this->vault->isAvailable()) {
             return $base;

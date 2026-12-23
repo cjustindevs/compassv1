@@ -80,7 +80,7 @@ class ShowcaseDataTest extends TestCase
         $this->assertTrue(Hash::check('Seeker@123', $bea->password));
         $this->assertSame(1, ConsentRecord::where('seeker_id', $bea->helpSeeker->id)->where('document_type', 'privacy_policy')->count());
         $this->assertTrue((bool) User::where('email', 'paolo@compass.local')->value('is_active'));
-        $this->assertSame(26, DB::connection('identity_vault')->table('idv_identities')->count(), '16 from the main history, 4 from Paolo\'s team, 6 from the report history.');
+        $this->assertSame(28, DB::connection('identity_vault')->table('idv_identities')->count(), 'From the main history, Paolo\'s team and the report history (fixed random seeds).');
 
         // A pre-existing inactive account that only shares an email is never switched on.
         $outsider = User::where('email', 'seeker1@compass.edu.ph')->first();
@@ -88,6 +88,48 @@ class ShowcaseDataTest extends TestCase
         $outsider->forceFill(['is_active' => false])->save();
         app(ShowcaseData::class)->import();
         $this->assertFalse((bool) $outsider->fresh()->is_active);
+    }
+
+    public function test_practice_records_add_attendance_pairings_fuller_notes_and_closed_reviews_once(): void
+    {
+        $this->artisan('compass:showcase', ['action' => 'apply'])->assertSuccessful();
+        $data = app(ShowcaseData::class);
+        $batch = $data->practiceExisting();
+        $this->assertNotNull($batch);
+        $ids = $batch->metadata['record_ids'];
+
+        // Attendance for past duties: mostly on time, some Late, a few Absent; older ones verified by a Moderator.
+        $attendance = \App\Models\HelperAttendance::whereIn('id', $ids['helper_attendance']);
+        $this->assertGreaterThan(30, (clone $attendance)->count());
+        $this->assertGreaterThan(0, (clone $attendance)->where('minutes_late', '>', \App\Models\HelperAttendance::LATE_AFTER_MINUTES)->count());
+        $this->assertGreaterThan((clone $attendance)->count() / 2, (clone $attendance)->where('absent', false)->where('minutes_late', '<=', \App\Models\HelperAttendance::LATE_AFTER_MINUTES)->count());
+        $this->assertGreaterThan(0, (clone $attendance)->whereNotNull('verified_at')->count());
+        $this->assertSame(0, (clone $attendance)->whereNotNull('verified_by')->whereHas('verifier', fn ($q) => $q->where('role', '!=', 'moderator'))->count(), 'Only Moderators verify.');
+        $this->assertSame(0, (clone $attendance)->where('absent', false)->where(fn ($q) => $q->whereNull('time_in')->orWhereNull('time_out'))->count(), 'Every attended duty is closed.');
+
+        // Every active verified Helper is paired, at most 10 per Moderator, each with a private note.
+        $pairings = \App\Models\ModeratorPairing::current()->get();
+        $this->assertGreaterThan(5, $pairings->count());
+        $this->assertLessThanOrEqual(\App\Models\ModeratorPairing::MAX_HELPERS, $pairings->countBy('moderator_id')->max());
+        $this->assertSame(count($ids['moderator_pairings']), count($ids['moderator_guidance_notes']));
+        $this->assertStringNotContainsString('Strong listener', (string) DB::table('moderator_guidance_notes')->value('body'), 'Notes are stored encrypted.');
+
+        // Observations and reflections meet the documentation limits; most evaluated sessions have a closed review.
+        $reports = \App\Models\SessionReport::whereIn('session_id', $data->existing()->metadata['record_ids']['counseling_sessions'])->get();
+        $this->assertSame(0, $reports->filter(fn ($r) => mb_strlen((string) $r->observations) < 50 || mb_strlen((string) $r->personal_reflection) < 100)->count());
+        $closed = $reports->whereNotNull('review_closed_at');
+        $this->assertGreaterThan(10, $closed->count());
+        $this->assertSame(0, $closed->filter(fn ($r) => ! isset(\App\Models\SessionReport::REVIEW_RESULTS[$r->review_result]) || mb_strlen((string) $r->review_closing_comment) < 20)->count());
+        $this->assertSame(0, $closed->filter(fn ($r) => ! $r->adviser_reviewed)->count(), 'Only evaluated sessions are closed.');
+
+        // Applying again adds nothing; removing takes the practice records out with the rest.
+        $before = \App\Models\HelperAttendance::count();
+        $this->artisan('compass:showcase', ['action' => 'apply'])->assertSuccessful();
+        $this->assertSame($before, \App\Models\HelperAttendance::count());
+        $this->artisan('compass:showcase', ['action' => 'remove'])->assertSuccessful();
+        $this->assertNull($data->practiceExisting());
+        $this->assertSame(0, \App\Models\HelperAttendance::whereIn('id', $ids['helper_attendance'])->count());
+        $this->assertSame(0, \App\Models\ModeratorPairing::whereIn('id', $ids['moderator_pairings'])->count());
     }
 
     public function test_paolo_supervises_helpers_with_a_finished_history_once(): void

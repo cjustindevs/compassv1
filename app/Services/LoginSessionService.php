@@ -19,9 +19,13 @@ class LoginSessionService
                 return false;
             }
 
+            // An idle sign-in that could still be used is ended. One already past the sign-in timeout cannot
+            // be used again and is left for Data Retention (kept 30 days).
             DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $sessionId)
-                ->where('last_activity', '<', now()->subMinutes(5)->timestamp)->delete();
-            if (DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $sessionId)->exists()) {
+                ->where('last_activity', '<', now()->subMinutes(5)->timestamp)
+                ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime', 120))->timestamp)->delete();
+            if (DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $sessionId)
+                ->where('last_activity', '>=', now()->subMinutes(5)->timestamp)->exists()) {
                 return false;
             }
 

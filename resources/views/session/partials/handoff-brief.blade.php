@@ -41,7 +41,8 @@
             @if($brief['history']['total'] === 0)
                 <p>No earlier sessions.</p>
             @else
-                <p>{{ $brief['history']['total'] }} earlier {{ \Illuminate\Support\Str::plural('session', $brief['history']['total']) }}{{ $brief['history']['with_you'] ? ', '.$brief['history']['with_you'].' with you' : '' }}.</p>
+                <p>{{ \App\Services\SeekerHistoryService::label($brief['history']['total'], $brief['history']['with_you']) }}</p>
+                <p class="handoff-note">{{ \App\Services\SeekerHistoryService::SUMMARY_ONLY }}</p>
                 <ul class="handoff-history">
                     @foreach($brief['history']['sessions'] as $past)
                         <li>{{ $past['date']?->format('M j, Y') ?? 'Date unavailable' }}: {{ $past['concern'] }}, {{ strtolower($past['mode']) }}{{ $past['result'] ? ', '.strtolower($past['result']) : '' }}{{ $past['follow_up'] ? '. Follow-up: '.$past['follow_up'] : '' }}</li>

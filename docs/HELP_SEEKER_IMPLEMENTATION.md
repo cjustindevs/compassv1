@@ -239,7 +239,7 @@ Modified:
   current consent required on save/read, ownership on all actions. Partial
   screening answers are validated without routing/classification. Preferences
   drafts bind to the owner's current unsubmitted request and store language
-  only. Save refreshes a seven-day expiry; expired drafts are not restored and
+  only. Save refreshes a 30-day expiry; expired drafts are not restored and
   are physically purged hourly by the existing scheduler. Successful screening
   and final submission consume their corresponding draft. Discarding a draft
   does not cancel or modify recorded requests. UI states that drafts are not

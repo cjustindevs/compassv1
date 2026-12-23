@@ -61,16 +61,18 @@ class HelperCaseController extends Controller
         $sessions = $query->orderByRaw("CASE WHEN session_status = 'helper_assigned' AND helper_accepted_at IS NULL AND risk_level = 'emergency' THEN 0 ELSE 1 END")
             ->orderByDesc('created_date')->orderByDesc('id')->paginate(10)->withQueryString();
 
-        $earlier = app(\App\Services\SeekerHistoryService::class)->earlierCounts($sessions->getCollection()->pluck('seeker_id')->all());
-        $cases = $sessions->through(function (Session $session) use ($earlier) {
+        $earlier = app(\App\Services\SeekerHistoryService::class)->earlierCounts($sessions->getCollection()->pluck('seeker_id')->all(), $helper->id);
+        $cases = $sessions->through(function (Session $session) use ($earlier, $helper) {
             $expired = $session->session_status === 'helper_assigned' && $session->pre_session_brief_expires_at?->isPast();
+            // Finished sessions other than this one.
+            $self = in_array($session->session_status, ['completed', 'evaluated'], true) ? 1 : 0;
 
             return [
                 'id' => $session->id,
                 'reference' => $session->reference_number,
                 'alias' => $session->seeker->generated_alias ?? 'Unknown',
-                // Finished sessions other than this one.
-                'earlier' => max(0, ($earlier[$session->seeker_id] ?? 0) - (in_array($session->session_status, ['completed', 'evaluated'], true) ? 1 : 0)),
+                'earlier' => max(0, ($earlier[$session->seeker_id]['total'] ?? 0) - $self),
+                'earlier_with_you' => max(0, ($earlier[$session->seeker_id]['with_you'] ?? 0) - $self),
                 'status' => $session->session_status,
                 'status_label' => $expired ? 'Recommendation expired' : ($session->session_status === 'helper_assigned' ? ($session->helper_accepted_at ? 'Ready to start' : 'Awaiting acceptance') : $session->status_label),
                 'accepted' => (bool) $session->helper_accepted_at,

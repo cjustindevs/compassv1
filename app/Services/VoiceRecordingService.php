@@ -68,7 +68,7 @@ class VoiceRecordingService
             $recording = VoiceRecording::create(['id' => $id, 'call_id' => $call->id, 'session_id' => $case->id,
                 'recorded_by_user_id' => $user->id, 'segment' => $segment, 'mime' => $mime,
                 'disk' => (string) config('voice.recording.disk'), 'directory' => config('voice.recording.path').'/'.$case->id.'/'.$id,
-                'status' => 'recording', 'started_at' => now(), 'expires_at' => now()->addDays(max(1, (int) config('voice.recording.retention_days')))]);
+                'status' => 'recording', 'started_at' => now(), 'expires_at' => now()->addDays(\App\Services\DataRetention::days('voice.recording.retention_days'))]);
             SupportAudit::record('voice_recording_started', $case, ['call_id' => $call->id, 'recording_id' => $id, 'segment' => $segment]);
 
             return $recording;

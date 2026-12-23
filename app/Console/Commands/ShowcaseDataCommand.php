@@ -37,6 +37,8 @@ class ShowcaseDataCommand extends Command
         $this->line('Plus '.count(ShowcaseData::TEAM).' Helpers supervised by Paolo Reyes with about '.ShowcaseData::TEAM_SESSIONS.' finished sessions, added once while he has no active Helper.');
         $this->line('Plus report history: '.count(ShowcaseData::PROFESSIONAL_CASES).' referrals for every active Professional, and two Helpers with finished sessions for each Adviser who has none ('
             .implode(', ', array_keys(ShowcaseData::REPORT_TEAMS)).'), added once.');
+        $this->line('Plus practice records: time in and time out for every past duty (a few Late, Left early and Absent), Moderator verification, '
+            .'semester pairings of up to '.\App\Models\ModeratorPairing::MAX_HELPERS.' Helpers per Moderator with a guidance note, fuller observations and reflections, and closed reviews, added once.');
         $this->line($data->existing() ? 'This batch is already present. Use remove to take it out.' : 'Nothing written. Use apply to add it.');
 
         return self::SUCCESS;
@@ -61,6 +63,14 @@ class ShowcaseDataCommand extends Command
             $this->table(['Table', 'Records'], collect($reports['counts'])->map(fn ($count, $table) => [$table, $count])->values()->all());
         } else {
             $this->line($data->reportsExisting() ? 'Report history already present; skipped.' : 'Report history not added (no active Professionals, Seekers or Helpers).');
+        }
+
+        $practice = $result['practice'] ?? ['created' => false, 'counts' => []];
+        if ($practice['created']) {
+            $this->info('Attendance, Moderator pairings, fuller notes and closed reviews added.');
+            $this->table(['Table', 'Records'], collect($practice['counts'])->map(fn ($count, $table) => [$table, $count])->values()->all());
+        } else {
+            $this->line($data->practiceExisting() ? 'Practice records already present; skipped.' : 'Practice records not added (no showcase history or no active Moderator).');
         }
 
         return self::SUCCESS;

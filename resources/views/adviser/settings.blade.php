@@ -90,11 +90,6 @@
                             @error('last_name') <p class="error-text">{{ $message }}</p> @enderror
                         </div>
                         <div>
-                            <label class="form-label" for="settingsName">Display Name</label>
-                            <input id="settingsName" type="text" name="name" required class="form-input {{ $errors->has('name') ? 'error' : '' }}" value="{{ old('name', $user->name) }}">
-                            @error('name') <p class="error-text">{{ $message }}</p> @enderror
-                        </div>
-                        <div>
                             <label class="form-label" for="settingsEmail">Email</label>
                             <input id="settingsEmail" type="email" name="email" required class="form-input {{ $errors->has('email') ? 'error' : '' }}" value="{{ old('email', $user->email) }}">
                             @error('email') <p class="error-text">{{ $message }}</p> @enderror

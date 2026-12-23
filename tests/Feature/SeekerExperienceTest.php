@@ -299,7 +299,7 @@ class SeekerExperienceTest extends TestCase
         $this->actingAs($owner)->postJson(route('request.draft.save'), $this->draft())->assertConflict();
         $this->consentFixture($owner);
         $this->postJson(route('request.draft.save'), $this->draft())->assertOk();
-        $this->travel(8)->days();
+        $this->travel(31)->days();
         $this->get(route('request.screening'))->assertOk()->assertDontSee('Private unfinished concern');
         $this->assertDatabaseCount('seeker_request_drafts', 0);
         $this->postJson(route('request.draft.save'), $this->draft(['instrument_version' => 'unsupported']))->assertUnprocessable();

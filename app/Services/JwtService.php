@@ -52,7 +52,9 @@ class JwtService
             if (! $user || ! hash_equals($this->credentialFingerprint($user), $claims->credentials)) {
                 return null;
             }
-            $session = DB::table('sessions')->where('user_id', $user->id)->where('id', 'api-'.$claims->jti);
+            // A sign-in idle past the timeout has ended, even while Data Retention still keeps its row.
+            $session = DB::table('sessions')->where('user_id', $user->id)->where('id', 'api-'.$claims->jti)
+                ->where('last_activity', '>=', now()->subMinutes((int) config('session.lifetime', 120))->timestamp);
             if (! $session->exists()) {
                 return null;
             }

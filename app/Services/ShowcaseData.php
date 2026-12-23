@@ -9,12 +9,15 @@ use App\Models\ConcernCategory;
 use App\Models\ConsentRecord;
 use App\Models\EmergencyAlert;
 use App\Models\Helper;
+use App\Models\HelperAttendance;
 use App\Models\HelperCompetencyHistory;
 use App\Models\HelperSchedule;
 use App\Models\HelpSeeker;
 use App\Models\HelpSeekerEvaluation;
 use App\Models\Message;
 use App\Models\Moderator;
+use App\Models\ModeratorGuidanceNote;
+use App\Models\ModeratorPairing;
 use App\Models\ProfessionalNote;
 use App\Models\PsychologyProfessional;
 use App\Models\QueueRequest;
@@ -70,6 +73,9 @@ class ShowcaseData
 
     /** Recorded on its own, so a deployment that already has the batch still gets the report history once. */
     public const REPORTS_ACTION = 'showcase_reports_imported';
+
+    /** Panel, Dec 23 practice records (attendance, pairings, fuller notes, closed reviews), added once. */
+    public const PRACTICE_ACTION = 'showcase_practice_imported';
 
     /** Advisers who supervise no Helper get two, so their reports have data: adviser email => TEAM-style rows. Password Helper@123. */
     public const REPORT_TEAMS = [
@@ -136,6 +142,12 @@ class ShowcaseData
         return $this->current(self::REPORTS_ACTION, 'showcase_reports_removed');
     }
 
+    /** Attendance, Moderator pairings, fuller notes and closed reviews, when in place. */
+    public function practiceExisting(): ?AuditLog
+    {
+        return $this->current(self::PRACTICE_ACTION, 'showcase_practice_removed');
+    }
+
     private function current(string $imported, string $removed): ?AuditLog
     {
         $row = AuditLog::whereIn('action', [$imported, $removed])->where('description', self::BATCH)->latest('id')->first();
@@ -197,6 +209,7 @@ class ShowcaseData
         }
         $result['team'] = $this->team();
         $result['reports'] = $this->reportHistory();
+        $result['practice'] = $this->practice();
 
         return $result;
     }
@@ -346,11 +359,198 @@ class ShowcaseData
             ->whereHas('user', fn ($q) => $q->where('role', 'helper')->where('is_active', true))->orderBy('id')->get();
     }
 
+    /**
+     * Panel, Dec 23, added once on top of the history: time in and time out for every finished showcase duty (mostly
+     * on time, some Late, a few Left early, a few Absent days), verified by a Moderator except the last few days;
+     * current-semester Moderator pairings (at most 10 Helpers each) with a private guidance note; observations and
+     * reflections in full sentences that meet the documentation limits; and closed reviews on most evaluated sessions.
+     */
+    public function practice(): array
+    {
+        $this->now = CarbonImmutable::now();
+        $this->manifest = [];
+        mt_srand(20261223);
+
+        return DB::transaction(function () {
+            if (DB::getDriverName() === 'pgsql') {
+                DB::select('SELECT pg_advisory_xact_lock(20261213, 4)');
+            }
+            if ($batch = $this->practiceExisting()) {
+                return ['created' => false, 'counts' => $batch->metadata['counts'] ?? []];
+            }
+            $batches = array_filter([$this->existing(), $this->teamExisting(), $this->reportsExisting()]);
+            $ids = fn (string $table) => collect($batches)->flatMap(fn (AuditLog $b) => $b->metadata['record_ids'][$table] ?? [])->unique()->values()->all();
+            $moderators = Moderator::with('user')->whereHas('user', fn ($q) => $q->where('role', 'moderator')->where('is_active', true))->orderBy('id')->get();
+            if (! $batches || $moderators->isEmpty()) {
+                return ['created' => false, 'counts' => []];
+            }
+
+            return Model::withoutEvents(function () use ($ids, $moderators) {
+                $paired = $this->pairings($moderators, Helper::whereHas('user', fn ($q) => $q->where('role', 'helper')->where('is_active', true))
+                    ->where('verification_status', 'verified')->orderBy('id')->get());
+                $this->attendance(HelperSchedule::with('helper')->whereIn('id', $ids('helper_schedules'))->orderBy('date')->get(), $moderators, $paired);
+                $fuller = $this->fullerNotes($ids('session_reports'));
+                $closed = $this->closeReviews($ids('session_reports'));
+                $counts = array_map('count', $this->manifest) + ['session_reports_filled' => $fuller, 'reviews_closed' => $closed];
+                AuditLog::create(['action' => self::PRACTICE_ACTION, 'module' => 'demo_data', 'description' => self::BATCH, 'outcome' => 'success',
+                    'metadata' => ['batch' => self::BATCH, 'counts' => $counts, 'record_ids' => $this->manifest,
+                        'notifications_sent' => false, 'source' => 'fictional showcase history']]);
+
+                return ['created' => true, 'counts' => $counts];
+            });
+        }, 3);
+    }
+
+    /** The semester now, as a Moderator would name it, with its dates. @return array{0: string, 1: string, 2: string} */
+    private function semester(): array
+    {
+        $today = $this->now->setTimezone('Asia/Manila');
+        $y = (int) $today->format('Y');
+        [$name, $start, $end] = match (true) {
+            $today->month >= 8 => ['1st Semester '.$y.'–'.($y + 1), "$y-08-01", ($y + 1).'-01-15'],
+            $today->month <= 5 && ! ($today->month === 1 && $today->day <= 15) => ['2nd Semester '.($y - 1).'–'.$y, "$y-01-16", "$y-05-31"],
+            $today->month === 1 => ['1st Semester '.($y - 1).'–'.$y, ($y - 1).'-08-01', "$y-01-15"],
+            default => ['Midyear '.$y, "$y-06-01", "$y-07-31"],
+        };
+        $configured = config('analytics.semester_end');
+        if ($configured && CarbonImmutable::parse($configured)->isFuture()) {
+            $end = CarbonImmutable::parse($configured)->toDateString();
+        }
+
+        return [$name, config('analytics.semester_start') ?: $start, $end];
+    }
+
+    /** Pair Helpers who have no Moderator yet, spreading them over the Moderators (at most MAX_HELPERS each). @return array<int, int> helper id => moderator user id */
+    private function pairings($moderators, $helpers): array
+    {
+        [$semester, $starts, $ends] = $this->semester();
+        $load = ModeratorPairing::current()->selectRaw('moderator_id, COUNT(*) as n')->groupBy('moderator_id')->pluck('n', 'moderator_id')->map(fn ($n) => (int) $n)->all();
+        $current = ModeratorPairing::current()->pluck('moderator_id', 'helper_id')->all();
+        $byId = $moderators->keyBy('id');
+        $paired = collect($current)->map(fn ($moderatorId) => $byId[$moderatorId]?->user_account_id)->filter()->all();
+        foreach ($helpers as $helper) {
+            if (isset($current[$helper->id])) {
+                continue;
+            }
+            $moderator = $moderators->filter(fn ($m) => ($load[$m->id] ?? 0) < ModeratorPairing::MAX_HELPERS)->sortBy(fn ($m) => [$load[$m->id] ?? 0, $m->id])->first();
+            if (! $moderator) {
+                break;
+            }
+            $at = CarbonImmutable::parse($starts, 'Asia/Manila')->addDays(mt_rand(0, 6))->setTime(9, 0)->utc();
+            $at = $at->isFuture() ? $this->now->subDay() : $at;
+            $this->put(ModeratorPairing::class, ['moderator_id' => $moderator->id, 'helper_id' => $helper->id, 'semester' => $semester,
+                'starts_on' => $at->setTimezone('Asia/Manila')->toDateString(), 'ends_on' => $ends, 'active_helper_id' => $helper->id,
+                'created_by' => $moderator->user_account_id], $at);
+            $note = $this->put(ModeratorGuidanceNote::class, ['moderator_id' => $moderator->id, 'helper_id' => $helper->id,
+                'body' => self::GUIDANCE[mt_rand(0, count(self::GUIDANCE) - 1)]], $at->addDays(mt_rand(7, 30))->min($this->now));
+            $load[$moderator->id] = ($load[$moderator->id] ?? 0) + 1;
+            $paired[$helper->id] = $moderator->user_account_id;
+        }
+
+        return $paired;
+    }
+
+    /** Time in and time out for each finished duty, plus a few Absent days; verified by a Moderator except the last 3 days. */
+    private function attendance($schedules, $moderators, array $paired): void
+    {
+        $taken = HelperAttendance::whereIn('helper_schedule_id', $schedules->pluck('id'))->pluck('helper_schedule_id')->flip();
+        $today = $this->now->setTimezone('Asia/Manila')->toDateString();
+        $verifier = fn (int $helperId) => $paired[$helperId] ?? $moderators[mt_rand(0, $moderators->count() - 1)]->user_account_id;
+        foreach ($schedules as $duty) {
+            if ($taken->has($duty->id) || $duty->date->format('Y-m-d') >= $today) {
+                continue;
+            }
+            [$start, $end] = HelperAttendance::shiftWindow($duty);
+            $start = CarbonImmutable::instance($start);
+            $end = CarbonImmutable::instance($end);
+            $roll = mt_rand(1, 100);
+            $in = $roll <= 9 ? $start->addMinutes(mt_rand(16, 38)) : $start->subMinutes(mt_rand(0, 25))->addMinutes(mt_rand(0, 1) * mt_rand(1, 10));
+            $leftEarly = $roll > 9 && $roll <= 13;
+            $auto = ! $leftEarly && mt_rand(1, 100) <= 12;
+            $out = $leftEarly ? $end->subMinutes(mt_rand(25, 70)) : ($auto ? $end : $end->subMinutes(mt_rand(0, 4)));
+            $this->attend($duty->helper_id, $duty->id, $start, $end, $in, $out, $leftEarly, $auto, false, $verifier($duty->helper_id));
+        }
+        // A few Helpers missed one duty with no time in.
+        foreach ($schedules->pluck('helper')->filter()->unique('id') as $helper) {
+            if (mt_rand(1, 100) > 30) {
+                continue;
+            }
+            $day = $this->now->setTimezone('Asia/Manila')->subDays(mt_rand(6, 60))->toDateString();
+            if (HelperSchedule::where('helper_id', $helper->id)->whereDate('date', $day)->exists()) {
+                continue;
+            }
+            $start = CarbonImmutable::parse($day.' 13:00', 'Asia/Manila');
+            $duty = $this->put(HelperSchedule::class, ['helper_id' => $helper->id, 'date' => $day, 'shift_start' => '13:00:00', 'shift_end' => '17:00:00',
+                'is_recurring' => false, 'is_active' => true, 'created_by' => $helper->user_account_id, 'approved_by' => $helper->adviser_id,
+                'approved_at' => $start->subDays(3)->utc()], $start->subDays(4)->utc());
+            $this->attend($helper->id, $duty->id, $start, $start->addHours(4), null, null, false, false, true, $verifier($helper->id));
+        }
+    }
+
+    private function attend(int $helperId, int $dutyId, CarbonImmutable $start, CarbonImmutable $end, ?CarbonImmutable $in, ?CarbonImmutable $out, bool $leftEarly, bool $auto, bool $absent, int $verifier): void
+    {
+        $late = $in && $in->gt($start) ? (int) floor($start->diffInSeconds($in) / 60) : 0;
+        $worked = $absent ? 0 : (int) floor($in->max($start)->diffInSeconds($out->min($end)) / 60);
+        $verified = $end->addHours(mt_rand(1, 20));
+        $verify = $verified->lt($this->now->subDays(3));
+        $this->put(HelperAttendance::class, ['helper_id' => $helperId, 'helper_schedule_id' => $dutyId, 'time_in' => $in?->utc(), 'time_out' => $out?->utc(),
+            'minutes_late' => $late, 'left_early' => $leftEarly, 'auto_timed_out' => $auto, 'absent' => $absent,
+            'verified_by' => $verify ? $verifier : null, 'verified_at' => $verify ? $verified->utc() : null, 'verified_minutes' => $verify ? $worked : null,
+            'verification_note' => null], ($in ?? $end)->utc());
+    }
+
+    /** Observations and reflections in full sentences, long enough for the documentation limits. Returns how many reports changed. */
+    private function fullerNotes(array $reportIds): int
+    {
+        $changed = 0;
+        SessionReport::whereIn('id', $reportIds)->orderBy('id')->chunkById(200, function ($reports) use (&$changed) {
+            foreach ($reports as $report) {
+                $fill = [];
+                if (mb_strlen(trim((string) $report->observations)) < \App\Support\DocumentationGuide::min('observations')) {
+                    $fill['observations'] = self::OBSERVATIONS[mt_rand(0, count(self::OBSERVATIONS) - 1)];
+                }
+                if (mb_strlen(trim((string) $report->personal_reflection)) < \App\Support\DocumentationGuide::min('personal_reflection')) {
+                    $fill['personal_reflection'] = self::REFLECTIONS[mt_rand(0, count(self::REFLECTIONS) - 1)];
+                }
+                if ($fill) {
+                    $report->forceFill($fill)->saveQuietly();
+                    $changed++;
+                }
+            }
+        });
+
+        return $changed;
+    }
+
+    /** Most evaluated sessions have their review closed by the Helper's Adviser. Returns how many were closed. */
+    private function closeReviews(array $reportIds): int
+    {
+        $closed = 0;
+        SessionReport::with('session.helper.adviser')->whereIn('id', $reportIds)->where('adviser_reviewed', true)->whereNull('review_closed_at')->orderBy('id')
+            ->chunkById(200, function ($reports) use (&$closed) {
+                foreach ($reports as $report) {
+                    $adviser = $report->session?->helper?->adviser;
+                    if (! $adviser || mt_rand(1, 100) > 75) {
+                        continue;
+                    }
+                    $score = (float) HelperCompetencyHistory::where('report_id', $report->id)->latest('id')->value('overall_score');
+                    $result = $score > 0 && $score < 3 ? 'needs_improvement' : 'satisfactory';
+                    $at = CarbonImmutable::instance($report->reviewed_date ?? $report->created_date ?? $this->now)->addDays(mt_rand(1, 3))->min($this->now);
+                    $report->forceFill(['review_result' => $result, 'review_closing_comment' => self::CLOSINGS[$result][mt_rand(0, count(self::CLOSINGS[$result]) - 1)],
+                        'review_closed_by' => $adviser->user_account_id, 'review_closed_at' => $at])->saveQuietly();
+                    $closed++;
+                }
+            });
+
+        return $closed;
+    }
+
     /** Remove the batch and Paolo's team: records are deleted children first; accounts they added are deactivated. */
     public function remove(bool $deactivateAccounts = true): array
     {
         $removed = [];
-        foreach ([[$this->reportsExisting(), 'showcase_reports_vault_imported', 'showcase_reports_removed'],
+        foreach ([[$this->practiceExisting(), 'showcase_practice_vault_imported', 'showcase_practice_removed'],
+            [$this->reportsExisting(), 'showcase_reports_vault_imported', 'showcase_reports_removed'],
             [$this->teamExisting(), 'showcase_team_vault_imported', 'showcase_team_removed'], [$this->existing(), 'showcase_vault_imported', 'showcase_data_removed']] as [$batch, $vault, $done]) {
             if ($batch) {
                 foreach ($this->removeBatch($batch, $vault, $done, $deactivateAccounts) as $table => $count) {
@@ -616,7 +816,7 @@ class ShowcaseData
             'personal_reflection' => self::REFLECTIONS[mt_rand(0, count(self::REFLECTIONS) - 1)],
             'help_seeker_condition' => ['stable' => 'Calmer by the end of the session and able to name a next step.', 'needs_follow_up' => 'Somewhat better, but the concern is ongoing. Agreed to check in again.',
                 'needs_referral' => 'Still distressed at the end of the session. Agreed to be connected with a Professional.'][$result],
-            'observations' => 'Seeker engaged openly and responded well to reflection and summarizing.',
+            'observations' => self::OBSERVATIONS[mt_rand(0, count(self::OBSERVATIONS) - 1)],
             'actions_taken' => $result === 'needs_referral' ? 'Explained the referral process and asked for the Seeker\'s consent.' : 'Explored options together and agreed on one small step.',
             'risk_level_assessed' => $risk, 'referral_recommended' => $result === 'needs_referral', 'session_result' => $result,
             'follow_up_plan' => ['stable' => mt_rand(0, 1) ? 'No follow-up needed. Reminded them they can request support again anytime.' : null,
@@ -801,7 +1001,7 @@ class ShowcaseData
             $identity = $db->table('idv_identities')->insertGetId($values + ['pseudo_id' => $pseudo, 'seeker_alias' => $seeker->generated_alias, 'identity_version' => 1,
                 'referral_id' => $entry['referral']->id, 'referral_consent_obtained' => true, 'consent_obtained_at' => $consent, 'is_active' => true,
                 'identity_released' => true, 'identity_released_at' => $entry['accepted'], 'identity_released_by' => $entry['adviser_user'], 'identity_released_reason' => 'approved_referral',
-                'data_expires_at' => $consent->addDays(config('identity_vault.retention_days')), 'created_by' => $seeker->user_account_id, 'updated_by' => $seeker->user_account_id,
+                'data_expires_at' => $consent->addDays(DataRetention::days('identity_vault.retention_days')), 'created_by' => $seeker->user_account_id, 'updated_by' => $seeker->user_account_id,
                 'created_at' => $consent, 'updated_at' => $entry['accepted']], 'identity_id');
             $ids['idv_identities'][] = $identity;
             $log($pseudo, $seeker->user_account_id, 'seeker', 'store', $consent);
@@ -920,12 +1120,45 @@ class ShowcaseData
         'wellbeing' => ['Seeker reported frequent anxiety, stronger at night. We practised slow breathing and planned a calming routine before bed.', 'Seeker has felt unmotivated for two weeks. We agreed on one small daily activity and discussed reaching out again.'],
     ];
 
+    /** Personal reflections in full sentences, at least 100 characters (the documentation minimum). */
     private const REFLECTIONS = [
-        'I focused on listening first and not rushing to solutions. Summarizing helped the Seeker feel heard.',
-        'I noticed I wanted to give advice quickly. Asking open questions worked better and the Seeker found their own next step.',
-        'The Seeker was quiet at first. Being patient and reflecting their feelings helped them open up.',
-        'I stayed calm when the Seeker became emotional. Next time I want to check in about their support system earlier.',
-        'Using the Seeker\'s own words in my reflections built trust. I will keep practising clarifying questions.',
+        'I focused on listening first and not rushing to solutions. Summarizing what I heard helped the Seeker feel understood, and they relaxed after the first ten minutes.',
+        'I noticed I wanted to give advice quickly. Asking open questions worked better, and the Seeker found their own next step. Next time I will pause before suggesting anything.',
+        'The Seeker was quiet at first. Being patient and reflecting their feelings helped them open up. I learned that silence is not a problem and that I do not have to fill it.',
+        'I stayed calm when the Seeker became emotional, and I checked on their safety in a gentle way. Next time I want to ask about their support system earlier in the session.',
+        'Using the Seeker\'s own words in my reflections built trust. I will keep practising clarifying questions, because twice I assumed what they meant and had to correct myself.',
+        'This session reminded me to agree on a goal at the start. Once we named what the Seeker wanted from the chat, the rest of the conversation was clearer and more focused.',
+    ];
+
+    /** Observations in full sentences, at least 50 characters (the documentation minimum). */
+    private const OBSERVATIONS = [
+        'The Seeker engaged openly and responded well to reflection and summarizing. Their mood lifted toward the end of the session.',
+        'The Seeker was hesitant at first and gave short answers, then shared more once they felt listened to. No safety concerns were raised.',
+        'The Seeker sounded tired and overwhelmed but was clear about what was worrying them. They were able to name one person they trust.',
+        'The Seeker described the problem in detail and asked practical questions. They were calm throughout and agreed on a next step.',
+        'The Seeker became tearful when talking about home, then settled after some grounding. They said it helped to say it out loud.',
+    ];
+
+    /** Closing comments for a review, by result (at least 20 characters). */
+    private const CLOSINGS = [
+        'satisfactory' => [
+            'Documentation is complete and matches the evaluation. Keep using open questions and summaries.',
+            'Good session and clear notes. The follow-up plan is realistic. No further action needed.',
+            'Well handled and well documented. Keep checking on safety early, as you did here.',
+        ],
+        'needs_improvement' => [
+            'The notes need more detail on the Seeker\'s safety and the agreed next step. Review the documentation guide before your next duty.',
+            'Offer fewer solutions and reflect feelings more. We will go over the listening module at your next check-in.',
+        ],
+    ];
+
+    /** A Moderator's private guidance notes about a paired Helper. */
+    private const GUIDANCE = [
+        'Strong listener. Encourage them to check on safety a little earlier in the chat.',
+        'Tends to give advice quickly. Remind them to reflect feelings before suggesting a next step.',
+        'Reliable on duty and documents on time. Ready for more voice sessions.',
+        'Was late twice this month. Talk about a realistic duty schedule at the next check-in.',
+        'Handles emotional sessions calmly. Ask them to share what works with newer Helpers.',
     ];
 
     private const COMMENTS = [

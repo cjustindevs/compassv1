@@ -120,7 +120,7 @@ class SeekerContinuityTest extends TestCase
         $session = $this->assigned($helper, $seeker);
 
         $this->actingAs($helper->user)->get(route('helper.session.pre-assessment', $session->id))->assertOk()
-            ->assertSee('History with COMPASS')->assertSee('2 earlier sessions, 1 with you.')->assertSee('Needs follow-up')
+            ->assertSee('History with COMPASS')->assertSee('Earlier sessions: 2 (with you: 1)')->assertSee('as a summary only')->assertSee('Follow-up rule')->assertSee('Needs follow-up')
             ->assertSee('Check in about exam week.')->assertSee('With you')->assertSee('Another Helper')->assertSee('Exam stress')
             ->assertDontSee('PRIVATE SUMMARY TEXT')->assertDontSee('PRIVATE REFLECTION TEXT');
 
@@ -199,7 +199,7 @@ class SeekerContinuityTest extends TestCase
         $this->post(route('helper.session.begin', $session->id))->assertRedirect(route('helper.session.pre-assessment', $session->id));
         $this->assertNull($session->fresh()->helper_accepted_at);
 
-        $this->get(route('helper.cases'))->assertOk()->assertSee('1 earlier session: see the brief');
+        $this->get(route('helper.cases'))->assertOk()->assertSee('Earlier sessions: 1 (with you: 1). Summaries in the brief');
         $this->get(route('helper.session.pre-assessment', $session->id))->assertOk()->assertSee('History with COMPASS');
         $this->post(route('helper.session.begin', $session->id))->assertRedirect(route('helper.session.chat', $session->id));
         $this->assertNotNull($session->fresh()->helper_accepted_at);
@@ -218,7 +218,7 @@ class SeekerContinuityTest extends TestCase
         $session = $this->assigned($helper, $seeker);
 
         $this->actingAs($helper->user)->get(route('helper.session.pre-assessment', $session->id))->assertOk()
-            ->assertSee('5 earlier sessions')->assertSee('1 with an emergency report; 1 with a referral to a Professional.')
+            ->assertSee('Earlier sessions: 5 (with you: 0)')->assertSee('1 with an emergency report; 1 with a referral to a Professional.')
             ->assertSee('Emergency reported')->assertSee('Referred to a Professional')->assertSee('Show all 5 sessions');
     }
 }

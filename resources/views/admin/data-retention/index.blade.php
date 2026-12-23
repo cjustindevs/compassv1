@@ -43,7 +43,7 @@
             <header class="directory-header">
                 <div>
                     <h2 id="retention-rules-title">Removed automatically</h2>
-                    <p class="selection-summary">Times are Philippine Time. "Waiting" counts records already past their keeping period; the next scheduled run removes them.</p>
+                    <p class="selection-summary">Nothing is kept for less than {{ \App\Services\DataRetention::MIN_DAYS }} days, and no setting can make it shorter. The only exceptions are voice call connection messages and password reset links, which are kept short for security. Times are Philippine Time. "Waiting" counts records already past their keeping period; the next scheduled run removes them.</p>
                 </div>
             </header>
             <div class="user-table-shell" tabindex="0" role="region" aria-label="Cleanup rules">
@@ -52,6 +52,7 @@
                         <tr>
                             <th scope="col">Data</th>
                             <th scope="col">Kept for</th>
+                            <th scope="col">Why this period</th>
                             <th scope="col">Cleanup runs</th>
                             <th scope="col">Last run</th>
                             <th scope="col">Waiting</th>
@@ -68,6 +69,7 @@
                                     </span>
                                 </td>
                                 <td data-label="Kept for">{{ $rule['kept'] }}</td>
+                                <td data-label="Why this period" class="retention-why">{{ $rule['why'] }}</td>
                                 <td data-label="Cleanup runs">{{ $rule['when'] }}</td>
                                 <td data-label="Last run">
                                     @if (! $status || ! $status->last_run_at)
@@ -107,18 +109,22 @@
                 <div>
                     <dt>Encrypted backups</dt>
                     <dd>Every night's copy for 30 days; the first of each week for 3 months, of each month for 1 year and of each year for 5 years. Older copies are removed by the nightly backup. <a href="{{ route('admin.backup-restore') }}">Backup &amp; Restore</a></dd>
+                    <dd class="retention-why"><strong>Why this period:</strong> recent copies undo a mistake from the past month, and the monthly and yearly copies let an older record be recovered for up to five years.</dd>
                 </div>
                 <div>
                     <dt>Read notifications</dt>
                     <dd>Moved to the archive, not deleted, after the number of days each person chooses in their settings.</dd>
+                    <dd class="retention-why"><strong>Why this period:</strong> each person decides how long read notices stay in their list; nothing is lost because the archive keeps them.</dd>
                 </div>
                 <div>
                     <dt>Audit Logs</dt>
                     <dd>Kept permanently. Nobody can edit or delete them, Administrators included. <a href="{{ route('admin.audit-logs') }}">Audit Logs</a></dd>
+                    <dd class="retention-why"><strong>Why this period:</strong> they show who did what and when, which is needed for any review, complaint or incident, however late it is raised.</dd>
                 </div>
                 <div>
                     <dt>Sessions, messages, screening answers, referrals, reports and emergency records</dt>
                     <dd>Kept. COMPASS does not delete these on its own; they follow the program's records policy.</dd>
+                    <dd class="retention-why"><strong>Why this period:</strong> they are the program's case records. Seekers return, Helpers are evaluated and referrals are followed up, so the school's records policy decides when they end, not a timer.</dd>
                 </div>
             </dl>
         </section>

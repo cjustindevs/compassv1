@@ -68,7 +68,7 @@
                 <ul class="voice-agreement-facts">
                     <li><x-ui-icon name="microphone" size="18" /><span><strong>Both voices</strong> are recorded while the call is connected. Nothing is transcribed.</span></li>
                     <li><x-ui-icon name="lock" size="18" /><span><strong>Encrypted.</strong> Only your supervising Adviser can play it, after giving a reason.</span></li>
-                    <li><x-ui-icon name="calendar" size="18" /><span><strong>Deleted automatically</strong> after {{ (int) config('voice.recording.retention_days') }} days.</span></li>
+                    <li><x-ui-icon name="calendar" size="18" /><span><strong>Deleted automatically</strong> after {{ \App\Services\DataRetention::days('voice.recording.retention_days') }} days.</span></li>
                     <li><x-ui-icon name="monitor" size="18" /><span><strong>Keep this page open.</strong> The recording runs in this browser during the call.</span></li>
                 </ul>
                 <label class="cm-check voice-agreement-check"><input type="checkbox" data-voice-agreement-check> I agree that my voice calls in this session are recorded.</label>

@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="{{ asset('css/compass-modals.css') }}?v={{ filemtime(public_path('css/compass-modals.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/compass-system.css') }}?v={{ filemtime(public_path('css/compass-system.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/compass-sidebar.css') }}?v={{ filemtime(public_path('css/compass-sidebar.css')) }}">
+    {{-- Panel, Dec 23: larger text and buttons that look clickable. After the other screen styles. --}}
+    <link rel="stylesheet" href="{{ asset('css/readability.css') }}?v={{ filemtime(public_path('css/readability.css')) }}">
     <script src="{{ asset('js/sidebar-rail.js') }}?v={{ filemtime(public_path('js/sidebar-rail.js')) }}" defer></script>
     @auth
         @unless(($embeddedScreen ?? false) || request()->routeIs('home', 'login', 'register', 'seeker.register', 'seeker.consent', 'password.*', 'verification.*'))
