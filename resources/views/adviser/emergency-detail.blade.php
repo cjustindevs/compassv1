@@ -120,11 +120,16 @@
                 @if(!$terminal)
                     <div class="er-actions">
                     <div class="er-action is-primary">
-                        <p>Close the emergency once the Seeker is safe, with the outcome and follow-up plan.</p>
-                        <section data-focus-panel data-focus-label="Resolve emergency" data-focus-open="{{ old('resolution_notes') ? 'true' : 'false' }}" aria-labelledby="resolveTitle">
-                            <h2 id="resolveTitle">Resolve emergency</h2><p class="er-help">Record the actions taken, coordination completed, and follow-up plan before closing this emergency.</p>
+                        <p>Close the emergency once the Seeker is safe. The case is resolved when its urgent referral, if any, has also finished.</p>
+                        <section data-focus-panel data-focus-label="Resolve emergency" data-focus-open="{{ old('resolution_notes') || old('resolution_outcome') ? 'true' : 'false' }}" aria-labelledby="resolveTitle">
+                            <h2 id="resolveTitle">Resolve emergency</h2><p class="er-help">Choose how it ended and add the follow-up plan.</p>
                             <form method="POST" action="{{ route('adviser.emergencies.resolve', $alert->id) }}">@csrf
-                                <div class="er-field"><label for="resolutionNotes">Resolution summary</label><textarea id="resolutionNotes" name="resolution_notes" required rows="3" maxlength="1000" placeholder="Document the outcome and follow-up plan">{{ old('resolution_notes') }}</textarea></div>
+                                <fieldset class="er-field"><legend>Outcome</legend>
+                                    @foreach(\App\Services\CaseResolution::OUTCOMES as $value => $label)
+                                        <label class="er-choice"><input type="radio" name="resolution_outcome" value="{{ $value }}" required @checked(old('resolution_outcome') === $value)> {{ $label }}</label>
+                                    @endforeach
+                                </fieldset>
+                                <div class="er-field"><label for="resolutionNotes">Follow-up plan and notes</label><textarea id="resolutionNotes" name="resolution_notes" required rows="3" maxlength="1000" placeholder="What was done and what happens next">{{ old('resolution_notes') }}</textarea></div>
                                 <button type="submit" class="btn btn-primary">Mark resolved</button>
                             </form>
                         </section>
@@ -142,7 +147,8 @@
                     </div>
                     </div>
                 @else
-                    <p class="er-help">Resolved {{ $pht($alert->resolved_at) ?? '' }}.</p>
+                    <p class="er-help">Resolved {{ $pht($alert->resolved_at) ?? '' }}.@if($alert->case_resolved_at) Case resolved {{ $pht($alert->case_resolved_at) }}.@elseif($alert->referral) The case is resolved when referral #{{ $alert->referral->id }} finishes.@endif</p>
+                    @if($outcome = \App\Services\CaseResolution::outcomeLabel($alert->resolution_outcome))<p><strong>Outcome:</strong> {{ $outcome }}</p>@endif
                     <p class="er-message">{{ $alert->resolution_notes }}</p>
                 @endif
             </section>
@@ -203,6 +209,7 @@
 .er-page details.ui-card>summary{cursor:pointer;font-weight:700;font-size:16px;color:var(--compass-text,#1f2937)}
 .er-page details[open]>summary{margin-bottom:12px}
 .er-send-referral{border:1px solid #dce8df;border-radius:12px;padding:14px;margin:0 0 14px}.er-send-referral h3{font-size:16px;font-weight:700;margin:0 0 4px}
+fieldset.er-field{border:0;padding:0;margin:0 0 12px}fieldset.er-field legend{font-weight:600;margin-bottom:6px}.er-choice{display:flex;align-items:center;gap:10px;min-height:40px;padding:4px 0;font-weight:500;cursor:pointer}.er-choice input{width:18px;height:18px}
 .er-professional-handoff{border-top:3px solid #049b50;scroll-margin-top:20px}.er-professional-handoff button:disabled{opacity:.6;cursor:not-allowed}
 .er-message{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;line-height:1.5}
 .er-help{margin:6px 0 12px;color:var(--compass-muted,#6b7280);font-size:14px}

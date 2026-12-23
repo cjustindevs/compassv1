@@ -43,7 +43,7 @@ class EmergencyResolutionSyncTest extends TestCase
         $popup = $this->actingAs($mod)->getJson(route('emergency-notice.next'))->assertOk()->assertJsonPath('notice.id', $notice->id);
         $this->getJson(route('notifications.feed'))->assertJsonPath('workflow.emergency_count', 1)->assertJsonPath('fresh.0.urgent', true);
         $before = $this->getJson(route('moderator.emergency.stats'))->assertJsonPath('open', 1)->json('signature');
-        $this->actingAs($adviser)->post(route('adviser.emergencies.resolve', $alert), ['resolution_notes' => 'Documented emergency resolution and support follow-up.'])->assertSessionHasNoErrors();
+        $this->actingAs($adviser)->post(route('adviser.emergencies.resolve', $alert), ['resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Documented emergency resolution and support follow-up.'])->assertSessionHasNoErrors();
         $this->actingAs($mod)->getJson(route('emergency-notice.next', ['current' => $popup->json('notice.reference')]))->assertJsonPath('notice', null);
         $feed = $this->getJson(route('notifications.feed', ['after' => 0]))->assertJsonPath('workflow.emergency_count', 0)->assertJsonPath('fresh.0.urgent', false)->assertJsonCount(0, 'workflow.active_emergency_notice_ids');
         $this->assertSame($notice->id, $feed->json('recent.0.id'));

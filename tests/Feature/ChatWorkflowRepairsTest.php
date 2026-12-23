@@ -138,7 +138,7 @@ class ChatWorkflowRepairsTest extends TestCase
         $this->postJson(route('helper.session.emergency', $session->id), ['description' => 'Repeated click'])->assertOk();
         $this->assertSame($count, Notification::count());
         $this->getJson(route('session.referral-prompt', $session))->assertJsonPath('emergency.active', true)->assertJsonPath('emergency.chat_reported', true)->assertJsonPath('emergency.acknowledged', false);
-        $this->actingAs($adviser)->get(route('adviser.emergencies.show', $existing))->assertOk()->assertSee('A distinct chat incident.')->assertSee('Professional handoff');
+        $this->actingAs($adviser)->get(route('adviser.emergencies.show', $existing))->assertOk()->assertSee('A distinct chat incident.')->assertSee('Urgent referral');
         $this->getJson(route('notifications.feed'))->assertJsonPath('workflow.emergency_count', 1);
         $this->getJson(route('emergency-notice.next'))->assertJsonPath('notice.url', route('adviser.emergencies.show', $existing, false));
         $this->post(route('adviser.emergencies.action', $existing), ['action' => 'instruction', 'notes' => 'New chat report reviewed and instructions recorded.'])->assertSessionHasNoErrors();
@@ -153,7 +153,7 @@ class ChatWorkflowRepairsTest extends TestCase
         [$helper,$adviser,$seeker,$session] = $this->room();
         $this->actingAs($helper)->postJson(route('helper.session.emergency', $session->id), ['description' => 'First incident'])->assertOk();
         $alert = EmergencyAlert::firstOrFail();
-        $this->actingAs($adviser)->post(route('adviser.emergencies.resolve', $alert), ['resolution_notes' => 'Response documented and follow-up coordinated.'])->assertSessionHasNoErrors();
+        $this->actingAs($adviser)->post(route('adviser.emergencies.resolve', $alert), ['resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Response documented and follow-up coordinated.'])->assertSessionHasNoErrors();
         $this->actingAs($helper)->postJson(route('helper.session.emergency', $session->id), ['description' => 'Second distinct incident'])->assertOk();
         $this->assertDatabaseCount('emergency_alerts', 2);
         $other = User::factory()->create(['role' => 'helper']);
@@ -181,12 +181,11 @@ class ChatWorkflowRepairsTest extends TestCase
         [$helper,$adviser,$seeker,$session] = $this->room();
         $this->actingAs($helper)->postJson(route('helper.session.emergency', $session->id), ['description' => 'During-chat concern'])->assertOk();
         $alert = EmergencyAlert::firstOrFail();
-        $this->actingAs($adviser)->post(route('adviser.emergencies.referral-request', $alert), ['notes' => 'Please document an urgent professional recommendation.'])->assertSessionHasNoErrors();
-        $this->assertDatabaseCount('referrals', 0);
         $this->actingAs($helper)->postJson(route('helper.session.referral.consent', $session), ['summary' => 'Professional follow-up recommended'])->assertOk();
         $referral = Referral::firstOrFail();
         $this->assertSame($referral->id, $alert->fresh()->referral_id);
-        $this->assertSame('emergency', $referral->priority_level);
+        $this->assertSame('high', $referral->priority_level);
+        $this->assertSame('Urgent', $referral->priority_label);
         $this->actingAs($seeker)->postJson(route('referrals.consent-request', $referral), ['accepted' => true])->assertStatus(409);
         $this->actingAs($adviser)->post(route('adviser.referral.approve', $referral), ['review_notes' => 'Approved for professional review.'])->assertSessionHasNoErrors();
         $this->actingAs($seeker)->postJson(route('referrals.consent-request', $referral), ['accepted' => true])->assertOk();

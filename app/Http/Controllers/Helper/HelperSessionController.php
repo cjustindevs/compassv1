@@ -475,6 +475,10 @@ class HelperSessionController extends Controller
             'helper_remarks' => 'nullable|string|max:1000',
         ], ['indicator_other.required' => 'Describe the other reason.', 'adviser_notes.required_with' => 'Write your notes for the Adviser.']);
 
+        // One urgency scale (Dec 23): a page still offering "Emergency" sends Urgent.
+        if (($validated['recommended_urgency'] ?? null) === 'emergency') {
+            $validated['recommended_urgency'] = 'urgent';
+        }
         $form = isset($validated['form_version']) ? array_filter(Arr::except($validated, ['summary']), fn ($v) => $v !== null && $v !== '') : null;
         $referral = app(ReferralManagementService::class)->requestConsent($session, ['summary' => $validated['summary'], 'recommendation_form' => $form]);
 

@@ -20,7 +20,7 @@
     </header>
     @include('partials.referral-tracker')
     @endunless
-    <dl class="referral-facts"><div><dt>Priority</dt><dd>{{ ucfirst($referral->priority_level) }}</dd></div><div><dt>COMPASS review</dt><dd>{{ $referral->approved_at ? 'Approved' : 'Awaiting review' }}</dd></div></dl>
+    <dl class="referral-facts"><div><dt>Urgency</dt><dd>{{ $referral->priority_label }}</dd></div><div><dt>COMPASS review</dt><dd>{{ $referral->approved_at ? 'Approved' : 'Awaiting review' }}</dd></div></dl>
     <div class="{{ $canDecide ? 'referral-overview' : '' }}">
         <section aria-label="Recommendation overview">
             <h3>Why this was recommended</h3>

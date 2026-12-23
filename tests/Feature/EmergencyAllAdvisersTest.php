@@ -92,7 +92,7 @@ class EmergencyAllAdvisersTest extends TestCase
         $this->actingAs($other)->get(route('adviser.emergencies.show', $alert))->assertOk()
             ->assertSee('Shared emergency coordination')->assertDontSee('Private clinical escalation narrative.')
             ->assertDontSee('name="resolution_notes"', false)->assertDontSee('Original pre-session screening');
-        $this->post(route('adviser.emergencies.resolve', $alert), ['resolution_notes' => 'Another reviewer attempts to close.'])->assertForbidden();
+        $this->post(route('adviser.emergencies.resolve', $alert), ['resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Another reviewer attempts to close.'])->assertForbidden();
         $this->post(route('adviser.emergencies.action', $alert), ['action' => 'acknowledged', 'notes' => 'Another reviewer attempts to act.'])->assertForbidden();
         $this->assertSame($owner->adviser->id, $alert->fresh()->adviser_id);
         $this->actingAs($owner)->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Private clinical escalation narrative.');

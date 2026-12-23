@@ -27,7 +27,7 @@ class SeekerConsentController extends Controller {
                 $referral=Referral::lockForUpdate()->findOrFail($data['referral_id'] ?? 0); Gate::authorize('update',$referral);
                 abort_unless($referral->seekerCanWithdraw(),409,'This referral is no longer open, so there is nothing to withdraw.');
                 // Declining an open referral here is a withdrawal. ConsentService sets the status:
-                // Withdrawn by Seeker, or a safety review first for an emergency referral.
+                // Withdrawn by Seeker, or a safety review first for an urgent referral.
                 app(ConsentService::class)->decide($request->user(),'referral','withdrawn',$referral->session_id,$referral->id);
                 return $referral->refresh();
             } else {
@@ -39,7 +39,7 @@ class SeekerConsentController extends Controller {
         });
         if ($withdrawn) {
             return redirect()->route('seeker.referrals')->with('success', $withdrawn->awaitingWithdrawalReview()
-                ? 'Your withdrawal was received. Because this was an emergency referral, a Professional or Moderator will check on your safety before it closes. If you are in danger now, call 911 or the NCMH crisis line 1553.'
+                ? 'Your withdrawal was received. Because this was an urgent referral, a Professional or Moderator will check on your safety before it closes. If you are in danger now, call 911 or the NCMH crisis line 1553.'
                 : 'Referral #'.$withdrawn->id.' was withdrawn. No further professional action will be taken. Peer support and the self-help tools are still available.');
         }
         return redirect()->route('seeker.privacy')->with('success','Your decision was recorded. Past records are retained for authorized safety, referral and institutional recordkeeping; withdrawal does not erase past records.');

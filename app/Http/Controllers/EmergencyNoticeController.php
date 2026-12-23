@@ -60,8 +60,8 @@ class EmergencyNoticeController extends Controller
             'popup_key' => $delivery->key($notice, auth()->user()),
             'present_url' => route('notifications.present', $notice->id, false),
             'reference' => Crypt::encryptString((string) $notice->id),
-            'title' => $professional ? 'Urgent emergency referral assigned' : $copy['title'],
-            'message' => $professional ? 'An Adviser raised an emergency referral to you. Open the assigned referral to review and respond. Personal information requires separate authorized release.' : $copy['message'],
+            'title' => $professional ? 'Urgent referral assigned' : $copy['title'],
+            'message' => $professional ? 'An Adviser raised an urgent referral to you. Open the assigned referral to review and respond. Personal information requires separate authorized release.' : $copy['message'],
             'url' => $url,
         ] : null])->header('Cache-Control', 'private, no-store');
     }

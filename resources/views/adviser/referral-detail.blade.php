@@ -135,7 +135,7 @@
         :description="'Referred '.$referral->created_at->timezone('Asia/Manila')->format('M d, Y').($helperName !== 'Not recorded' ? ' by '.$helperName : '')"
         :back-href="route('adviser.referrals')" back-label="Back to Referral Queue">
         <x-slot:actions>
-            <x-ui.badge :tone="$priorityTone[$referral->priority_level] ?? 'neutral'">{{ ucfirst($referral->priority_level) }} priority</x-ui.badge>
+            <x-ui.badge :tone="$priorityTone[$referral->priority_level] ?? 'neutral'">{{ $referral->priority_label }}</x-ui.badge>
             <x-ui.badge :tone="$statusTone">{{ $statusLabel }}</x-ui.badge>
         </x-slot:actions>
     </x-ui.page-header>
@@ -154,6 +154,9 @@
         <div class="rd-main">
             @include('adviser.partials.referral-next-step', ['canReview' => $canReview, 'isResponsibleAdviser' => $isResponsibleAdviser])
             @include('adviser.partials.completion-review')
+            @if($caseAlert = \App\Models\EmergencyAlert::where('referral_id', $referral->id)->latest('id')->first())
+                @include('partials.case-timeline', ['caseAlert' => $caseAlert])
+            @endif
 
             @if ($referral->session?->risk_level === 'emergency')
                 @php

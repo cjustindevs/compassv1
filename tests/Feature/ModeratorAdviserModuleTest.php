@@ -592,11 +592,11 @@ class ModeratorAdviserModuleTest extends TestCase
         ]);
 
         $this->actingAs($otherUser)->post(route('adviser.emergencies.resolve', $alert->id), [
-            'resolution_notes' => 'Resolved by wrong adviser.',
+            'resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Resolved by wrong adviser.',
         ])->assertForbidden();
 
         $this->actingAs($adviserUser)->post(route('adviser.emergencies.resolve', $alert->id), [
-            'resolution_notes' => 'Coordinated with crisis response and professional.',
+            'resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Coordinated with crisis response and professional.',
         ])->assertRedirect(route('adviser.emergencies'));
 
         $this->assertDatabaseHas('emergency_alerts', [

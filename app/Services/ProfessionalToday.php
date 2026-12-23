@@ -22,7 +22,7 @@ class ProfessionalToday
         $open = Referral::with(['session.seeker:id,generated_alias', 'completionReviews' => fn ($q) => $q->latest('id')])
             ->professionalAuthorized()->where('professional_id', $professional->id)
             ->whereIn('status', array_merge([Referral::STATUS_PENDING_PROFESSIONAL], Referral::ACTIVE_STATUSES))
-            ->orderBy('professional_notified_at')->orderBy('id')
+            ->urgentFirst()->orderBy('professional_notified_at')->orderBy('id')
             ->get();
 
         $new = $open->where('status', Referral::STATUS_PENDING_PROFESSIONAL)->values();

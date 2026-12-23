@@ -5,9 +5,7 @@ namespace App\Http\Controllers\Adviser;
 use App\Http\Controllers\Controller;
 use App\Models\EmergencyAlert;
 use App\Models\Helper;
-use App\Models\Notification;
 use App\Models\PsychologyProfessional;
-use App\Models\Referral;
 use App\Services\AdviserEmergencyService;
 use App\Services\AdviserScope;
 use App\Services\ReferralManagementService;
@@ -15,7 +13,6 @@ use App\Services\SupportAudit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -82,12 +79,17 @@ class AdviserEmergencyController extends Controller
     public function resolve(Request $request, int $id): RedirectResponse
     {
         $validated = $request->validate([
+            'resolution_outcome' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Services\CaseResolution::OUTCOMES))],
             'resolution_notes' => 'required|string|max:1000',
-        ]);
+        ], ['resolution_outcome.required' => 'Choose how the emergency ended.', 'resolution_outcome.in' => 'Choose how the emergency ended.']);
 
-        app(AdviserEmergencyService::class)->record(EmergencyAlert::findOrFail($id), 'resolved', $validated['resolution_notes']);
+        $alert = EmergencyAlert::findOrFail($id);
+        app(AdviserEmergencyService::class)->record($alert, 'resolved', $validated['resolution_notes'], $validated['resolution_outcome']);
+        $open = $alert->fresh()->case_resolved_at ? null : $alert->fresh()->referral;
 
-        return redirect()->route('adviser.emergencies')->with('success', 'Emergency action documented and marked resolved.');
+        return redirect()->route('adviser.emergencies')->with('success', $open
+            ? 'Emergency resolved. The case is resolved when referral #'.$open->id.' finishes.'
+            : 'Emergency resolved. The case is resolved.');
     }
 
     public function action(Request $request, int $id): RedirectResponse
@@ -107,33 +109,7 @@ class AdviserEmergencyController extends Controller
         abort_unless($alert->adviser_id === $adviserId || ($helperId && $this->helperIds()->contains($helperId)), 403, 'You are not authorized to manage this emergency alert.');
     }
 
-    public function requestReferral(Request $request, int $id): RedirectResponse
-    {
-        $data = $request->validate(['notes' => 'required|string|min:10|max:2000']);
-        $alert = EmergencyAlert::findOrFail($id);
-        $this->authorizeAlert($alert);
-        DB::transaction(function () use ($alert, $data) {
-            $alert = EmergencyAlert::lockForUpdate()->findOrFail($alert->id);
-            $this->authorizeAlert($alert);
-            abort_if(in_array($alert->status, ['resolved', 'closed']), 409, 'This emergency review has concluded.');
-            if (! $alert->session?->isReferralEligible() || ! $alert->session?->helper?->user?->is_active) {
-                throw ValidationException::withMessages(['notes' => 'An active assigned Helper and a live or concluded support session are required for this recommendation.']);
-            }
-            if (DB::table('emergency_review_actions')->where('emergency_alert_id', $alert->id)->where('action', 'referral_requested')->exists()) {
-                return;
-            }
-            app(AdviserEmergencyService::class)->record($alert, 'coordination', $data['notes']);
-            DB::table('emergency_review_actions')->insert(['emergency_alert_id' => $alert->id, 'actor_id' => auth()->id(), 'action' => 'referral_requested', 'notes' => $data['notes'], 'created_at' => now()]);
-            Notification::create(['user_account_id' => $alert->session->helper->user_account_id, 'title' => 'Your Adviser needs a referral recommendation',
-                'message' => 'Document an urgent recommendation for the reported emergency.',
-                'notification_type' => 'emergency', 'link' => '/helper/chat/'.$alert->session_id.'?referral=1']);
-            SupportAudit::record('emergency_referral_requested', $alert);
-        });
-
-        return back()->with('success', 'The Helper has been asked to submit the recommendation. Adviser review and Seeker consent remain required.');
-    }
-
-    /** The coordinator sends the referral now, choosing the Professional; no Helper recommendation is needed. */
+    /** The one emergency-to-referral action: the coordinator sends an urgent referral to the Professional they choose. */
     public function sendReferral(Request $request, int $id): RedirectResponse
     {
         $alert = EmergencyAlert::with('session.helper')->findOrFail($id);
@@ -150,34 +126,6 @@ class AdviserEmergencyController extends Controller
         }
 
         return back()->with('success', 'Referral #'.$referral->id.' sent. The Seeker was asked to agree and share contact details; it then goes straight to the Professional you chose.');
-    }
-
-    public function raiseToProfessional(Request $request, int $id): RedirectResponse
-    {
-        $alert = EmergencyAlert::findOrFail($id);
-        $this->authorizeAlert($alert);
-        $data = $request->validate(['professional_id' => 'required|integer|exists:psychology_professionals,id', 'reason' => 'required|string|min:10|max:1000']);
-        try {
-            DB::transaction(function () use ($alert, $data) {
-                // Match the assignment service's lock order: referral, then emergency.
-                abort_unless($alert->referral_id, 409, 'A Helper recommendation must be submitted and approved before Professional assignment.');
-                $referral = Referral::lockForUpdate()->findOrFail($alert->referral_id);
-                $current = EmergencyAlert::lockForUpdate()->findOrFail($alert->id);
-                $this->authorizeAlert($current);
-                abort_if(in_array($current->status, ['resolved', 'closed'], true) || $current->archived_at, 409, 'This emergency review has concluded.');
-                abort_unless($current->referral_id === $referral->id && $current->session_id === $referral->session_id, 409, 'The linked referral changed. Refresh the emergency review.');
-                app(ReferralManagementService::class)->assignProfessional($referral, (int) $data['professional_id'], $data['reason']);
-                DB::table('emergency_review_actions')->insert(['emergency_alert_id' => $current->id, 'actor_id' => auth()->id(), 'action' => 'professional_raised', 'notes' => $data['reason'], 'created_at' => now()]);
-                SupportAudit::record('emergency_professional_raised', $current, ['referral_id' => $referral->id, 'professional_id' => (int) $data['professional_id']]);
-            }, 3);
-        } catch (HttpExceptionInterface $exception) {
-            if (! in_array($exception->getStatusCode(), [409, 422], true)) {
-                throw $exception;
-            }
-            throw ValidationException::withMessages(['professional_id' => $exception->getMessage() ?: 'The referral is not ready for Professional assignment. Refresh its status and complete the pending steps.']);
-        }
-
-        return back()->with('success', 'Emergency sent to the Professional. Identity release is a separate step.');
     }
 
     private function helperIds()

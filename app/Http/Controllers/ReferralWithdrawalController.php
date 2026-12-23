@@ -7,7 +7,7 @@ use App\Services\ReferralWithdrawal;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
-/** Seeker-withdrawn referrals: the safety review for emergency referrals, and the minimal history record. */
+/** Seeker-withdrawn referrals: the safety review for urgent referrals, and the minimal history record. */
 class ReferralWithdrawalController extends Controller
 {
     public function __construct(private ReferralWithdrawal $withdrawals) {}

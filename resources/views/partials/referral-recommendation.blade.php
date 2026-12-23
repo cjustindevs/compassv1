@@ -5,7 +5,7 @@
     <dl class="space-y-3 text-sm">
     @foreach(\App\Services\ReferralForm::FIELDS as $field=>$label)
         @if(!empty($referral->recommendation_form[$field]))
-            <div><dt class="font-semibold">{{ $label }}</dt><dd class="whitespace-pre-line">{{ is_array($referral->recommendation_form[$field]) ? implode('; ', $referral->recommendation_form[$field]) : $referral->recommendation_form[$field] }}</dd></div>
+            <div><dt class="font-semibold">{{ $label }}</dt><dd class="whitespace-pre-line">{{ $field === 'recommended_urgency' ? $referral->priority_label : (is_array($referral->recommendation_form[$field]) ? implode('; ', $referral->recommendation_form[$field]) : $referral->recommendation_form[$field]) }}</dd></div>
         @endif
     @endforeach
     </dl>

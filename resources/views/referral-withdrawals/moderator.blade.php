@@ -3,7 +3,7 @@
 @section('title', 'COMPASS – Withdrawn referrals')
 
 @section('content')
-<x-ui.page-header title="Withdrawn referrals" description="Emergency referrals the Seeker withdrew need a safety assessment before they close. The Professional or any Moderator can record it; the first one completes it." />
+<x-ui.page-header title="Withdrawn referrals" description="Urgent referrals the Seeker withdrew need a safety assessment before they close. The Professional or any Moderator can record it; the first one completes it." />
 
 @if(session('success'))<div class="ui-flash ui-flash-success" role="status">{{ session('success') }}</div>@endif
 @if(session('error'))<div class="ui-flash ui-flash-error" role="alert">{{ session('error') }}</div>@endif
@@ -17,7 +17,7 @@
             @include('referral-withdrawals.partials.review-form', ['action' => route('moderator.referral-withdrawals.review', $referral->id)])
         </article>
     @empty
-        <x-ui.empty title="No safety reviews waiting" text="When a Seeker withdraws an emergency referral, it appears here until its safety assessment is recorded." />
+        <x-ui.empty title="No safety reviews waiting" text="When a Seeker withdraws an urgent referral, it appears here until its safety assessment is recorded." />
     @endforelse
 </x-ui.card>
 

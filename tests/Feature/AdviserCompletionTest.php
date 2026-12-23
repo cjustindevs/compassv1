@@ -72,7 +72,7 @@ class AdviserCompletionTest extends TestCase {
         $this->actingAs($user)->post($url,['action'=>'acknowledged','notes'=>'Acknowledged the documented escalation.'])->assertRedirect();
         $this->assertNotNull($alert->fresh()->acknowledged_at);
         $this->post($url,['action'=>'coordination','notes'=>'Coordinated the approved institutional response.'])->assertRedirect();
-        $this->post(route('adviser.emergencies.resolve',$alert->id),['resolution_notes'=>'Documented follow up and resolution.'])->assertRedirect();
+        $this->post(route('adviser.emergencies.resolve',$alert->id),['resolution_outcome' => 'seeker_safe', 'resolution_notes'=>'Documented follow up and resolution.'])->assertRedirect();
         $this->assertDatabaseCount('emergency_review_actions',3);
         $this->post($url,['action'=>'instruction','notes'=>'Too late'])->assertStatus(409);
     }

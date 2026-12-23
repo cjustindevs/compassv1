@@ -50,7 +50,7 @@ class EmergencyCoordinationPageTest extends TestCase
         [, $other, , $alert] = $this->fixture();
         $this->actingAs($other)->get(route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()
             ->assertSee('Open for')->assertSee('12 minutes')
-            ->assertSeeInOrder(['Response timeline', 'Emergency raised', 'Coordinator notified', 'Acknowledged by the coordinator', 'Helper accepted', 'Referred to a Professional', 'Resolved'])
+            ->assertSeeInOrder(['Case timeline', 'Emergency raised', 'Coordinator notified', 'Acknowledged by the coordinator', 'Helper accepted', 'Referred to a Professional', 'Emergency resolved', 'Case resolved'])
             ->assertSee('Emergency hotlines')->assertSee('tel:1553', false)->assertSee('Campus Security Office')->assertSee('tel:0744421111', false)
             ->assertSee('1 minute after')->assertSee('4 minutes after')
             ->assertSee('Message the coordinator')->assertSee('Miguel Reviewer')
@@ -144,7 +144,7 @@ class EmergencyCoordinationPageTest extends TestCase
             ->assertSeeInOrder(['id="step-acknowledge"', 'id="step-safe"', 'id="step-help"', 'id="step-resolve"'], false)
             // The coordination tools are on this page, so the coordinator does not switch pages.
             ->assertSee('Record an action')->assertSee('Guide the Helper')->assertSee('Watch live session')
-            ->assertSee('Response timeline')->assertSee('Campus Security Office')->assertSee('Peer support')
+            ->assertSee('Case timeline')->assertSee('Campus Security Office')->assertSee('Peer support')
             ->assertSee('Acknowledge and coordinate')
             ->getContent();
         $this->assertMatchesRegularExpression('/<li class="[^"]*is-current[^"]*">\s*<a href="#step-acknowledge" aria-current="step"/', $html);
@@ -161,7 +161,7 @@ class EmergencyCoordinationPageTest extends TestCase
         $this->assertSame(1, substr_count($html, '<h1'));
 
         // Once resolved, nothing is offered except the outcome.
-        $this->post(route('adviser.emergencies.resolve', $alert), ['resolution_notes' => 'Seeker safe with family; follow-up booked.'])->assertSessionHasNoErrors();
+        $this->post(route('adviser.emergencies.resolve', $alert), ['resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Seeker safe with family; follow-up booked.'])->assertSessionHasNoErrors();
         $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Seeker safe with family; follow-up booked.')
             ->assertDontSee('data-dialog-open="ecRecord"', false)->assertDontSee('aria-current="step"', false)->assertDontSee('name="resolution_notes"', false);
     }

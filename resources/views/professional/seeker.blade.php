@@ -315,7 +315,7 @@
 
     <main class="main-content">
         @if($linkedEmergency)
-            <section class="card" id="emergency-context" style="border-left:4px solid #d6293c;margin-bottom:16px"><h2 style="font-weight:700">Linked emergency case #{{ $linkedEmergency->id }}</h2><p>{{ ucfirst($linkedEmergency->status) }} · Reported {{ $linkedEmergency->triggered_at?->timezone('Asia/Manila')->format('M d, Y g:i A') }} PHT.</p><p>Emergency resolution stays with the responsible Adviser. Keep working with the Seeker here.</p></section>
+            @include('partials.case-timeline', ['caseAlert' => $linkedEmergency])
         @endif
         @if ($referral->session && app(\App\Services\IdentityVaultService::class)->canEmergencyRead(auth()->user(), $referral->session))
             <form method="POST" action="{{ route('identity.emergency', $referral->session) }}" class="mb-4">
@@ -333,7 +333,7 @@
                 <div>
                     <h1 class="text-xl md:text-2xl font-bold text-gray-800">
                         {{ $alias }}
-                        <span class="priority-badge {{ $referral->priority_level }} ml-2">{{ ucfirst($referral->priority_level) }}</span>
+                        <span class="priority-badge {{ $referral->priority_level }} ml-2">{{ $referral->priority_label }}</span>
                         <span class="status-badge {{ $referral->status }} ml-1">{{ $statusLabels[$referral->status] ?? ucfirst(str_replace('_', ' ', $referral->status)) }}</span>
                     </h1>
                     <p class="text-sm text-gray-500">

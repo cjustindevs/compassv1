@@ -52,6 +52,7 @@ class PopupButtonWordingTest extends TestCase
         $this->assertStringContainsString("'title' => 'Your Helper asked staff for extra support'", $helperController);
         $this->assertStringNotContainsString('has been escalated', $helperController);
         $this->assertStringContainsString("'title'=>'Consider a referral for this Seeker'", file_get_contents(app_path('Services/SeekerWorkflowService.php')));
-        $this->assertStringContainsString("'title' => 'Your Adviser needs a referral recommendation'", file_get_contents(app_path('Http/Controllers/Adviser/AdviserEmergencyController.php')));
+        // Dec 23: the emergency page sends the urgent referral itself; it no longer asks the Helper for one.
+        $this->assertStringNotContainsString('Your Adviser needs a referral recommendation', file_get_contents(app_path('Http/Controllers/Adviser/AdviserEmergencyController.php')));
     }
 }

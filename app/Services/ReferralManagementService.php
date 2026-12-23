@@ -136,7 +136,9 @@ class ReferralManagementService
 
         $reason = $data['reason'] ?? $data['referral_reason'];
         $emergency = $session->emergencyAlerts()->whereNotIn('status', ['resolved', 'closed'])->latest('id')->first();
-        $priority = $this->normalisePriority($emergency ? 'emergency' : ($data['urgency'] ?? $data['priority_level'] ?? $session->risk_level));
+        // The Helper's "Recommended urgency" sets the referral's priority; an open emergency case makes it Urgent.
+        $priority = $this->normalisePriority($emergency ? 'urgent'
+            : ($data['urgency'] ?? $data['recommendation_form']['recommended_urgency'] ?? $data['priority_level'] ?? $session->risk_level));
 
         return DB::transaction(function () use ($session, $seeker, $reason, $priority, $data, $emergency) {
             HelpSeeker::whereKey($seeker->id)->lockForUpdate()->firstOrFail();
@@ -270,7 +272,7 @@ class ReferralManagementService
             $referral ??= new Referral(['session_id' => $session->id, 'identity_disclosed' => false, 'referral_date' => now()]);
             $referral->forceFill([
                 'session_id' => $session->id, 'helper_id' => $session->helper_id, 'adviser_id' => $adviser->id,
-                'priority_level' => Referral::PRIORITY_EMERGENCY, 'referral_reason' => trim($reason),
+                'priority_level' => Referral::PRIORITY_HIGH, 'referral_reason' => trim($reason),
                 'reviewed_at' => now(), 'review_notes' => 'Sent directly by the emergency coordinator.',
                 'professional_id' => null, 'planned_professional_id' => $professional->id, 'approved_at' => now(),
                 'status' => Referral::STATUS_PENDING_CONSENT, 'help_seeker_consent' => false,
@@ -470,7 +472,7 @@ class ReferralManagementService
             ])->save();
 
             $urgent = $this->linkEmergencyHandoff($referral);
-            $this->notifyUser($professional->user_account_id, $urgent ? 'Urgent emergency referral assigned' : 'New referral assigned', 'A referral is pending your review.', '/professional/referral/'.$referral->id, $urgent ? 'emergency' : 'referral', $urgent ? EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->latest('id')->value('id') : null);
+            $this->notifyUser($professional->user_account_id, ($urgent || $referral->isUrgent()) ? 'Urgent referral assigned' : 'New referral assigned', 'A referral is pending your review.', '/professional/referral/'.$referral->id, $urgent ? 'emergency' : 'referral', $urgent ? EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->latest('id')->value('id') : null);
 
             SupportAudit::record('referral_forwarded', $referral, ['professional_id' => $professional->id]);
 
@@ -511,7 +513,7 @@ class ReferralManagementService
             SupportAudit::record('referral_professional_assigned', $referral, ['previous_professional_id' => null, 'professional_id' => $professional->id,
                 'reason' => 'Chosen by the Adviser at approval; sent when the Seeker shared contact details']);
             $urgent = $this->linkEmergencyHandoff($referral);
-            $this->notifyUser($professional->user_account_id, $urgent ? 'Urgent emergency referral assigned' : 'New referral for you', 'A Seeker agreed to a referral to you and shared contact details. Accept it and set the first appointment.', '/professional/referral/'.$referral->id, $urgent ? 'emergency' : 'referral', $urgent ? EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->latest('id')->value('id') : null);
+            $this->notifyUser($professional->user_account_id, ($urgent || $referral->isUrgent()) ? 'Urgent referral assigned' : 'New referral for you', 'A Seeker agreed to a referral to you and shared contact details. Accept it and set the first appointment.', '/professional/referral/'.$referral->id, $urgent ? 'emergency' : 'referral', $urgent ? EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->latest('id')->value('id') : null);
             $this->notifyUser($referral->adviser?->user_account_id, 'Referral sent to the Professional', 'Referral #'.$referral->id.' was sent to '.$professional->full_name.' with the Seeker\'s contact details.', '/adviser/referral/'.$referral->id, 'referral');
             $this->notifyHelper($referral, 'A professional was assigned to your referral', 'A psychology professional has been assigned to referral #'.$referral->id.'. Their next steps are shared with your adviser.');
 
@@ -548,7 +550,7 @@ class ReferralManagementService
             }
             SupportAudit::record('referral_professional_assigned', $referral, ['previous_professional_id' => $previous, 'professional_id' => $professionalId, 'reason' => $reason]);
             $urgent = $this->linkEmergencyHandoff($referral);
-            $this->notifyUser($professional->user_account_id, $urgent ? 'Urgent emergency referral assigned' : 'Referral assigned', 'A referral is pending your review.', '/professional/referral/'.$referral->id, $urgent ? 'emergency' : 'referral', $urgent ? EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->latest('id')->value('id') : null);
+            $this->notifyUser($professional->user_account_id, ($urgent || $referral->isUrgent()) ? 'Urgent referral assigned' : 'Referral assigned', 'A referral is pending your review.', '/professional/referral/'.$referral->id, $urgent ? 'emergency' : 'referral', $urgent ? EmergencyAlert::where('referral_id', $referral->id)->whereNotIn('status', ['resolved', 'closed'])->latest('id')->value('id') : null);
             $this->notifySeeker($referral, 'A professional was assigned to your referral', 'Open Referral decisions to see your assigned professional. An appointment will appear there once the professional accepts and schedules it.');
             $this->notifyHelper(
                 $referral,
@@ -714,12 +716,7 @@ class ReferralManagementService
      */
     private function normalisePriority(mixed $value): string
     {
-        return in_array($value, [
-            Referral::PRIORITY_LOW,
-            Referral::PRIORITY_MODERATE,
-            Referral::PRIORITY_HIGH,
-            Referral::PRIORITY_EMERGENCY,
-        ], true) ? $value : Referral::PRIORITY_LOW;
+        return Referral::normalisePriority($value);
     }
 
     /**
@@ -756,7 +753,7 @@ class ReferralManagementService
 
     private function exceedsPeerSupportScope(Referral $referral): bool
     {
-        return in_array($referral->priority_level, [Referral::PRIORITY_HIGH, Referral::PRIORITY_EMERGENCY], true);
+        return $referral->isUrgent();
     }
 
     private function initiateSafetyProtocol(Referral $referral): void
@@ -827,7 +824,7 @@ class ReferralManagementService
     private function notifyAdviser(Referral $referral): void
     {
         if ($referral->adviser?->user_account_id) {
-            $this->notifyUser($referral->adviser->user_account_id, 'New referral request', 'A helper submitted referral #'.$referral->id.' for review.', '/adviser/referral/'.$referral->id, 'referral');
+            $this->notifyUser($referral->adviser->user_account_id, $referral->isUrgent() ? 'Urgent referral request' : 'New referral request', 'A helper submitted referral #'.$referral->id.($referral->isUrgent() ? ', marked Urgent,' : '').' for review.', '/adviser/referral/'.$referral->id, 'referral');
         }
     }
 

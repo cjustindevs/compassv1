@@ -315,7 +315,7 @@
                             <li>
                                 <div>
                                     <strong>{{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}</strong>
-                                    <span class="needs-what">New referral · {{ ucfirst($referral->priority_level) }} priority</span>
+                                    <span class="needs-what">New referral · {{ $referral->priority_label }}</span>
                                     <x-referral-overdue :referral="$referral" />
                                 </div>
                                 <a class="btn-outline" href="{{ route('professional.referral.show', $referral->id) }}#acceptSchedule">Answer</a>

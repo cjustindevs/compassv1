@@ -21,7 +21,7 @@
     if ($promptMode === 'contact' && (string) (session('identity_referral_id') ?? request('identity')) === (string) $promptReferral->id) {
         $promptMode = null;
     }
-    $promptUrgency = ['emergency' => 'As soon as possible', 'high' => 'Soon', 'moderate' => 'Within the next few weeks', 'low' => 'When you are ready'];
+    $promptUrgency = ['emergency' => 'As soon as possible', 'high' => 'As soon as possible', 'moderate' => 'Within the next few weeks', 'low' => 'When you are ready'];
 @endphp
 @if($promptMode)
 <dialog id="seekerReferralPrompt" class="referral-prompt" aria-labelledby="seekerReferralPromptTitle" data-referral-prompt="{{ $promptReferral->id }}:{{ $promptMode }}">

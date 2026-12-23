@@ -9,9 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 class AdviserEmergencyService
 {
-    public function record(EmergencyAlert $alert, string $action, string $notes): void
+    public function record(EmergencyAlert $alert, string $action, string $notes, ?string $outcome = null): void
     {
-        DB::transaction(function () use ($alert, $action, $notes) {
+        DB::transaction(function () use ($alert, $action, $notes, $outcome) {
             $alert = EmergencyAlert::lockForUpdate()->findOrFail($alert->id);
             app(AdviserScope::class)->emergency($alert);
             abort_unless(in_array($action, ['acknowledged', 'instruction', 'coordination', 'resolved', 'rejected'], true) && trim($notes) !== '' && mb_strlen($notes) <= 2000, 422);
@@ -32,8 +32,10 @@ class AdviserEmergencyService
             IncidentReport::where('emergency_alert_id', $alert->id)->whereIn('status', ['open', 'under_review', 'escalated'])
                 ->update(['reviewed_at' => now(), 'reviewed_by' => auth()->id(), 'status' => 'under_review']);
             if ($action === 'resolved') {
-                $alert->update(['status' => 'resolved', 'resolved_at' => now(), 'resolution_notes' => $notes]);
+                abort_unless($outcome === null || isset(CaseResolution::OUTCOMES[$outcome]), 422, 'Choose how the emergency ended.');
+                $alert->update(['status' => 'resolved', 'resolved_at' => now(), 'resolution_notes' => $notes, 'resolution_outcome' => $outcome]);
                 $alert->synchronizeIncidentResolution();
+                app(CaseResolution::class)->sync($alert->fresh());
             }
             $recipient = $alert->session?->helper?->user_account_id;
             if ($recipient) {

@@ -9,7 +9,7 @@
 @if(session('error'))<div class="ui-flash ui-flash-error" role="alert">{{ session('error') }}</div>@endif
 
 @if($referral->awaitingWithdrawalReview() && $canReview)
-    <x-ui.card title="Safety review needed" subtitle="The Seeker withdrew this emergency referral. Check on their safety before it closes." class="withdrawal-urgent">
+    <x-ui.card title="Safety review needed" subtitle="The Seeker withdrew this urgent referral. Check on their safety before it closes." class="withdrawal-urgent">
         <p class="withdrawal-alias">Seeker: <strong>{{ $referral->session?->seeker?->generated_alias ?? 'Unknown' }}</strong></p>
         @if($referral->session && auth()->user()->role === 'professional' && app(\App\Services\IdentityVaultService::class)->canEmergencyRead(auth()->user(), $referral->session))
             <form method="POST" action="{{ route('identity.emergency', $referral->session) }}" class="withdrawal-identity">

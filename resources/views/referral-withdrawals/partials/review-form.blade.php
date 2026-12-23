@@ -1,4 +1,4 @@
-{{-- Safety assessment for an emergency referral the Seeker withdrew. The first person to record it completes the review. --}}
+{{-- Safety assessment for an urgent referral the Seeker withdrew. The first person to record it completes the review. --}}
 <form method="POST" action="{{ $action }}" class="withdrawal-review-form">
     @csrf
     <fieldset>

@@ -66,9 +66,11 @@ class EmergencyCoordinationController extends Controller
             ['label' => 'Coordinator notified', 'at' => $at($case->adviser_notified_at)],
             ['label' => 'Acknowledged by the coordinator', 'at' => $at($case->acknowledged_at)],
             ['label' => $case->helper_id && ! $case->helper_accepted_at ? 'Helper assigned, awaiting acceptance' : 'Helper accepted', 'at' => $at($case->helper_accepted_at), 'pending' => $case->helper_id && ! $case->helper_accepted_at],
-            ['label' => 'Referred to a Professional', 'at' => $at($case->professional_referred_at ?? $case->escalated_at)],
-            ['label' => 'Resolved', 'at' => $at($case->resolved_at)],
         ];
+        // An emergency case continues through its urgent referral to one resolution.
+        $alert = $case->source === 'emergency_alerts' ? \App\Models\EmergencyAlert::find($case->id) : null;
+        $steps = $alert ? array_merge($steps, app(\App\Services\CaseResolution::class)->referralSteps($alert))
+            : array_merge($steps, [['label' => 'Referred to a Professional', 'at' => $at($case->professional_referred_at ?? $case->escalated_at)], ['label' => 'Resolved', 'at' => $at($case->resolved_at)]]);
 
         return array_map(fn ($step) => $step + ['pending' => false], $steps);
     }

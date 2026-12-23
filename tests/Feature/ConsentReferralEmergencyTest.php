@@ -623,7 +623,8 @@ class ConsentReferralEmergencyTest extends TestCase
         $this->professional();
         $seekerUser = $this->seekerUser();
         $session = $this->activeSession($helper, $seekerUser);
-        $referral = $this->pendingAdviserReferral($session, $helper);
+        // A Priority referral: an Urgent one gets a safety review before it is withdrawn.
+        $referral = tap($this->pendingAdviserReferral($session, $helper))->update(['priority_level' => Referral::PRIORITY_MODERATE]);
         $this->approve($referral, $helper);
         $this->actingAs($seekerUser)->post(route('referrals.consent', $referral), ['consent_given' => 1]);
 
@@ -651,7 +652,7 @@ class ConsentReferralEmergencyTest extends TestCase
         $session = $this->activeSession($helper, $seekerUser);
         foreach (['pending_adviser', 'pending_adviser_assignment'] as $status) {
             $referral = $this->pendingAdviserReferral($session, $helper);
-            $referral->update(['status' => $status]);
+            $referral->update(['status' => $status, 'priority_level' => Referral::PRIORITY_MODERATE]);
 
             $this->actingAs($seekerUser)->get(route('seeker.referrals'))->assertOk()
                 ->assertSee('awaiting review by a COMPASS Adviser')

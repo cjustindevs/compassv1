@@ -75,7 +75,7 @@ class AdviserProfessionalActionUiTest extends TestCase
         $other = Session::create(['seeker_id' => $session->seeker_id, 'created_date' => now(), 'session_status' => 'completed']);
         Referral::create(['session_id' => $other->id, 'professional_id' => $full->id, 'status' => 'in_progress', 'priority_level' => 'low', 'referral_reason' => 'Busy', 'referral_date' => now(), 'approved_at' => now(), 'help_seeker_consent' => true]);
 
-        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Send a referral now')
+        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Send urgent referral')
             ->assertSee('Direct Pro · 0 of 3 Seekers')->assertDontSee('Full Pro ·');
         $this->post(route('adviser.emergencies.send-referral', $alert), ['professional_id' => $full->id, 'referral_reason' => 'Urgent psychologist support today.'])
             ->assertSessionHasErrors('referral_reason');
@@ -84,7 +84,7 @@ class AdviserProfessionalActionUiTest extends TestCase
 
         $referral = Referral::where('session_id', $session->id)->sole();
         $this->assertSame(Referral::STATUS_PENDING_CONSENT, $referral->status);
-        $this->assertSame('emergency', $referral->priority_level);
+        $this->assertSame('high', $referral->priority_level);
         $this->assertSame($pro->id, (int) $referral->planned_professional_id);
         $this->assertNull($referral->professional_id);
         $this->assertNotNull($referral->approved_at);
@@ -92,35 +92,25 @@ class AdviserProfessionalActionUiTest extends TestCase
         $this->assertDatabaseHas('notifications', ['user_account_id' => $session->seeker->user_account_id, 'title' => 'A referral is waiting for your decision']);
         $this->assertDatabaseHas('emergency_review_actions', ['emergency_alert_id' => $alert->id, 'action' => 'referral_sent']);
 
-        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertDontSee('Send a referral now');
+        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertDontSee('Send urgent referral');
         $this->post(route('adviser.emergencies.send-referral', $alert), ['professional_id' => $pro->id, 'referral_reason' => 'Second attempt for the same session.'])
             ->assertSessionHasErrors('referral_reason');
         $this->assertSame(1, Referral::where('session_id', $session->id)->count());
     }
 
-    public function test_emergency_page_offers_real_referral_request_and_shows_waiting_state_after_submit(): void
+    public function test_emergency_page_has_one_referral_action_before_and_during_the_session(): void
     {
         [$adviser,$helper,$session] = $this->records();
         $alert = EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $session->seeker_id, 'adviser_id' => $adviser->adviser->id, 'trigger_reason' => 'Synthetic test emergency']);
         $this->get(route('adviser.emergencies.show', $alert))->assertOk()
-            ->assertSee('href="#step-help"', false)->assertSee('Request Helper recommendation')
-            ->assertSee(route('adviser.emergencies.referral-request', $alert), false);
-        $this->post(route('adviser.emergencies.referral-request', $alert), ['notes' => 'Please document an urgent professional recommendation.'])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('notifications', ['user_account_id' => $helper->id, 'title' => 'Your Adviser needs a referral recommendation']);
-        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Waiting for Helper recommendation')
-            ->assertDontSee('action="'.route('adviser.emergencies.referral-request', $alert).'"', false);
-        $this->assertDatabaseCount('referrals', 0);
-    }
+            ->assertSee('Send urgent referral')->assertSee(route('adviser.emergencies.send-referral', $alert), false)
+            ->assertDontSee('Request Helper recommendation')->assertDontSee('Raise to Professional');
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('adviser.emergencies.referral-request'));
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('adviser.emergencies.professional'));
 
-    public function test_pre_session_emergency_explains_why_the_action_is_not_ready(): void
-    {
-        [$adviser,$helper,$session] = $this->records();
+        // Pre-session: the Seeker is still waiting for a Helper; the same single action is offered.
         $session->update(['helper_id' => null, 'session_status' => 'waiting', 'helper_accepted_at' => null, 'start_time' => null]);
-        $alert = EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $session->seeker_id, 'adviser_id' => $adviser->adviser->id, 'trigger_reason' => 'Synthetic intake alert']);
-        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Waiting for Helper connection')
-            ->assertSee('continues priority queuing')->assertSee('disabled>Request Helper recommendation', false)
-            ->assertDontSee('action="'.route('adviser.emergencies.referral-request', $alert).'"', false);
-        $this->post(route('adviser.emergencies.referral-request', $alert), ['notes' => 'Premature request before Helper connection.'])->assertSessionHasErrors('notes');
+        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Send urgent referral')->assertDontSee('Waiting for Helper connection');
         $this->assertDatabaseCount('referrals', 0);
     }
 
@@ -194,13 +184,12 @@ class AdviserProfessionalActionUiTest extends TestCase
         if ($emergency) {
             $this->actingAs($helper)->postJson(route('helper.session.emergency', $session), ['description' => 'Synthetic during-chat emergency for workflow testing.'])->assertOk();
             $alert = EmergencyAlert::sole();
-            $this->actingAs($adviser)->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Request Helper recommendation');
-            $this->post(route('adviser.emergencies.referral-request', $alert), ['notes' => 'Please submit an urgent recommendation for this test case.'])->assertSessionHasNoErrors();
+            $this->actingAs($adviser)->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Send urgent referral');
         }
 
         $this->actingAs($helper)->postJson(route('helper.session.referral.consent', $session), ['summary' => 'Synthetic recommendation for professional coordination.'])->assertOk();
         $referral = Referral::sole();
-        $assignmentUrl = $emergency ? route('adviser.emergencies.professional', $alert) : route('adviser.referral.assign', $referral);
+        $assignmentUrl = route('adviser.referral.assign', $referral);
         $page = route('adviser.referral.show', $referral->case_reference);
         $prompt = route('session.referral-prompt', $session);
         $this->actingAs($seeker)->get(route('session.chat'))->assertOk()->assertSee('chatIdentityOpen', false)
@@ -235,8 +224,8 @@ class AdviserProfessionalActionUiTest extends TestCase
         $this->actingAs($adviser)->get($page)->assertOk()->assertSee('Choose Professional')
             ->assertSee('data-confirm="Assign and notify Professional?"', false);
         if ($emergency) {
-            $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Raise to Professional')
-                ->assertSee('name="professional_id"', false)->assertSee($professional->full_name)->assertSee('Other Professional');
+            $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('Open the referral')
+                ->assertDontSee('name="professional_id"', false)->assertDontSee('Send urgent referral');
         }
         $this->post($assignmentUrl, ['professional_id' => $professional->id, 'reason' => 'This test professional is available.'])->assertSessionHasNoErrors();
         $this->assertSame($professional->id, $referral->fresh()->professional_id);
@@ -279,35 +268,31 @@ class AdviserProfessionalActionUiTest extends TestCase
         }
     }
 
-    public function test_emergency_handoff_rejects_ineligible_recipients_unrelated_reviewers_and_closed_cases(): void
+    public function test_urgent_referral_from_emergency_rejects_ineligible_recipients_unrelated_reviewers_and_closed_cases(): void
     {
         [$adviser, $helper, $session] = $this->records();
-        $referral = Referral::create(['session_id' => $session->id, 'helper_id' => $session->helper_id, 'adviser_id' => $adviser->adviser->id,
-            'status' => 'pending_professional', 'priority_level' => 'emergency', 'approved_at' => now(), 'help_seeker_consent' => true, 'referral_reason' => 'Synthetic emergency recommendation.', 'referral_date' => now()]);
-        $alert = EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $session->seeker_id, 'adviser_id' => $adviser->adviser->id, 'referral_id' => $referral->id, 'trigger_reason' => 'Synthetic emergency']);
-        $this->mock(IdentityVaultService::class, fn ($mock) => $mock->shouldReceive('hasCurrentSubmission')->andReturn(true));
+        $alert = EmergencyAlert::create(['session_id' => $session->id, 'seeker_id' => $session->seeker_id, 'adviser_id' => $adviser->adviser->id, 'trigger_reason' => 'Synthetic emergency']);
         $proUser = User::factory()->create(['role' => 'professional']);
         $pro = PsychologyProfessional::create(['user_account_id' => $proUser->id, 'first_name' => 'Selected', 'last_name' => 'Professional', 'email' => $proUser->email, 'is_available' => false]);
-        $url = route('adviser.emergencies.professional', $alert);
-        $payload = ['professional_id' => $pro->id, 'reason' => 'Choose this Professional for the emergency referral.'];
-        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('No active, available Professional.')
+        $url = route('adviser.emergencies.send-referral', $alert);
+        $payload = ['professional_id' => $pro->id, 'referral_reason' => 'Choose this Professional for the urgent referral.'];
+        $this->get(route('adviser.emergencies.show', $alert))->assertOk()->assertSee('No Professional can take a new referral right now.')
             ->assertDontSee('<option value="'.$pro->id.'">', false);
-        $this->post($url, $payload)->assertSessionHasErrors('professional_id');
+        $this->post($url, $payload)->assertSessionHasErrors('referral_reason');
         $pro->update(['is_available' => true]);
         $proUser->update(['is_active' => false]);
-        $this->post($url, $payload)->assertSessionHasErrors('professional_id');
+        $this->post($url, $payload)->assertSessionHasErrors('referral_reason');
         $proUser->update(['is_active' => true, 'role' => 'helper']);
-        $this->post($url, $payload)->assertSessionHasErrors('professional_id');
+        $this->post($url, $payload)->assertSessionHasErrors('referral_reason');
         $proUser->update(['role' => 'professional']);
         $other = User::factory()->create(['role' => 'adviser']);
         Adviser::create(['user_account_id' => $other->id, 'first_name' => 'Unrelated', 'last_name' => 'Reviewer', 'email' => $other->email]);
         $this->actingAs($other)->post($url, $payload)->assertForbidden();
         $this->actingAs($helper)->post($url, $payload)->assertForbidden();
         $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
-        $this->actingAs($adviser)->post($url, $payload)->assertSessionHasErrors('professional_id');
-        $this->assertNull($referral->fresh()->professional_id);
+        $this->actingAs($adviser)->post($url, $payload)->assertSessionHasErrors('referral_reason');
+        $this->assertDatabaseCount('referrals', 0);
         $this->assertDatabaseMissing('notifications', ['user_account_id' => $proUser->id]);
-        $this->assertSame(0, DB::table('emergency_review_actions')->where('action', 'professional_raised')->count());
     }
 
     public function test_professional_popup_ignores_reassigned_revoked_and_resolved_emergency_referrals(): void

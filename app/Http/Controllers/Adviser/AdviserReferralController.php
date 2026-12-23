@@ -53,6 +53,7 @@ class AdviserReferralController extends Controller
         $pendingReferrals = Referral::with(['session.seeker:id,id,generated_alias', 'helper:id,id,first_name,last_name', 'helper.user:id,id,name'])
             ->whereIn('status', [Referral::STATUS_PENDING_ADVISER, Referral::STATUS_CONSENT_REQUESTED])
             ->forAdviser($adviserId)
+            ->urgentFirst()
             ->latest('created_at')->latest('id')
             ->paginate(15, ['*'], 'pending_page')->withQueryString();
 
@@ -79,9 +80,8 @@ class AdviserReferralController extends Controller
         // Get statistics
         $totalPending = $pendingReferrals->total();
         $totalApproved = $approvedReferrals->total();
-        $emergencyCount = $pendingReferrals->filter(function ($r) {
-            return $r->priority_level === Referral::PRIORITY_EMERGENCY;
-        })->count();
+        $emergencyCount = Referral::whereIn('status', [Referral::STATUS_PENDING_ADVISER, Referral::STATUS_CONSENT_REQUESTED])
+            ->forAdviser($adviserId)->urgent()->count();
 
         // Get professionals list for assignment
         $professionals = PsychologyProfessional::with('user')->whereHas('user', fn ($q) => $q->approved())->limit(50)->get();

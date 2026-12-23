@@ -33,7 +33,7 @@
                 @error('adviser_notes')<p role="alert" class="text-red-700">{{ $message }}</p>@enderror
                 </div>
                 <div class="referral-field"><label class="form-label" for="referral-urgency">How urgent? <span class="text-red-500" aria-hidden="true">*</span></label>
-                <select id="referral-urgency" name="recommended_urgency" required>@foreach(['routine'=>'Routine','priority'=>'Priority','urgent'=>'Urgent','emergency'=>'Emergency'] as $urgency=>$label)<option value="{{ $urgency }}" @selected(old('recommended_urgency') === $urgency)>{{ $label }}</option>@endforeach</select>
+                <select id="referral-urgency" name="recommended_urgency" required>@foreach(['routine'=>'Routine','priority'=>'Priority','urgent'=>'Urgent'] as $urgency=>$label)<option value="{{ $urgency }}" @selected(old('recommended_urgency') === $urgency)>{{ $label }}</option>@endforeach</select>
                 </div>
                 <div class="referral-field">
                 <label class="form-label" for="referral-office">Suggested Professional or office (optional)</label>

@@ -88,7 +88,7 @@ class SystemCorrectionsTest extends TestCase {
  $alert->refresh();$this->assertSame('rejected',$alert->review_decision);$this->assertNull($alert->resolved_at);$this->assertSame($adviser->id,$alert->rejected_by);
  $this->post(route('adviser.emergencies.action',$alert),['action'=>'rejected','notes'=>'Repeated decision'])->assertStatus(409);
  $this->assertDatabaseHas('audit_logs',['action'=>'emergency_rejected']);
- $this->actingAs($su)->post(route('adviser.emergencies.resolve',$alert),['resolution_notes'=>'Attempted self resolution'])->assertForbidden();
+ $this->actingAs($su)->post(route('adviser.emergencies.resolve',$alert),['resolution_outcome' => 'seeker_safe', 'resolution_notes'=>'Attempted self resolution'])->assertForbidden();
  }
  public function test_helper_cannot_declare_their_own_duty():void {
  $u=User::factory()->create(['role'=>'helper','is_active'=>true]);$h=Helper::create(['user_account_id'=>$u->id,'email'=>$u->email,'first_name'=>'Test','last_name'=>'Helper']);$this->verifiedHelperFixture($h);

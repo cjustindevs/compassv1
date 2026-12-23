@@ -78,7 +78,7 @@ class ReferralWithdrawalTest extends TestCase
         $this->assertTrue(Notification::where('user_account_id', $f['su']->id)->where('title', 'Referral withdrawn')->exists());
         $this->assertTrue(Notification::where('user_account_id', $f['pu']->id)->where('title', 'Referral withdrawn by Seeker')->exists());
         $this->assertTrue(Notification::where('user_account_id', $f['au']->id)->where('title', 'Referral withdrawn by Seeker')->exists());
-        $this->assertFalse(Notification::where('user_account_id', $f['mu']->id)->exists(), 'Moderators are only called for emergency referrals.');
+        $this->assertFalse(Notification::where('user_account_id', $f['mu']->id)->exists(), 'Moderators are only called for urgent referrals.');
         $this->assertDatabaseHas('audit_logs', ['action' => 'referral_withdrawn']);
     }
 
@@ -130,7 +130,7 @@ class ReferralWithdrawalTest extends TestCase
         foreach ([$f['pu'], $f['mu']] as $user) {
             $this->assertTrue(Notification::where('user_account_id', $user->id)->where('title', 'Urgent: safety review for a withdrawn referral')->exists());
         }
-        $this->assertTrue(Notification::where('user_account_id', $f['au']->id)->where('title', 'Emergency referral withdrawn: safety review')->exists());
+        $this->assertTrue(Notification::where('user_account_id', $f['au']->id)->where('title', 'Urgent referral withdrawn: safety review')->exists());
         $this->assertTrue(Notification::where('user_account_id', $f['su']->id)->where('title', 'Withdrawal received: safety check first')->exists());
 
         $this->actingAs($f['su'])->get(route('seeker.referrals'))->assertOk()

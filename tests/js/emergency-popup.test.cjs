@@ -13,7 +13,7 @@ function popup() {
     }
     const nodes = Object.fromEntries(['#staffEmergencyTitle', 'p', '[data-open]', '[data-dismiss]', '[data-error]'].map(key => [key, new Node()]));
     const dialog = new Node(), intervals = [], requests = [], events = {}, assigned = [];
-    const notice = { id: 8, reference: 'encrypted-reference', title: 'Urgent emergency referral assigned', message: 'An Adviser raised an emergency referral to you.', url: '/professional/referral/8' };
+    const notice = { id: 8, reference: 'encrypted-reference', title: 'Urgent referral assigned', message: 'An Adviser raised an urgent referral to you.', url: '/professional/referral/8' };
     let otherDialog = false, dismissOk = true;
     const script = fs.readFileSync('public/js/staff-emergency-notice.js', 'utf8');
     dialog.id = 'staffEmergencyNotice';
@@ -37,7 +37,7 @@ function popup() {
 test('Professional emergency popup shows the correct message and opens its assigned referral', async () => {
     const r = popup(); await r.flush();
     assert.equal(r.dialog.open, true);
-    assert.equal(r.nodes['#staffEmergencyTitle'].textContent, 'Urgent emergency referral assigned');
+    assert.equal(r.nodes['#staffEmergencyTitle'].textContent, 'Urgent referral assigned');
     assert.equal(r.nodes['[data-open]'].textContent, 'Review assigned referral');
     assert.equal(r.intervals[0].ms, 3000);
     assert.equal(r.requests[0].options.cache, 'no-store');

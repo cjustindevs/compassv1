@@ -134,7 +134,7 @@ class Referral extends Model
 
     const STATUS_NO_PROFESSIONAL_AVAILABLE = 'no_professional_available';
 
-    // The Seeker withdrew an emergency referral: a Professional or Moderator checks on their
+    // The Seeker withdrew an urgent referral: a Professional or Moderator checks on their
     // safety before it becomes "withdrawn".
     const STATUS_WITHDRAWAL_REVIEW = 'withdrawal_review';
 
@@ -184,7 +184,51 @@ class Referral extends Model
 
     const PRIORITY_HIGH = 'high';
 
+    // Kept only for referrals stored before the Dec 23 clean-up; shown and handled as Urgent.
+    // "Emergency" belongs to the session and its emergency case, not to a referral.
     const PRIORITY_EMERGENCY = 'emergency';
+
+    /** One urgency scale for every referral (panel, Dec 23): Routine, Priority, Urgent. */
+    const URGENCY = [
+        'routine' => self::PRIORITY_LOW,
+        'priority' => self::PRIORITY_MODERATE,
+        'urgent' => self::PRIORITY_HIGH,
+    ];
+
+    const PRIORITY_LABELS = [
+        self::PRIORITY_LOW => 'Routine',
+        self::PRIORITY_MODERATE => 'Priority',
+        self::PRIORITY_HIGH => 'Urgent',
+        self::PRIORITY_EMERGENCY => 'Urgent',
+    ];
+
+    public static function priorityLabel(?string $priority): string
+    {
+        return self::PRIORITY_LABELS[$priority] ?? 'Routine';
+    }
+
+    /** A stored priority, an urgency word (routine/priority/urgent) or a risk level, as one of low/moderate/high. */
+    public static function normalisePriority(mixed $value): string
+    {
+        $value = is_string($value) ? strtolower(trim($value)) : $value;
+
+        return match (true) {
+            isset(self::URGENCY[$value]) => self::URGENCY[$value],
+            in_array($value, [self::PRIORITY_HIGH, self::PRIORITY_EMERGENCY], true) => self::PRIORITY_HIGH,
+            $value === self::PRIORITY_MODERATE => self::PRIORITY_MODERATE,
+            default => self::PRIORITY_LOW,
+        };
+    }
+
+    public function isUrgent(): bool
+    {
+        return in_array($this->priority_level, [self::PRIORITY_HIGH, self::PRIORITY_EMERGENCY], true);
+    }
+
+    public function getPriorityLabelAttribute(): string
+    {
+        return self::priorityLabel($this->priority_level);
+    }
 
     // Relationships
     public function hasPendingCompletion(): bool
@@ -261,9 +305,15 @@ class Referral extends Model
         return $query->where('status', self::STATUS_COMPLETED);
     }
 
-    public function scopeEmergency($query)
+    public function scopeUrgent($query)
     {
-        return $query->where('priority_level', self::PRIORITY_EMERGENCY);
+        return $query->whereIn('priority_level', [self::PRIORITY_HIGH, self::PRIORITY_EMERGENCY]);
+    }
+
+    /** Urgent referrals first, then the oldest. */
+    public function scopeUrgentFirst($query)
+    {
+        return $query->orderByRaw("CASE WHEN priority_level IN ('high', 'emergency') THEN 0 ELSE 1 END");
     }
 
     public function isPending(): bool
@@ -298,10 +348,10 @@ class Referral extends Model
         return $this->status === self::STATUS_WITHDRAWAL_REVIEW;
     }
 
-    /** An emergency referral (or one whose session has an open emergency case) gets a safety review before it closes. */
+    /** An urgent referral (or one whose session has an open emergency case) gets a safety review before it closes. */
     public function needsSafetyReviewOnWithdrawal(): bool
     {
-        return $this->priority_level === self::PRIORITY_EMERGENCY || (bool) $this->session?->hasOpenEmergencyCase();
+        return $this->isUrgent() || (bool) $this->session?->hasOpenEmergencyCase();
     }
 
     public function scopeWithdrawn($query)
@@ -363,6 +413,10 @@ class Referral extends Model
         });
 
         static::updated(function (Referral $referral) {
+            // An urgent referral finishing can complete its emergency case.
+            if ($referral->wasChanged('status') && in_array($referral->status, \App\Services\CaseResolution::FINISHED_REFERRAL, true)) {
+                app(\App\Services\CaseResolution::class)->syncSession($referral->session_id);
+            }
             if (! $referral->wasChanged('status') || $referral->status !== self::STATUS_CLOSED) {
                 return;
             }

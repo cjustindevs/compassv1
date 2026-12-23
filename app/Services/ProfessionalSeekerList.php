@@ -24,6 +24,7 @@ class ProfessionalSeekerList
         $open = Referral::with($with)
             ->professionalAuthorized()->where('professional_id', $professional->id)
             ->whereIn('status', array_merge([Referral::STATUS_PENDING_PROFESSIONAL], Referral::ACTIVE_STATUSES))
+            ->urgentFirst()
             ->orderByDesc('updated_at')
             ->get();
 

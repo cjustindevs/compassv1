@@ -12,7 +12,7 @@
     <div class="card">
         <div class="card-header">
             <h3>{{ ucfirst(str_replace('_', ' ', $referral->status)) }}</h3>
-            <span class="risk-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
+            <span class="risk-badge {{ $referral->priority_level }}">{{ $referral->priority_label }}</span>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
             <div><div class="text-xs text-gray-400 mb-1">Submitted</div><div class="font-semibold text-gray-800">{{ $referral->referral_date?->timezone('Asia/Manila')->format('M d, Y h:i A') }}</div></div>

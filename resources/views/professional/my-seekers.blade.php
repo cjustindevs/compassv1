@@ -290,7 +290,7 @@
         @foreach($withdrawalReviews ?? [] as $review)
             <section class="card mb-4" style="border-left:4px solid #d03b3b" role="alert">
                 <h3 style="font-weight:700;color:#982e2e">Safety review needed: referral #{{ $review->id }}</h3>
-                <p class="text-sm">The Seeker withdrew this emergency referral {{ $review->withdrawn_at?->diffForHumans() }}. Check on their safety and record the outcome before it closes.</p>
+                <p class="text-sm">The Seeker withdrew this urgent referral {{ $review->withdrawn_at?->diffForHumans() }}. Check on their safety and record the outcome before it closes.</p>
                 <a href="{{ route('professional.withdrawals.show', $review->id) }}" class="btn-primary" style="display:inline-flex;margin-top:8px">Record safety assessment</a>
             </section>
         @endforeach
@@ -326,7 +326,7 @@
                             <div class="referral-info">
                                 <div class="alias">
                                     {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
-                                    <span class="priority-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
+                                    <span class="priority-badge {{ $referral->priority_level }}">{{ $referral->priority_label }}</span>
                                     <span class="status-badge pending_professional">New</span> <x-referral-overdue :referral="$referral" />
                                 </div>
                                 <div class="details">
@@ -373,7 +373,7 @@
                             <div class="referral-info">
                                 <div class="alias">
                                     {{ $referral->session->seeker->generated_alias ?? 'Anonymous' }}
-                                    <span class="priority-badge {{ $referral->priority_level }}">{{ ucfirst($referral->priority_level) }}</span>
+                                    <span class="priority-badge {{ $referral->priority_level }}">{{ $referral->priority_label }}</span>
                                     <span class="status-badge {{ $referral->status }}">{{ $referral->status === 'accepted' ? 'Accepted, not started' : 'In your care' }}</span>
                                 </div>
                                 <div class="details">

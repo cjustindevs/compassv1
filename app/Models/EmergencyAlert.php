@@ -27,6 +27,7 @@ class EmergencyAlert extends Model
         'professional_referred_at',
         'resolved_at',
         'resolution_notes',
+        'resolution_outcome',
     ];
 
     protected $casts = [
@@ -36,6 +37,7 @@ class EmergencyAlert extends Model
         'notification_sent_at' => 'datetime',
         'professional_referred_at' => 'datetime',
         'resolved_at' => 'datetime',
+        'case_resolved_at' => 'datetime',
         'notification_sent' => 'boolean',
         'adviser_notified' => 'boolean',
         'professional_referred' => 'boolean',
@@ -46,6 +48,7 @@ class EmergencyAlert extends Model
         static::saved(function (self $alert) {
             if ($alert->wasChanged('status') && in_array($alert->status, ['resolved', 'closed'], true)) {
                 $alert->synchronizeIncidentResolution();
+                app(\App\Services\CaseResolution::class)->sync($alert);
             }
         });
     }

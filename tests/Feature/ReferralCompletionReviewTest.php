@@ -89,7 +89,7 @@ class ReferralCompletionReviewTest extends TestCase
         $this->assertSame('active', $r->session->fresh()->session_status);
         if ($emergency) {
             $this->assertNotContains($alert->fresh()->status, ['resolved', 'closed']);
-            $this->post(route('adviser.emergencies.resolve', $alert), ['resolution_notes' => 'Separate emergency coordination and follow-up documented.'])->assertSessionHasNoErrors();
+            $this->post(route('adviser.emergencies.resolve', $alert), ['resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Separate emergency coordination and follow-up documented.'])->assertSessionHasNoErrors();
             $this->assertSame('resolved', $alert->fresh()->status);
         }
     }
@@ -98,7 +98,7 @@ class ReferralCompletionReviewTest extends TestCase
     {
         [$a,$p,$r] = $this->fixture();
         $alert = EmergencyAlert::create(['session_id' => $r->session_id, 'seeker_id' => $r->session->seeker_id, 'adviser_id' => $r->adviser_id, 'referral_id' => $r->id, 'trigger_reason' => 'Synthetic emergency']);
-        $this->actingAs($a)->post(route('adviser.emergencies.resolve', $alert), ['resolution_notes' => 'Emergency response documented separately.'])->assertSessionHasNoErrors();
+        $this->actingAs($a)->post(route('adviser.emergencies.resolve', $alert), ['resolution_outcome' => 'seeker_safe', 'resolution_notes' => 'Emergency response documented separately.'])->assertSessionHasNoErrors();
         $this->assertSame('in_progress', $r->fresh()->status);
         $this->confirm($a, $this->submit($p, $r));
         $this->assertSame('resolved', $alert->fresh()->status);

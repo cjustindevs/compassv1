@@ -48,16 +48,16 @@ class ReferralWithdrawal
         $id = '#'.$referral->id;
         if ($review) {
             $this->notifySeeker($referral, 'Withdrawal received: safety check first',
-                'You asked to withdraw referral '.$id.'. Because it was an emergency referral, a Professional or Moderator will check on your safety before it closes. If you are in danger now, call 911 or a crisis hotline.');
+                'You asked to withdraw referral '.$id.'. Because it was an urgent referral, a Professional or Moderator will check on your safety before it closes. If you are in danger now, call 911 or a crisis hotline.');
             $this->notifyProfessionals([$referral->professional_id], 'Urgent: safety review for a withdrawn referral',
-                'The Seeker withdrew emergency referral '.$id.'. Assess their safety now and record the outcome before the referral closes.',
+                'The Seeker withdrew urgent referral '.$id.'. Assess their safety now and record the outcome before the referral closes.',
                 '/professional/withdrawals/'.$referral->id);
             $this->notifyProfessionals($transferTo, 'Referral withdrawn by Seeker',
                 'The Seeker withdrew referral '.$id.'. The transfer was cancelled.', '/professional/referrals');
             $this->notifyModerators($referral, 'Urgent: safety review for a withdrawn referral',
-                'The Seeker withdrew emergency referral '.$id.'. Assess their safety now and record the outcome before the referral closes.');
-            $this->notifyAdvisers($referral, 'Emergency referral withdrawn: safety review',
-                'The Seeker withdrew emergency referral '.$id.'. The Professional or a Moderator is assessing their safety before it closes.');
+                'The Seeker withdrew urgent referral '.$id.'. Assess their safety now and record the outcome before the referral closes.');
+            $this->notifyAdvisers($referral, 'Urgent referral withdrawn: safety review',
+                'The Seeker withdrew urgent referral '.$id.'. The Professional or a Moderator is assessing their safety before it closes.');
 
             return;
         }
@@ -144,7 +144,7 @@ class ReferralWithdrawal
                     $fresh->forceFill(['withdrawal_reminded_at' => now()])->save();
                     $minutes = (int) $fresh->withdrawn_at->diffInMinutes(now());
                     $this->notifyModerators($fresh, 'Reminder: withdrawal safety review waiting',
-                        'Emergency referral #'.$fresh->id.' was withdrawn '.$minutes.' minutes ago and its safety review is not recorded yet. Assess the Seeker\'s safety now.');
+                        'Urgent referral #'.$fresh->id.' was withdrawn '.$minutes.' minutes ago and its safety review is not recorded yet. Assess the Seeker\'s safety now.');
                     $sent++;
                 });
             });
