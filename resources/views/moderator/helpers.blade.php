@@ -3,7 +3,7 @@
 @section('title', 'COMPASS – My Helpers')
 
 @section('content')
-<x-ui.page-header title="My Helpers" description="The Helpers paired with you this semester (up to {{ \App\Models\ModeratorPairing::MAX_HELPERS }}). Watch their live sessions, keep private guidance notes, and evaluate their sessions before your duty ends." />
+<x-ui.page-header title="My Helpers" description="The Helpers paired with you this semester (up to {{ \App\Models\ModeratorPairing::MAX_HELPERS }}). Watch their live peer support, keep private guidance notes, and evaluate their sessions before your duty ends." />
 
 @if(session('success'))<div class="ui-flash ui-flash-success" role="status">{{ session('success') }}</div>@endif
 @if(session('info'))<div class="ui-flash ui-flash-info" role="status">{{ session('info') }}</div>@endif
@@ -34,13 +34,13 @@
         <article class="ui-card mh-card" id="helper-{{ $helper->id }}">
             <header class="mh-card__head">
                 <h2>{{ $helper->full_name }}</h2>
-                @if($card['live'])<x-ui.badge tone="red">In a live session</x-ui.badge>
+                @if($card['live'])<x-ui.badge tone="red">In live peer support</x-ui.badge>
                 @elseif($card['available'])<x-ui.badge tone="green">Available</x-ui.badge>
                 @else<x-ui.badge tone="neutral">Not available</x-ui.badge>@endif
             </header>
             <p class="mh-meta">Adviser: {{ $helper->adviser?->full_name ?? 'not assigned' }} · paired until {{ $card['pairing']->ends_on->format('M d, Y') }} ({{ $card['pairing']->semester }})</p>
             @if($card['live'])
-                <a class="btn-primary" href="{{ route('moderator.live.show', $card['live']->id) }}">Watch live session</a>
+                <a class="btn-primary" href="{{ route('moderator.live.show', $card['live']->id) }}">Watch live peer support</a>
             @endif
             <details class="mh-notes">
                 <summary>Private guidance notes ({{ $card['notes']->count() }})</summary>

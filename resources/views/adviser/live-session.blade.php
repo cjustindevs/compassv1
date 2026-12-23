@@ -1,12 +1,12 @@
 @extends('layouts.app')
-@section('title', 'Watching live session - COMPASS')
+@section('title', 'Watching live peer support - COMPASS')
 @section('content')
-@include('partials.sensitive-guard', ['page' => 'Live session', 'target' => $session])
+@include('partials.sensitive-guard', ['page' => 'Live peer support', 'target' => $session])
 @php($role = ($role ?? 'adviser') === 'moderator' ? 'moderator' : 'adviser')
 @php($roleWord = $role === 'moderator' ? 'a Moderator' : 'an Adviser')
 <div class="adviser-page-content lw-page {{ $role === 'moderator' ? 'lw-page--watch' : '' }}" data-live-feed="{{ route($role.'.live.feed', $session->id) }}" @if($role === 'adviser') data-live-notes="{{ route('adviser.live.notes', $session->id) }}" @endif>
     @php($risk = $session->risk_level ?? 'low')
-    <x-ui.page-header title="Live session" description="{{ $role === 'moderator' ? 'Watch, guide the Helper, or continue the chat for them. Everything is recorded in the audit log.' : 'Read-only supervision, recorded in the audit log.' }} Reading the chat is not shown to the participants; when you listen to a call, they see that {{ $roleWord }} is listening." :back-href="$role === 'moderator' ? route('moderator.sessions') : route('adviser.live.index')" :back-label="$role === 'moderator' ? 'Back to Active Sessions' : 'Back to Live sessions'" />
+    <x-ui.page-header title="Live peer support" description="{{ $role === 'moderator' ? 'Watch, guide the Helper, or continue the chat for them. Everything is recorded in the audit log.' : 'Read-only supervision, recorded in the audit log.' }} Reading the chat is not shown to the participants; when you listen to a call, they see that {{ $roleWord }} is listening." :back-href="$role === 'moderator' ? route('moderator.sessions') : route('adviser.live.index')" :back-label="$role === 'moderator' ? 'Back to Active Sessions' : 'Back to Live peer support'" />
 
     <x-ui.card>
         <dl class="ui-summary">

@@ -183,3 +183,7 @@ Schedule::call(fn () => app(\App\Services\ModeratorPairings::class)->endStale())
 
 // Dec 23: time out Helpers still timed in when their duty ends, and mark duties with no time in as Absent.
 Schedule::call(fn () => app(\App\Services\HelperAttendanceService::class)->sweep())->everyFiveMinutes()->name('helper-attendance-sweep')->withoutOverlapping();
+
+// Dec 23: a Seeker who does not answer is reminded daily, then the referral goes back to the Adviser; unanswered time requests expire.
+Schedule::call(fn () => app(\App\Services\SeekerNoAnswer::class)->run())->hourly()->name('seeker-no-answer')->withoutOverlapping();
+Schedule::call(fn () => app(\App\Services\AppointmentBooking::class)->expire())->everyFifteenMinutes()->name('expire-appointment-requests')->withoutOverlapping();

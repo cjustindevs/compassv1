@@ -169,7 +169,7 @@ class VoiceSupervisionTest extends TestCase
         $session->update(['session_status' => 'completed', 'end_time' => now()]);
         $report = \App\Models\SessionReport::create(['session_id' => $session->id, 'session_summary' => 'Listened and planned next steps.', 'personal_reflection' => 'Slow down.']);
         $evaluate = $this->actingAs($adviser)->get(route('adviser.evaluate', $report->id))->assertOk()->getContent();
-        $this->assertStringContainsString('Your notes from the live session', $evaluate);
+        $this->assertStringContainsString('Your notes from the live peer support', $evaluate);
         $this->assertStringContainsString('Helper paused well before advising.', $evaluate);
         $this->assertStringContainsString('Private note', $evaluate);
     }

@@ -183,7 +183,7 @@
     {{-- Notes this Adviser took while watching or listening live: private ones stay with the Adviser. --}}
     @php($liveNotes = \App\Models\SessionCoachNote::where('session_id', $report->session_id)->where('adviser_id', auth()->user()?->adviser?->id)->orderBy('id')->get())
     @if($liveNotes->isNotEmpty())
-    <x-ui.card title="Your notes from the live session" class="mb-4">
+    <x-ui.card title="Your notes from the live peer support" class="mb-4">
         <ul class="ev-live-notes">
             @foreach($liveNotes as $note)
                 <li @class(['is-private' => $note->is_private])>

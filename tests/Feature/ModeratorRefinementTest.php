@@ -61,7 +61,7 @@ class ModeratorRefinementTest extends TestCase
         $this->assertSame(2, app(ModeratorEmergencyCases::class)->active()->count());
         $overview = app(DashboardOverview::class)->forUser($user);
         $this->assertSame(2, collect($overview['cards'])->firstWhere('label', 'Active emergencies')['value']);
-        $this->actingAs($user)->get(route('moderator.dashboard'))->assertOk()->assertDontSee('Average response')->assertDontSee('Average resolution')->assertDontSee('Live Sessions')->assertSee('View All')->assertSee('data-analytics-chart', false)->assertDontSee('<polyline', false);
+        $this->actingAs($user)->get(route('moderator.dashboard'))->assertOk()->assertDontSee('Average response')->assertDontSee('Average resolution')->assertDontSee('Live peer support')->assertSee('View All')->assertSee('data-analytics-chart', false)->assertDontSee('<polyline', false);
         $this->get(route('moderator.emergency'))->assertOk()->assertViewHas('openIncidents', fn ($rows) => $rows->total() === 2)->assertDontSee('Private incident')->assertDontSee('Private narrative');
         $this->get(route('moderator.reports', ['tab' => 'safety', 'emergency_status' => 'active']))->assertOk()->assertViewHas('roleReport', fn ($r) => $r['summary']['Unresolved emergencies'] === 2);
     }
@@ -187,8 +187,8 @@ class ModeratorRefinementTest extends TestCase
             $this->actingAs($user)->get(route('moderator.reconnections', ['state' => $state]))->assertOk()->assertSee($label)->assertViewHas('incidents', fn ($rows) => $rows->total() === 1);
         }
         // The button says where it goes: a running chat can be watched live; a finished one has no link to its content.
-        $this->get(route('moderator.reconnections', ['state' => 'active']))->assertSee('Watch live session')->assertDontSee('View session status');
-        $this->get(route('moderator.reconnections', ['state' => 'completed']))->assertDontSee('Watch live session')->assertDontSee('/moderator/sessions/', false);
+        $this->get(route('moderator.reconnections', ['state' => 'active']))->assertSee('Watch live peer support')->assertDontSee('View session status');
+        $this->get(route('moderator.reconnections', ['state' => 'completed']))->assertDontSee('Watch live peer support')->assertDontSee('/moderator/sessions/', false);
     }
 
     public function test_schedule_shows_the_saved_appointment_without_exposing_identity(): void

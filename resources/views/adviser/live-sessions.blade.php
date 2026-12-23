@@ -1,15 +1,15 @@
 @extends('layouts.app')
-@section('title', 'Live sessions - COMPASS')
+@section('title', 'Live peer support - COMPASS')
 @section('content')
 <div class="adviser-page-content">
-    <x-ui.page-header title="Live sessions" description="Active chats and voice calls of the Helpers you supervise. Read the chat, listen to a call (receive-only), and keep notes. Seekers are shown by alias.">
+    <x-ui.page-header title="Live peer support" description="Active chats and voice calls of the Helpers you supervise. Read the chat, listen to a call (receive-only), and keep notes. Seekers are shown by alias.">
         <x-slot:actions>
             <a class="btn-secondary" href="{{ route('adviser.live.index') }}">Refresh</a>
         </x-slot:actions>
     </x-ui.page-header>
     @if(session('status'))<p class="ui-notice" role="status">{{ session('status') }}</p>@endif
     @if($sessions->isEmpty())
-        <x-ui.empty title="No live sessions right now" text="When one of your Helpers starts a chat or a voice call, it will appear here." />
+        <x-ui.empty title="No live peer support right now" text="When one of your Helpers starts a chat or a voice call, it will appear here." />
     @else
         <div class="ui-card-grid">
             @foreach($sessions as $session)

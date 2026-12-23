@@ -103,8 +103,9 @@ class ProfessionalCaseController extends Controller
             'intervention_other' => 'nullable|required_if:intervention_type,other|string|max:120',
             'notes' => 'required|string|max:5000',
             'follow_up_plan' => 'nullable|string|max:5000',
-            'follow_up_date' => 'nullable|date|after_or_equal:today',
+            // Dec 23: the follow-up date and the next appointment are one field (schedule_next).
             'schedule_next' => 'nullable|boolean',
+            'shared_with_adviser' => 'nullable|boolean',
             'next_starts_at' => 'nullable|required_if_accepted:schedule_next|date_format:Y-m-d\\TH:i',
             'next_ends_at' => 'nullable|required_if_accepted:schedule_next|date_format:Y-m-d\\TH:i',
             'next_meeting_format' => 'nullable|in:in_person,video,phone',
@@ -159,7 +160,7 @@ class ProfessionalCaseController extends Controller
                 'intervention_other' => $validated['intervention_type'] === 'other' ? trim((string) $validated['intervention_other']) : null,
                 'notes' => $validated['notes'],
                 'follow_up_plan' => $validated['follow_up_plan'] ?? null,
-                'follow_up_date' => $validated['follow_up_date'] ?? null,
+                'shared_with_adviser' => (bool) ($validated['shared_with_adviser'] ?? false),
             ]);
 
             // Opening a case for the first time moves it to in_progress

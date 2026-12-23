@@ -306,7 +306,7 @@
         $canWrite = $isActive && ! $referral->hasPendingCompletion();
         $canRaise = $referral->status === \App\Models\Referral::STATUS_PENDING_PROFESSIONAL || $isActive;
         $listTab = $referral->status === \App\Models\Referral::STATUS_PENDING_PROFESSIONAL ? 'new' : ($isActive ? 'active' : 'completed');
-        $noteFields = ['intervention_type', 'intervention_other', 'notes', 'follow_up_plan', 'follow_up_date', 'next_starts_at', 'next_ends_at', 'next_meeting_format', 'next_meeting_details'];
+        $noteFields = ['intervention_type', 'intervention_other', 'notes', 'follow_up_plan', 'next_starts_at', 'next_ends_at', 'next_meeting_format', 'next_meeting_details'];
         if ($errors->hasAny($noteFields)) { $tab = 'notes'; }
         if ($errors->hasAny(['level', 'details', 'reason'])) { $tab = 'safety'; }
         $raised = $notes->whereIn('intervention_type', ['safety_concern', 'handoff_request']);
@@ -430,6 +430,8 @@
             </div>
 
             @include('partials.referral-appointments')
+            @include('partials.referral-booking')
+            @include('partials.referral-messages')
         </section>
 
         {{-- Notes --}}
@@ -448,7 +450,7 @@
                                 @foreach($notes as $note)
                                     <div class="timeline-item">
                                         <div class="flex items-center justify-between flex-wrap gap-2">
-                                            <span class="note-type">{{ $note->intervention_type_label }}</span>
+                                            <span class="note-type">{{ $note->intervention_type_label }}@if($note->shared_with_adviser) · Shared with Adviser @endif</span>
                                             <span class="note-date">{{ $note->created_at->timezone('Asia/Manila')->format('M d, Y g:i A') }}</span>
                                         </div>
                                         <div class="note-body">{{ $note->notes }}</div>
@@ -493,10 +495,7 @@
                                 <label>Plan for next time <span class="hint">(optional)</span>
                                     <textarea name="follow_up_plan" rows="2" maxlength="5000">{{ old('follow_up_plan') }}</textarea>
                                 </label>
-                                <label>Follow-up date <span class="hint">(optional)</span>
-                                    <input type="date" name="follow_up_date" min="{{ now('Asia/Manila')->toDateString() }}" value="{{ old('follow_up_date') }}">
-                                </label>
-                                <label class="check"><input type="checkbox" name="schedule_next" value="1" data-schedule-next @checked(old('schedule_next'))> Schedule the next appointment now</label>
+                                <label class="check"><input type="checkbox" name="schedule_next" value="1" data-schedule-next @checked(old('schedule_next'))> Schedule the next appointment now (this is the follow-up date)</label>
                                 <div class="next-box" data-next-box @unless(old('schedule_next')) hidden @endunless>
                                     <div class="grid-2">
                                         <label>Starts (PHT)<input type="datetime-local" name="next_starts_at" min="{{ now('Asia/Manila')->format('Y-m-d\TH:i') }}" value="{{ old('next_starts_at') }}" data-next-field></label>
@@ -514,6 +513,8 @@
                                     </label>
                                     <p class="hint">The Seeker is told the new time. It replaces any upcoming appointment.</p>
                                 </div>
+                                <label class="check"><input type="checkbox" name="shared_with_adviser" value="1" @checked(old('shared_with_adviser'))> Share this note with the Adviser</label>
+                                <p class="hint">Shared notes appear in the Adviser's case progress. Notes you do not share stay with you.</p>
                                 @if($errors->hasAny($noteFields))
                                     <div role="alert">@foreach($noteFields as $field)@error($field)<p class="form-error">{{ $message }}</p>@enderror @endforeach</div>
                                 @endif

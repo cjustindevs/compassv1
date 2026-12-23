@@ -108,5 +108,7 @@
         <details class="referral-details"><summary>View full recommendation</summary>@include('partials.referral-recommendation')</details>
     @endif
     @include('partials.referral-appointments')
+    @include('partials.referral-booking')
+    @include('partials.referral-messages')
 </article>
 @endif

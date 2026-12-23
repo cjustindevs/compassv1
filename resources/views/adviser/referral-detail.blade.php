@@ -274,6 +274,9 @@
                 </details>
             @endif
 
+            @if(in_array($referral->status, ['pending_consent', 'consent_requested', 'accepted', 'in_progress'], true) || $referral->seeker_no_answer_at)
+                @include('adviser.partials.referral-progress')
+            @endif
             @include('partials.referral-appointments')
             <x-supervision-history :record="$referral" />
         </div>

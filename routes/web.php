@@ -488,6 +488,7 @@ Route::middleware(['auth', 'role:adviser'])->prefix('adviser')->name('adviser.')
 
     // Schedule Management
     Route::post('/referrals/{referral}/transfer', [\App\Http\Controllers\ProfessionalTransferController::class, 'store'])->name('referral.transfer');
+    Route::post('/referrals/{referral}/keep-waiting', [\App\Http\Controllers\ReferralFollowUpController::class, 'keepWaiting'])->whereNumber('referral')->name('referral.keep-waiting');
     Route::post('/referrals/{referral}/transfer/cancel', [\App\Http\Controllers\ProfessionalTransferController::class, 'cancel'])->name('referral.transfer.cancel');
     Route::get('/emergency/cases/{source}/{id}', [\App\Http\Controllers\EmergencyCoordinationController::class, 'show'])->name('emergency.coordinate');
     Route::get('/emergency/cases/{source}/{id}/helpers', [\App\Http\Controllers\EmergencyCoordinationController::class, 'helperOptions'])->name('emergency.helpers');
@@ -578,6 +579,8 @@ Route::middleware(['auth', 'role:professional'])->prefix('professional')->name('
     Route::post('/case/{id}/notes', [ProfessionalCaseController::class, 'addNotes'])->name('cases.notes');
     Route::post('/case/{id}/concern', [ProfessionalCaseController::class, 'raiseConcern'])->name('cases.concern');
     Route::post('/case/{id}/handoff', [ProfessionalCaseController::class, 'requestHandoff'])->name('cases.handoff');
+    Route::post('/booking/{appointmentRequest}/approve', [\App\Http\Controllers\ReferralFollowUpController::class, 'approve'])->whereNumber('appointmentRequest')->middleware('throttle:30,1')->name('booking.approve');
+    Route::post('/booking/{appointmentRequest}/decline', [\App\Http\Controllers\ReferralFollowUpController::class, 'decline'])->whereNumber('appointmentRequest')->middleware('throttle:30,1')->name('booking.decline');
 
     // Reports
     Route::get('/reports', [ProfessionalReportController::class, 'index'])->name('reports');
@@ -906,6 +909,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
 
 Route::get('/seeker/referrals/{referral}/support', [SeekerAppointmentController::class, 'show'])->middleware('auth')->name('seeker.referral.support');
 Route::post('/seeker/appointments/{appointment}/response', [SeekerAppointmentController::class, 'respond'])->middleware('auth')->name('seeker.appointment.respond');
+// After the referral (Dec 23): the Seeker asks for a time from the Professional's hours; Professional and Seeker messages.
+Route::post('/seeker/referrals/{referral}/booking', [\App\Http\Controllers\ReferralFollowUpController::class, 'requestTime'])->whereNumber('referral')->middleware(['auth', 'role:seeker', 'throttle:20,1'])->name('seeker.booking.request');
+Route::post('/seeker/booking/{appointmentRequest}/cancel', [\App\Http\Controllers\ReferralFollowUpController::class, 'cancelRequest'])->whereNumber('appointmentRequest')->middleware(['auth', 'role:seeker'])->name('seeker.booking.cancel');
+Route::post('/referrals/{referral}/messages', [\App\Http\Controllers\ReferralFollowUpController::class, 'sendMessage'])->whereNumber('referral')->middleware(['auth', 'role:seeker,professional', 'throttle:30,1'])->name('referral.messages.send');
 
 Route::middleware('auth')->group(function () {
     Route::get('/session/{session}/connection', [SessionReconnectionController::class, 'state'])->name('reconnections.state');

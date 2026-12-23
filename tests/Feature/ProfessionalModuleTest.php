@@ -438,7 +438,6 @@ class ProfessionalModuleTest extends TestCase
                 'intervention_type' => 'individual_therapy',
                 'notes' => 'Conducted CBT session focused on anxiety management.',
                 'follow_up_plan' => 'Monitor coping strategies weekly.',
-                'follow_up_date' => now()->addWeek()->toDateString(),
             ]);
 
         $response->assertRedirect();

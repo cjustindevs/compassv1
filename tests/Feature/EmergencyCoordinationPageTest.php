@@ -56,7 +56,7 @@ class EmergencyCoordinationPageTest extends TestCase
             ->assertSee('Message the coordinator')->assertSee('Miguel Reviewer')
             ->assertDontSee('Private fixture narrative.')
             // Another Adviser does not supervise this Helper, so there is no live link for them.
-            ->assertDontSee('Watch live session');
+            ->assertDontSee('Watch live peer support');
 
         // A Helper already in the session before the emergency was raised is shown as before, not after.
         Session::whereKey($alert->session_id)->update(['helper_accepted_at' => now()->subMinutes(15)]);
@@ -68,7 +68,7 @@ class EmergencyCoordinationPageTest extends TestCase
         [$coordinator, , $session, $alert] = $this->fixture();
         $mod = User::factory()->create(['role' => 'moderator', 'is_active' => true]);
         $this->actingAs($mod)->get(route('moderator.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()
-            ->assertSee('Watch live session')->assertSee(route('moderator.live.show', $session->id), false);
+            ->assertSee('Watch live peer support')->assertSee(route('moderator.live.show', $session->id), false);
 
         $this->post(route('moderator.emergency.message', ['emergency_alerts', $alert->id]), ['kind' => 'backup'])->assertRedirect()->assertSessionHas('success');
         $notice = Notification::where('user_account_id', $coordinator->id)->where('title', 'like', 'Emergency #'.$alert->id.':%')->sole();
@@ -87,7 +87,7 @@ class EmergencyCoordinationPageTest extends TestCase
     {
         [$coordinator, $other, , $alert] = $this->fixture();
         $this->actingAs($coordinator)->get(route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()
-            ->assertDontSee('Message the coordinator')->assertSee('Watch live session');
+            ->assertDontSee('Message the coordinator')->assertSee('Watch live peer support');
 
         $alert->update(['status' => 'resolved', 'resolved_at' => now()]);
         $this->actingAs($other)->get(route('adviser.emergency.coordinate', ['emergency_alerts', $alert->id]))->assertOk()
@@ -143,7 +143,7 @@ class EmergencyCoordinationPageTest extends TestCase
             ->assertSeeInOrder(['aria-label="Emergency steps"', 'Acknowledge', 'Keep safe', 'Get help', 'Resolve'], false)
             ->assertSeeInOrder(['id="step-acknowledge"', 'id="step-safe"', 'id="step-help"', 'id="step-resolve"'], false)
             // The coordination tools are on this page, so the coordinator does not switch pages.
-            ->assertSee('Record an action')->assertSee('Guide the Helper')->assertSee('Watch live session')
+            ->assertSee('Record an action')->assertSee('Guide the Helper')->assertSee('Watch live peer support')
             ->assertSee('Case timeline')->assertSee('Campus Security Office')->assertSee('Peer support')
             ->assertSee('Acknowledge and coordinate')
             ->getContent();

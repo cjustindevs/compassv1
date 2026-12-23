@@ -70,7 +70,7 @@
         <x-ui.kpi label="Referrals Pending" :value="$stats['referrals_pending']" tone="green" data-stat="referrals_pending" />
     </x-ui.kpi-grid>
 
-    <x-ui.card class="sessions-card" title="Live Sessions">
+    <x-ui.card class="sessions-card" title="Live peer support">
         <div id="sessionList">
             @if($sessions->isEmpty())
                 <x-ui.empty title="No active sessions right now" />

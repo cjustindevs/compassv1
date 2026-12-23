@@ -47,6 +47,7 @@ class Referral extends Model
     protected $table = 'referrals';
 
     protected $fillable = [
+        'seeker_reminded_at', 'seeker_no_answer_at', 'seeker_wait_reset_at',
         'session_id',
         'helper_id',
         'moderator_id',
@@ -85,6 +86,7 @@ class Referral extends Model
     ];
 
     protected $casts = [
+        'seeker_reminded_at' => 'datetime', 'seeker_no_answer_at' => 'datetime', 'seeker_wait_reset_at' => 'datetime',
         'recommendation_form' => 'encrypted:array',
         'referral_date' => 'datetime',
         'reviewed_at' => 'datetime',
@@ -246,6 +248,18 @@ class Referral extends Model
     public function appointments()
     {
         return $this->hasMany(ReferralAppointment::class)->latest('id');
+    }
+
+    /** Times the Seeker asked for from the Professional's weekly hours (Dec 23). */
+    public function appointmentRequests()
+    {
+        return $this->hasMany(AppointmentRequest::class)->latest('id');
+    }
+
+    /** Professional and Seeker messages (Dec 23). Only those two read them. */
+    public function messages()
+    {
+        return $this->hasMany(ReferralMessage::class)->orderBy('id');
     }
 
     public function session()

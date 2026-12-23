@@ -20,7 +20,7 @@ class AdviserNavigationTest extends TestCase
         $response = $this->actingAs($adviser->user)->get(route('adviser.reports'))->assertOk()
             ->assertSee('Evaluation')->assertSee('Records')->assertSee('Account')
             ->assertSee('id="emergencyBadge"', false)->assertSee('data-adviser-badge="pendingReviewsBadge"', false)
-            ->assertSee('title="Referral Queue"', false)->assertSee('title="Live Sessions"', false)
+            ->assertSee('title="Referral Queue"', false)->assertSee('title="Live Peer Support"', false)
             ->assertSee('title="Areas of Concern"', false);
         foreach (['dashboard', 'screenings', 'evaluations', 'helpers', 'live.index', 'referrals', 'emergencies', 'reports', 'calendar', 'schedule', 'transcripts', 'resources', 'notifications', 'settings'] as $name) {
             $response->assertSee(route('adviser.'.$name), false);

@@ -41,7 +41,7 @@
         $started = $session->start_time ?? $session->created_date;
     @endphp
 
-    <x-ui.page-header :title="'Monitoring '.$session->reference_number" description="Live session monitor"
+    <x-ui.page-header :title="'Monitoring '.$session->reference_number" description="Live peer support monitor"
         :back-href="route('moderator.sessions')" back-label="Back to Active Sessions" />
 
     @if(session('success'))

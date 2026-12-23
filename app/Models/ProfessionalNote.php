@@ -18,10 +18,12 @@ class ProfessionalNote extends Model
         'notes',
         'follow_up_plan',
         'follow_up_date',
+        'shared_with_adviser',
     ];
 
     protected $casts = [
         'follow_up_date' => 'date',
+        'shared_with_adviser' => 'boolean',
     ];
 
     public function referral(): BelongsTo

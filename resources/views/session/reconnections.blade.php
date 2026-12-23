@@ -45,7 +45,7 @@
             @endif
             @if($connectionState === 'Active')
             {{-- Opens Emergency coordination for an open emergency, otherwise the read-only Live session. --}}
-            <a class="ru-button" href="{{ route('moderator.sessions.show',$incident->session_id) }}">{{ $emergency ? 'Open emergency coordination' : 'Watch live session' }}</a>
+            <a class="ru-button" href="{{ route('moderator.sessions.show',$incident->session_id) }}">{{ $emergency ? 'Open emergency coordination' : 'Watch live peer support' }}</a>
             @endif
         @else
             @if($incident->status === 'offered' && $incident->session->isActive() && auth()->user()->helper)
