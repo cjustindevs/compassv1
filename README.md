@@ -2,13 +2,33 @@
   <img src="public/images/compass/logo-wordmark.png" alt="COMPASS" width="280">
 </p>
 
-                                     **Competency Oversight, Monitoring, Peer Assistance, Support, and Supervision**
+<p align="center">
+  <strong>Competency Oversight, Monitoring, Peer Assistance, Support, and Supervision</strong><br>
+  Supervised peer support for students, from the first request to professional care.
+</p>
 
 COMPASS is a web platform for supervised student peer support, developed for **Project Dial-A-Friend at Divine Word College of Calapan**. It connects students seeking support with trained peer Helpers and gives Advisers, Moderators, and Psychology Professionals tools to coordinate care, monitor service quality, and manage professional handoffs.
 
 Students participate through pseudonymous profiles, text chat, and optional live voice calls. Support requests, screening responses, consent decisions, assignments, referrals, and emergency actions are recorded throughout the workflow. Clinical care and emergency intervention remain the responsibility of authorized professionals and emergency services.
 
-[Features](#features) · [User roles](#user-roles) · [Workflows](#workflows) · [Local setup](#local-setup) · [Voice calls](#voice-calls) · [Deployment](#deployment) · [Documentation](#documentation)
+[How it works](#how-it-works) · [Features](#features) · [User roles](#user-roles) · [Workflows](#workflows) · [Local setup](#local-setup) · [Voice calls](#voice-calls) · [Deployment](#deployment) · [Documentation](#documentation)
+
+## How it works
+
+```mermaid
+flowchart TD
+    A[Seeker gives consent<br/>and answers screening] --> B{Immediate risk?}
+    B -- No --> C[Request joins<br/>the queue]
+    B -- Yes --> D[Staff are alerted<br/>at once]
+    D --> C
+    C --> E[Matched with an<br/>eligible Helper]
+    E --> F[Chat or voice<br/>session]
+    F --> G[Helper documents<br/>the session]
+    G --> H[Moderator or Adviser<br/>evaluates it]
+    F -. needs more care .-> I[Referral to a<br/>Professional]
+```
+
+The Seeker is known only by a pseudonym. A name or contact detail is shared only through a separate, recorded step.
 
 ## Features
 
@@ -19,7 +39,12 @@ Students participate through pseudonymous profiles, text chat, and optional live
 - **Adviser supervision:** screening reviews, session documentation, competency evaluations, Helper performance comparisons, and training follow-up.
 - **Professional referrals:** recommendations, Adviser decisions, Seeker consent, Professional selection, appointments, and completion reviews.
 - **Emergency coordination:** alerts from pre-session screening or ongoing sessions, staff acknowledgment, operational coordination, escalation, and resolution history.
+- **Moderator guidance:** each Helper is paired with a Moderator for the semester, can ask for help during a session, and can have the Moderator guide or take over a chat.
+- **Duty attendance:** Helpers time in and out, late and absent duties are marked, and only hours verified by a Moderator are counted.
+- **Appointment booking:** Seekers choose from the open times in a Professional's weekly schedule, and the Professional approves or declines.
+- **Correction log:** every change to session notes shows who edited it, when, why, and the text before and after.
 - **Identity and consent controls:** an encrypted Identity Vault, purpose-specific consent records, authorized identity release, and access auditing.
+- **Data retention:** scheduled deletion of old records, with the reason for each period shown to Administrators.
 - **Dashboards and reporting:** role-specific KPIs, date filters, queue performance metrics, reports, and exports.
 - **Notifications and resources:** action prompts, a notification inbox, self-help resources, and responsive pages with PWA support.
 
@@ -29,7 +54,7 @@ Students participate through pseudonymous profiles, text chat, and optional live
 | --- | --- |
 | **Help Seeker** | Request support, choose chat or voice, participate in sessions, review referrals, manage consent, and access resources. |
 | **Helper** | Complete readiness checks, accept assignments, provide peer support, document sessions, and recommend referrals or report emergencies. |
-| **Moderator** | Coordinate the waiting queue, assign eligible Helpers, manage schedules and workload, and monitor emergency operations. |
+| **Moderator** | Coordinate the waiting queue, assign eligible Helpers, manage schedules and workload, guide paired Helpers, verify attendance, evaluate sessions, and monitor emergency operations. |
 | **Adviser** | Supervise Helpers, review screening and referrals, coordinate Professionals, evaluate competency, and review case completion. |
 | **Psychology Professional** | Review assigned referrals, schedule appointments, document professional support, and submit completion reports to the Adviser. |
 | **System Administrator** | Manage accounts, roles, system settings, audit records, and administrative reports. |
@@ -188,7 +213,8 @@ Voice calls require explicit enablement, voice-participation consent, microphone
 - **Call** and **Accept call** request microphone access directly from a user action.
 - **Connection details** shows microphone, session service, signaling, and audio connection status.
 - **Leave call** keeps the peer-support session and text messages available. **End session** completes the support session.
-- The application does not record audio or automatically transcribe calls.
+- Calls are recorded for supervision. This needs the Seeker's recording consent and the Helper's agreement. A Seeker who declines can use text chat.
+- Recordings are encrypted before storage, opened only by the supervising Adviser with a stated purpose, and deleted after the retention period. Calls are not automatically transcribed.
 
 Check server readiness with:
 
